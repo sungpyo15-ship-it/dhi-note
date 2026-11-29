@@ -1,0 +1,949 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>젖소 검정노트</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* Layout: herd-office tool. Header with test-date picker, tabs, then panels; summary before detail. */
+:root{
+  --bg:#F2F5F5; --surface:#FFFFFF; --ink:#13222A; --muted:#5A6A72; --line:#D5DEE0;
+  --accent:#1B6A8A; --accent-soft:#E0EDF2; --leaf:#6A8C2B; --ref:#9DABB1; --p3:#7A5AA8; --p4:#B0507A; --lowc:#1F5FA8; --low-soft:#E1EBF7;
+  --good:#2B7650; --good-soft:#E2F1E8; --warn:#9C6210; --warn-soft:#FAEFD9; --bad:#B4371F; --bad-soft:#FAE3DD;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E171B; --surface:#15222A; --ink:#E2EBEE; --muted:#93A4AB; --line:#293941;
+  --accent:#62B4D6; --accent-soft:#16333F; --leaf:#A6C86A; --ref:#5E7178; --p3:#B79BE3; --p4:#E58AB0; --lowc:#86B6F0; --low-soft:#16283D;
+  --good:#6FCB98; --good-soft:#163427; --warn:#E3AA4E; --warn-soft:#382A12; --bad:#F27D66; --bad-soft:#3C1D18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E171B; --surface:#15222A; --ink:#E2EBEE; --muted:#93A4AB; --line:#293941;
+  --accent:#62B4D6; --accent-soft:#16333F; --leaf:#A6C86A; --ref:#5E7178; --p3:#B79BE3; --p4:#E58AB0; --lowc:#86B6F0; --low-soft:#16283D;
+  --good:#6FCB98; --good-soft:#163427; --warn:#E3AA4E; --warn-soft:#382A12; --bad:#F27D66; --bad-soft:#3C1D18; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}
+.wrap{max-width:1140px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;padding-block:20px 10px}
+h1{font-size:1.45rem;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:1.05rem;margin:0 0 12px}
+.sub{margin:2px 0 0;color:var(--muted);font-size:.88rem}
+.field{display:flex;flex-direction:column;gap:2px;font-size:.78rem;color:var(--muted);letter-spacing:.02em}
+select,input[type=file],textarea{font:inherit;font-size:.92rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+textarea{width:100%;box-sizing:border-box;font-family:var(--mono);font-size:.82rem}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;font:inherit;font-size:.93rem;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;cursor:pointer}
+.tabs button[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+main{display:grid;gap:18px;padding-block:20px 56px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.banner{background:var(--accent-soft);border-radius:8px;padding:10px 14px;font-size:.9rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.tile span{display:block;font-size:.78rem;color:var(--muted);letter-spacing:.02em}
+.tile b{font-family:var(--mono);font-size:1.35rem;font-weight:600}
+.tile small{color:var(--muted);margin-left:3px}
+.tile.alert b{color:var(--bad)}
+.sparks{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.spark{margin:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px 4px}
+.spark figcaption{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted)}
+.spark figcaption b{font-family:var(--mono);color:var(--ink)}
+svg{display:block;width:100%;height:auto;max-width:100%}
+.band{fill:var(--good-soft)} .grid{stroke:var(--line);stroke-width:1}
+.ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+.pt{fill:var(--accent)} .pt.end{stroke:var(--surface);stroke-width:2}
+.lbl{fill:var(--muted);font-size:11px;font-family:var(--mono)}
+.refl{fill:none;stroke:var(--ref);stroke-width:1.4;stroke-dasharray:5 4}
+.thr{stroke:var(--warn);stroke-width:1.2;stroke-dasharray:3 4}
+.l0{stroke:var(--accent);fill:var(--accent)} .l1{stroke:var(--leaf);fill:var(--leaf)} .l2{stroke:var(--ref);fill:var(--ref)}
+.lline{fill:none;stroke-width:2.2}
+.dot{stroke:var(--surface);stroke-width:1.5;cursor:pointer} .dot:hover{stroke:var(--ink)} .dot.drop{stroke:var(--bad);stroke-width:2.5}
+.pp1{fill:var(--accent)} .pp2{fill:var(--leaf)} .pp3{fill:var(--p3)}
+.ghost{fill:none;stroke:var(--muted);stroke-width:1.2} .lk{stroke:var(--muted);stroke-width:1;opacity:.6} .lk.dnk{stroke:var(--bad);stroke-width:1.6;opacity:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.84rem;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.88rem}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--muted);font-size:.8rem;letter-spacing:.02em}
+th:first-child,td:first-child{text-align:left}
+td.num,.mono{font-family:var(--mono)}
+td.bad{color:var(--bad);background:var(--bad-soft);font-weight:600}
+td.low{color:var(--lowc);background:var(--low-soft);font-weight:600}
+.wide th:first-child,.wide td:first-child{position:sticky;left:0;z-index:1;background:var(--surface)} /* cow id stays visible when scrolling 26 months */
+.bar{fill:var(--accent)} .bar.fut{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2;stroke-dasharray:4 3}
+.chip.nt{background:var(--bg);color:var(--muted)}
+.tile em{display:block;font-style:normal;font-size:.75rem;color:var(--muted)}
+.tile.ok b{color:var(--good)} .tile.warn b{color:var(--warn)}
+.kv{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;margin:0 0 10px}
+.kv b{font-family:var(--mono)}
+.dlbl{fill:var(--muted);font-size:9px;font-family:var(--mono);pointer-events:none}
+.zone{fill:var(--accent-soft)}
+.cowbtn.sm{padding:1px 5px;font-size:.76rem}
+td.cell{white-space:normal;text-align:left;vertical-align:top;min-width:140px}
+td.cell .cows{gap:4px}
+.donutwrap{display:flex;flex-wrap:wrap;gap:20px;align-items:center}
+.donutwrap svg{width:220px}
+.plist{display:grid;gap:4px;font-size:.9rem;font-variant-numeric:tabular-nums}
+.plist i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:8px}
+.quad td{text-align:center} .quad td:first-child{text-align:left}
+.quad b{font-family:var(--mono);font-size:1.1rem}
+.up{color:var(--good)} .dn{color:var(--bad)} .eq,.na{color:var(--muted)}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.78rem;font-weight:600}
+.chip.ok{background:var(--good-soft);color:var(--good)} .chip.lo{background:var(--warn-soft);color:var(--warn)} .chip.hi{background:var(--bad-soft);color:var(--bad)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.rule{border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:12px 14px;min-width:0}
+.rule.bad{border-left-color:var(--bad)}
+.rule h3{margin:0 0 6px;font-size:.95rem;display:flex;justify-content:space-between;gap:8px}
+.rule h3 span{font-family:var(--mono);color:var(--muted)}
+.rule p{margin:8px 0 0;font-size:.84rem;color:var(--muted)}
+.cows{display:flex;flex-wrap:wrap;gap:6px}
+.cowbtn{font:inherit;font-size:.82rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:3px 8px;cursor:pointer}
+.cowbtn:hover{border-color:var(--accent)}
+.cowbtn small{color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.btn{font:inherit;font-size:.9rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:7px 14px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+.btn.danger{color:var(--bad)} .btn[data-armed]{background:var(--bad);color:var(--surface);border-color:var(--bad)}
+.fmt{background:var(--bg);border-radius:6px;padding:10px;overflow-x:auto;font-family:var(--mono);font-size:.8rem;margin:8px 0}
+.hint,.note{font-size:.84rem;color:var(--muted)}
+#msg{font-size:.88rem;white-space:pre-line}
+.crit{margin:0;padding-left:18px;font-size:.86rem;color:var(--muted)} .crit li{margin:2px 0}
+@media (prefers-reduced-motion:no-preference){.tabs button{transition:color .15s,border-color .15s}}
+</style>
+
+<header class="top">
+  <div class="wrap head">
+    <div><h1>젖소 검정노트</h1><p class="sub" id="farmline"></p></div>
+    <label class="field" for="date">검정일<select id="date"></select></label>
+  </div>
+  <nav class="wrap tabs" id="tabs" aria-label="보기">
+    <button data-tab="sum">목장 요약</button>
+    <button data-tab="herd">우군 분석</button>
+    <button data-tab="diag">진단</button>
+    <button data-tab="repro">번식 분석</button>
+    <button data-tab="cow">개체 비유곡선</button>
+    <button data-tab="trend">월별 추이</button>
+    <button data-tab="cmp">우군 유량·전월 비교</button>
+    <button data-tab="notice">농가 알림</button>
+    <button data-tab="data">데이터</button>
+  </nav>
+</header>
+<main class="wrap" id="view"></main>
+
+<script>
+// Thresholds: widely published dairy DHI guide values, not any company's internal criteria. Adjust to your own.
+const T={fatHi:4.5,fatLo:3.4,fpHi:1.4,fpLo:1.0,sumLo:6.5,protLo:2.9,protHi:3.5,munLo:10,munHi:16,scc:200,drop:0.15};
+const RULES=[
+ {tag:'keto',name:'케토시스·지방간 의심',lvl:'bad',test:(r,D)=>D<=110&&(r.f>=T.fatHi||fp(r)>T.fpHi),why:r=>`유지방 ${f2(r.f)}%, F/P ${f2(fp(r))}`,tip:'비유 초기(110일 이내)에 유지방이 높거나 F/P가 1.4를 넘으면 체지방을 많이 쓰고 있다는 신호입니다. 분만 전후 에너지 공급과 건유기 체형(BCS)을 확인하고 케톤 검사를 해 보세요.'},
+ {tag:'sara',name:'산독증(SARA) 의심',lvl:'bad',test:(r,D)=>D<=100&&(r.f<T.fatLo||fp(r)<T.fpLo),why:r=>`유지방 ${f2(r.f)}%, F/P ${f2(fp(r))}`,tip:'비유 초기에 유지방이 3.4% 미만이거나 F/P가 1.0 미만이면 반추위 산도가 낮을 수 있습니다. 농후사료 비율과 급여 횟수, 조사료 길이(유효섬유), 반추 시간을 확인하세요.'},
+ {tag:'dmi',name:'건물섭취 부족 의심',lvl:'warn',test:r=>r.f+r.pr<=T.sumLo,why:r=>`지방+단백 ${f2(r.f+r.pr)}%`,tip:'유지방과 유단백 합이 6.5% 이하입니다. 발굽 상태, 사료조가 비는 시간, 물 공급, 우군 서열 스트레스를 확인하세요.'},
+ {tag:'energy',name:'에너지 부족 의심',lvl:'warn',test:r=>r.pr<T.protLo,why:r=>`유단백 ${f2(r.pr)}%`,tip:'유단백이 2.9% 미만이면 에너지 섭취가 부족한 경우가 많습니다. 사료 에너지 밀도와 섭취량을 확인하세요.'},
+ {tag:'munlo',name:'MUN 낮음 (단백 부족)',lvl:'warn',test:r=>r.mun<T.munLo,why:r=>`MUN ${f1(r.mun)}`,tip:'사료 내 분해성 단백질이 부족할 수 있습니다. 유량이 기대보다 낮다면 단백 공급을 점검하세요.'},
+ {tag:'munhi',name:'MUN 높음 (단백 과다·에너지 불균형)',lvl:'warn',test:r=>r.mun>T.munHi,why:r=>`MUN ${f1(r.mun)}`,tip:'단백질이 에너지에 비해 많습니다. 사료비 낭비이고 수태율에도 영향을 줄 수 있습니다.'},
+ {tag:'sccnew',name:'체세포 신규 증가',lvl:'bad',test:(r,D,p)=>r.scc>T.scc&&p&&p.scc<=T.scc,why:r=>`체세포 ${r.scc}천`,tip:'지난달 정상이던 소가 20만을 넘었습니다. 새 감염일 수 있으니 CMT로 분방을 확인하고 착유 위생을 점검하세요.'},
+ {tag:'sccchr',name:'체세포 만성 (2개월 연속)',lvl:'bad',test:(r,D,p)=>r.scc>T.scc&&p&&p.scc>T.scc,why:r=>`체세포 ${r.scc}천`,tip:'두 달 연속 20만을 넘었습니다. 세균 배양 검사를 하고 건유기 치료나 도태를 검토하세요.'},
+ {tag:'scc',name:'체세포 높음',lvl:'warn',test:(r,D,p)=>r.scc>T.scc&&!p,why:r=>`체세포 ${r.scc}천`,tip:'전월 기록이 없어 신규인지 만성인지 알 수 없습니다. 다음 검정에서 다시 보세요.'},
+ {tag:'drop',name:'유량 급감 (전월 대비 15% 이상)',lvl:'warn',test:(r,D,p)=>!!p&&p.cd===r.cd&&D>30&&(p.m-r.m)/p.m>T.drop,why:(r,p)=>`${f1(p.m)} → ${f1(r.m)}kg`,tip:'같은 산차 안에서 유량이 크게 줄었습니다. 유방염, 파행, 대사질환이나 사료 변화를 확인하세요.'},
+];
+const MET={m:{n:'유량',u:'kg',fmt:x=>f1(x)},f:{n:'유지방',u:'%',fmt:x=>f2(x)},pr:{n:'유단백',u:'%',fmt:x=>f2(x)},fp:{n:'F/P 비율',u:'',fmt:x=>f2(x)},mun:{n:'MUN',u:'mg/dL',fmt:x=>f1(x)},scc:{n:'체세포',u:'천/mL',fmt:x=>String(Math.round(x))}};
+const BANDS=[[1,50,'1~50일'],[51,110,'51~110일'],[111,219,'111~219일'],[220,1e9,'220일 이상']];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dn=s=>Math.round(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5);
+const ds=n=>new Date(n*864e5).toISOString().slice(0,10);
+const f1=x=>(+x).toFixed(1), f2=x=>(+x).toFixed(2);
+const fp=r=>r.f/r.pr;
+const val=(r,k)=>k==='fp'?fp(r):r[k];
+const mlabel=d=>`${d.slice(2,4)}.${d.slice(5,7)}`;
+const byId=(a,b)=>a.localeCompare(b,'ko',{numeric:true});
+
+// Wood lactation curve y=a·t^b·e^(-ct), b=0.25 c=0.004 (peak near day 62). Scale a so days 1..305 sum to the target.
+const wood=t=>Math.pow(t,0.25)*Math.exp(-0.004*t);
+let W=0; for(let t=1;t<=305;t++) W+=wood(t);
+const ref=(t,total)=>total/W*wood(t);
+// shortcut: fits only the scale of a fixed-shape curve; fine for screening, not an official 305-day record.
+function est305(pts){let a=0,b=0;for(const p of pts){const w=wood(p.D);a+=p.m*w;b+=w*w}return b?a/b*W:0}
+
+function sample(){
+  let s=20261129;
+  const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const nrm=()=>{let u=0;for(let i=0;i<6;i++)u+=rnd();return (u-3)*1.414};
+  const tests=[];for(let i=0;i<26;i++){const t=2024*12+9+i;tests.push(`${Math.floor(t/12)}-${String(t%12+1).padStart(2,'0')}-15`)} // 2024-10 … 2026-11
+  const out=[],ev=[],last=dn(tests[tests.length-1]),stop=last+10;
+  for(let k=0;k<40;k++){
+    const id=String(1001+k),fert=k===9?0.1:0.42;let c=dn(tests[0])-30-Math.floor(rnd()*420),p=1+Math.floor(rnd()*4);const calv=[];
+    const E=(t,d)=>{if(d<=stop)ev.push({id,t,d:ds(d)})};
+    ev.push({id,t:'분만',d:ds(c)});
+    while(c<=stop){
+      let conc=null;
+      if(!(k===5&&c>last-200)){ // cow 1006: no heat seen after latest calving
+        E('발정',c+30+Math.floor(rnd()*30));
+        for(let n=0,s=c+55+Math.floor(rnd()*35);n<7&&s<=stop;n++){
+          E('수정',s);
+          if(rnd()<fert){conc=s;E('임신',s+35+Math.floor(rnd()*10));break}
+          if(rnd()<0.5){E('공태',s+35);s+=38+Math.floor(rnd()*10)}else s+=19+Math.floor(rnd()*6);
+        }
+      }
+      calv.push([c,p,conc?conc+222:Infinity]);
+      if(!conc)break;
+      E('건유',conc+222);
+      c=conc+278+Math.floor(rnd()*6);p++;
+      E('분만',c);
+    }
+    const target={},hiScc=k===20;
+    for(const d of tests){
+      const t=dn(d);let cur=null;for(const x of calv)if(x[0]<=t)cur=x;if(!cur)continue;
+      const D=t-cur[0];
+      if(D<5||D>450||t>=cur[2])continue; // fresh or dry
+      target[cur[0]]??=(cur[1]===1?9000:11000)+nrm()*1300;
+      let m=ref(D,target[cur[0]])*(1+nrm()*0.035);
+      let f=3.55+0.9*Math.exp(-D/20)+0.0022*D+nrm()*0.18;
+      let pr=2.95+0.4*Math.exp(-D/12)+0.0021*D+nrm()*0.09;
+      const mun=12.5+nrm()*2.4;let scc=Math.exp(Math.log(90)+nrm()*0.85);
+      if(k===6&&D<=110)f+=0.9; if(k===12&&D<=100)f-=0.8; if(hiScc)scc*=4; if(k===29&&d===tests[tests.length-1])m*=0.74;
+      out.push({d,id,p:cur[1],cd:ds(cur[0]),m:+m.toFixed(1),f:+f.toFixed(2),pr:+pr.toFixed(2),mun:+mun.toFixed(1),scc:Math.round(scc)});
+    }
+  }
+  return {recs:out,ev};
+}
+
+const KEY='dhi-note-v1';
+let S=null; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.recs)) S={sample:true,...sample()};
+if(!Array.isArray(S.ev)) S.ev=[];
+const save=()=>{try{S.sample?localStorage.removeItem(KEY):localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const V={tab:'sum',date:null,cow:null,metric:'m',trend:'f',sort:'id',csort:'id',links:true,span:6,nfarm:0,ntpl:'test',ntext:null};
+let DATES=[],IDX=new Map();
+function reindex(){IDX=new Map(S.recs.map(r=>[r.d+'|'+r.id,r]));DATES=[...new Set(S.recs.map(r=>r.d))].sort();if(!DATES.includes(V.date))V.date=DATES[DATES.length-1]||null}
+const dim=r=>dn(r.d)-dn(r.cd);
+const prevOf=r=>{const i=DATES.indexOf(r.d);return i>0?IDX.get(DATES[i-1]+'|'+r.id)||null:null};
+const at=d=>S.recs.filter(r=>r.d===d).sort((a,b)=>byId(a.id,b.id));
+const diag=r=>{const p=prevOf(r),D=dim(r);return RULES.filter(x=>x.test(r,D,p))};
+const avg=(a,f)=>a.length?a.reduce((s,r)=>s+f(r),0)/a.length:NaN;
+
+function spark(ser,k,title,fmt,band){
+  const w=300,h=118,L=40,R=14,Tp=12,B=22,v=ser.map(s=>s[k]);
+  let lo=Math.min(...v),hi=Math.max(...v);if(band){lo=Math.min(lo,band[0]);hi=Math.max(hi,band[1])}
+  const pad=(hi-lo)*0.12||1;lo-=pad;hi+=pad;
+  const x=i=>L+(ser.length<2?(w-L-R)/2:i*(w-L-R)/(ser.length-1)),y=q=>Tp+(hi-q)*(h-Tp-B)/(hi-lo);
+  const n=v.length-1,vmax=Math.max(...v),vmin=Math.min(...v);
+  return `<figure class="spark"><figcaption><span>${title}</span><b>${fmt(v[n])}</b></figcaption>
+  <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${title} 월별 추이">
+  ${band?`<rect class="band" x="${L}" width="${w-L-R}" y="${y(band[1]).toFixed(1)}" height="${(y(band[0])-y(band[1])).toFixed(1)}"/>`:''}
+  <line class="grid" x1="${L}" x2="${w-R}" y1="${h-B}" y2="${h-B}"/>
+  <text class="lbl" x="${L-6}" y="${y(vmax)+4}" text-anchor="end">${fmt(vmax)}</text>
+  ${vmax!==vmin?`<text class="lbl" x="${L-6}" y="${y(vmin)+4}" text-anchor="end">${fmt(vmin)}</text>`:''}
+  <polyline class="ln" points="${v.map((q,i)=>`${x(i).toFixed(1)},${y(q).toFixed(1)}`).join(' ')}"/>
+  ${v.map((q,i)=>`<circle class="pt${i===n?' end':''}" cx="${x(i).toFixed(1)}" cy="${y(q).toFixed(1)}" r="${i===n?4.5:2.2}"/>`).join('')}
+  <text class="lbl" x="${x(0)}" y="${h-6}" text-anchor="start">${mlabel(ser[0].d)}</text>
+  ${n?`<text class="lbl" x="${x(n)}" y="${h-6}" text-anchor="end">${mlabel(ser[n].d)}</text>`:''}
+  </svg></figure>`;
+}
+
+function vSum(){
+  const rs=at(V.date),flagged=rs.filter(r=>diag(r).length).length,hi=rs.filter(r=>r.scc>T.scc).length;
+  const tile=(l,v,u,c='')=>`<div class="tile ${c}"><span>${l}</span><b>${v}</b><small>${u}</small></div>`;
+  const ser=DATES.map(d=>{const a=at(d);return{d,n:a.length,m:avg(a,r=>r.m),f:avg(a,r=>r.f),pr:avg(a,r=>r.pr),mun:avg(a,r=>r.mun),scc:100*a.filter(r=>r.scc>T.scc).length/a.length,dim:avg(a,dim)}});
+  const bands=BANDS.map(([a,b,l])=>{const g=rs.filter(r=>{const D=dim(r);return D>=a&&D<=b});const c=x=>g.length?x:'–';
+    return `<tr><td>${l}</td><td class="num">${g.length}</td><td class="num">${c(f1(avg(g,r=>r.m)))}</td><td class="num">${c(f2(avg(g,r=>r.f)))}</td><td class="num">${c(f2(avg(g,r=>r.pr)))}</td><td class="num">${c(f2(avg(g,fp)))}</td><td class="num">${c(f1(avg(g,r=>r.mun)))}</td><td class="num">${g.filter(r=>r.scc>T.scc).length}</td></tr>`}).join('');
+  return `<section class="tiles">
+    ${tile('검정 두수',rs.length,'두')}${tile('평균 유량',f1(avg(rs,r=>r.m)),'kg')}${tile('평균 유지방',f2(avg(rs,r=>r.f)),'%')}
+    ${tile('평균 유단백',f2(avg(rs,r=>r.pr)),'%')}${tile('평균 MUN',f1(avg(rs,r=>r.mun)),'mg/dL')}
+    ${tile('체세포 20만 초과',hi,'두',hi?'alert':'')}${tile('주의 개체',flagged,'두',flagged?'alert':'')}${tile('평균 비유일',Math.round(avg(rs,dim)),'일')}
+  </section>
+  <section class="panel"><h2>월별 흐름 <span class="hint">(${DATES.length}회 검정 누적, 녹색 띠는 정상 범위)</span></h2><div class="sparks">
+    ${spark(ser,'m','평균 유량 (kg)',f1)}${spark(ser,'f','평균 유지방 (%)',f2,[T.fatLo,4.2])}${spark(ser,'pr','평균 유단백 (%)',f2,[T.protLo,3.5])}
+    ${spark(ser,'mun','평균 MUN (mg/dL)',f1,[T.munLo,T.munHi])}${spark(ser,'scc','체세포 20만 초과 비율 (%)',x=>f1(x))}${spark(ser,'dim','평균 비유일 (일)',x=>String(Math.round(x)))}
+  </div></section>
+  <section class="panel"><h2>비유일령 구간별 (${V.date})</h2><div class="tbl"><table>
+    <thead><tr><th>구간</th><th>두수</th><th>유량 kg</th><th>유지방 %</th><th>유단백 %</th><th>F/P</th><th>MUN</th><th>체세포 20만↑</th></tr></thead><tbody>${bands}</tbody></table></div></section>`;
+}
+
+function cowBtn(r,why){return `<button class="cowbtn" data-cow="${esc(r.id)}" title="${esc(why)}">${esc(r.id)} <small>${r.p}산·${dim(r)}일 · ${esc(why)}</small></button>`}
+function vDiag(){
+  const rs=at(V.date);
+  const groups=RULES.map(rule=>({rule,cows:rs.filter(r=>rule.test(r,dim(r),prevOf(r)))})).filter(g=>g.cows.length);
+  const cards=groups.map(({rule,cows})=>`<article class="rule ${rule.lvl}"><h3>${rule.name}<span>${cows.length}두</span></h3>
+    <div class="cows">${cows.map(r=>cowBtn(r,rule.why(r,prevOf(r)))).join('')}</div><p>${rule.tip}</p></article>`).join('');
+  return `<section class="panel"><h2>${V.date} 검정 진단 <span class="hint">개체를 누르면 비유곡선으로 이동합니다</span></h2>
+    ${cards?`<div class="rules">${cards}</div>`:'<p>이번 검정에서 기준을 벗어난 개체가 없습니다.</p>'}</section>
+  <section class="panel"><h2>판정 기준</h2><ul class="crit">
+    <li>비유 110일 이내 유지방 ${T.fatHi}% 이상 또는 F/P ${T.fpHi} 초과: 케토시스·지방간 의심</li>
+    <li>비유 100일 이내 유지방 ${T.fatLo}% 미만 또는 F/P ${T.fpLo} 미만: 산독증 의심</li>
+    <li>유지방+유단백 ${T.sumLo}% 이하: 건물섭취 부족 의심 / 유단백 ${T.protLo}% 미만: 에너지 부족 의심</li>
+    <li>MUN ${T.munLo} 미만 또는 ${T.munHi} 초과 (mg/dL)</li>
+    <li>체세포 ${T.scc}천/mL 초과: 전월 정상이면 신규, 전월도 초과면 만성</li>
+    <li>같은 산차에서 비유 30일 이후 유량이 전월보다 ${T.drop*100}% 넘게 감소</li>
+  </ul><p class="note">널리 공개된 일반 낙농 검정 기준입니다. 목장 사정이나 회사 기준에 맞게 조정해서 쓰세요. 진단이 아니라 확인할 소를 고르는 선별용입니다.</p></section>`;
+}
+
+function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x)));const m=x/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p}
+function curve(lacts,k){
+  const w=680,h=320,L=48,R=58,Tp=14,B=38;
+  const pts=lacts.flatMap(l=>l.rs.map(r=>({D:dim(r),v:val(r,k)})));
+  const xmax=Math.ceil(Math.max(350,...pts.map(p=>p.D))/50)*50;
+  let vmax=Math.max(...pts.map(p=>p.v)),vmin=k==='m'||k==='scc'?0:Math.min(...pts.map(p=>p.v));
+  const thr={f:[T.fatLo,T.fatHi],pr:[T.protLo],fp:[T.fpLo,T.fpHi],mun:[T.munLo,T.munHi],scc:[T.scc]}[k]||[];
+  if(k==='m')vmax=Math.max(vmax,ref(62,13000));
+  for(const t of thr){vmax=Math.max(vmax,t);vmin=Math.min(vmin,t)}
+  const step=niceStep(((vmax-vmin)||1)/5),lo=Math.floor(vmin/step)*step,hi=Math.max(Math.ceil(vmax/step)*step,lo+step);
+  const x=D=>L+D*(w-L-R)/xmax,y=v=>Tp+(hi-v)*(h-Tp-B)/(hi-lo),dec=step<0.1?2:step<1?1:0;
+  let g='';
+  for(let v=lo;v<=hi+1e-9;v+=step)g+=`<line class="grid" x1="${L}" x2="${w-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="lbl" x="${L-6}" y="${(y(v)+4).toFixed(1)}" text-anchor="end">${v.toFixed(dec)}</text>`;
+  for(let d=0;d<=xmax;d+=50)g+=`<text class="lbl" x="${x(d).toFixed(1)}" y="${h-B+16}" text-anchor="middle">${d}</text>`;
+  g+=`<text class="lbl" x="${(L+w-R)/2}" y="${h-4}" text-anchor="middle">비유일</text>`;
+  for(const t of thr)g+=`<line class="thr" x1="${L}" x2="${w-R}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}"/>`;
+  if(k==='m')for(const tot of [9000,11000,13000]){
+    const ps=[];for(let t=1;t<=305;t+=4)ps.push(`${x(t).toFixed(1)},${y(ref(t,tot)).toFixed(1)}`);
+    g+=`<polyline class="refl" points="${ps.join(' ')}"/><text class="lbl" x="${x(305)+4}" y="${(y(ref(305,tot))+4).toFixed(1)}">${tot.toLocaleString()}</text>`;
+  }
+  lacts.slice(0,3).forEach((l,i)=>{
+    const ps=l.rs.map(r=>[x(dim(r)),y(val(r,k))]);
+    g+=`<polyline class="lline l${i}" style="fill:none" points="${ps.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}"/>`+ps.map(p=>`<circle class="l${i}" style="stroke:none" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4"/>`).join('');
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${MET[k].n} 비유곡선">${g}</svg>`;
+}
+function vCow(){
+  const ids=[...new Set(S.recs.map(r=>r.id))].sort(byId);
+  if(!ids.includes(V.cow))V.cow=ids[0];
+  const rs=S.recs.filter(r=>r.id===V.cow).sort((a,b)=>a.d<b.d?-1:1);
+  const lacts=[...new Set(rs.map(r=>r.cd))].sort().reverse().map(cd=>({cd,rs:rs.filter(r=>r.cd===cd)}));
+  const colors=['var(--accent)','var(--leaf)','var(--ref)'];
+  const legend=lacts.slice(0,3).map((l,i)=>`<span><i style="background:${colors[i]}"></i>${l.rs[0].p}산 (분만 ${l.cd})</span>`).join('')+(V.metric==='m'?'<span><i style="background:var(--ref);height:1px"></i>9,000·11,000·13,000kg 기준곡선</span>':'')+(['f','pr','fp','mun','scc'].includes(V.metric)?'<span><i style="background:var(--warn);height:1px"></i>판정 기준선</span>':'');
+  const lt=lacts.map(l=>{const last=l.rs[l.rs.length-1];return `<tr><td>${last.p}산</td><td class="num">${l.cd}</td><td class="num">${l.rs.length}</td><td class="num">${dim(last)}</td><td class="num">${f1(avg(l.rs,r=>r.m))}</td><td class="num">${Math.round(est305(l.rs.map(r=>({D:dim(r),m:r.m})))).toLocaleString()}</td></tr>`}).join('');
+  const hist=rs.slice().reverse().map(r=>{const dg=diag(r);return `<tr><td class="num">${r.d}</td><td class="num">${r.p}</td><td class="num">${dim(r)}</td>
+    ${['m','f','pr','fp','mun','scc'].map(k=>`<td class="num${cls(k,r)}">${MET[k].fmt(val(r,k))}</td>`).join('')}
+    <td style="text-align:left">${dg.map(x=>`<span class="chip ${x.lvl==='bad'?'hi':'lo'}">${x.name.split(' ')[0]}</span>`).join(' ')||'<span class="na">–</span>'}</td></tr>`}).join('');
+  return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin:0">개체 ${esc(V.cow)} 비유곡선</h2>
+      <div class="row"><label class="field" for="cowsel">개체번호<select id="cowsel">${ids.map(i=>`<option${i===V.cow?' selected':''}>${esc(i)}</option>`).join('')}</select></label>
+      <label class="field" for="metric">항목<select id="metric">${Object.entries(MET).map(([k,m])=>`<option value="${k}"${k===V.metric?' selected':''}>${m.n}${m.u?` (${m.u})`:''}</option>`).join('')}</select></label></div></div>
+    ${curve(lacts,V.metric)}<div class="legend">${legend}</div></section>
+  <section class="panel"><h2>산차별 성적</h2><div class="tbl"><table><thead><tr><th>산차</th><th>분만일</th><th>검정 횟수</th><th>최근 비유일</th><th>평균 유량 kg</th><th>305일 추정 kg</th></tr></thead><tbody>${lt}</tbody></table></div>
+    <p class="note">305일 추정은 검정 기록에 표준 비유곡선(Wood 모형)을 맞춘 근사값입니다. 공식 305일 성적과 다를 수 있습니다.</p></section>
+  <section class="panel"><h2>검정 기록</h2><div class="tbl"><table><thead><tr><th>검정일</th><th>산차</th><th>비유일</th><th>유량</th><th>유지방</th><th>유단백</th><th>F/P</th><th>MUN</th><th>체세포</th><th style="text-align:left">주의</th></tr></thead><tbody>${hist}</tbody></table></div></section>`+reproPanel(V.cow);
+}
+
+function bad(k,r){
+  const p=prevOf(r);
+  switch(k){
+    case 'm':return !!(p&&p.cd===r.cd&&dim(r)>30&&(p.m-r.m)/p.m>T.drop);
+    case 'f':return r.f<T.fatLo||r.f>T.fatHi;
+    case 'pr':return r.pr<T.protLo;
+    case 'fp':return fp(r)>T.fpHi||fp(r)<T.fpLo;
+    case 'mun':return r.mun<T.munLo||r.mun>T.munHi;
+    case 'scc':return r.scc>T.scc;
+  }
+  return false;
+}
+// Cell colour: ' bad' (red) = above range or milk drop, ' low' (blue) = below range.
+function cls(k,r){
+  switch(k){
+    case 'm':return bad('m',r)?' bad':'';
+    case 'f':return r.f<T.fatLo?' low':r.f>T.fatHi?' bad':'';
+    case 'pr':return r.pr<T.protLo?' low':'';
+    case 'fp':return fp(r)<T.fpLo?' low':fp(r)>T.fpHi?' bad':'';
+    case 'mun':return r.mun<T.munLo?' low':r.mun>T.munHi?' bad':'';
+    case 'scc':return r.scc>T.scc?' bad':'';
+  }
+  return '';
+}
+const PC=r=>Math.min(r.p,3);
+const PCOL=['var(--accent)','var(--leaf)','var(--p3)','var(--p4)','var(--ref)'];
+function scat(rs,o){
+  const w=680,h=380,L=52,R=24,Tp=18,B=42,xs=rs.map(o.x),ys=rs.map(o.y);
+  const xa=Math.min(o.xr[0],...xs),xb=Math.max(o.xr[1],...xs),ya=Math.min(o.yr[0],...ys),yb=Math.max(o.yr[1],...ys);
+  const sx=niceStep((xb-xa)/6),sy=niceStep((yb-ya)/5);
+  const X0=Math.floor(xa/sx)*sx,X1=Math.ceil(xb/sx)*sx,Y0=Math.floor(ya/sy)*sy,Y1=Math.ceil(yb/sy)*sy;
+  const x=v=>(L+(v-X0)*(w-L-R)/(X1-X0)).toFixed(1),y=v=>(Tp+(Y1-v)*(h-Tp-B)/(Y1-Y0)).toFixed(1),dp=s=>s<0.1?2:s<1?1:0;
+  let g='';
+  for(const [a,b] of o.zx||[])g+=`<rect class="zone" x="${x(Math.max(a,X0))}" y="${Tp}" width="${(x(Math.min(b,X1))-x(Math.max(a,X0))).toFixed(1)}" height="${h-Tp-B}"/>`;
+  for(let i=0;Y0+i*sy<=Y1+1e-9;i++){const v=Y0+i*sy;g+=`<line class="grid" x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}"/><text class="lbl" x="${L-6}" y="${+y(v)+4}" text-anchor="end">${v.toFixed(dp(sy))}</text>`}
+  for(let i=0;X0+i*sx<=X1+1e-9;i++){const v=X0+i*sx;g+=`<text class="lbl" x="${x(v)}" y="${h-B+16}" text-anchor="middle">${v.toFixed(dp(sx))}</text>`}
+  g+=`<text class="lbl" x="${(L+w-R)/2}" y="${h-4}" text-anchor="middle">${o.xl}</text><text class="lbl" x="${L}" y="${Tp-6}">${o.yl}</text>`;
+  for(const v of o.vx||[])g+=`<line class="thr" x1="${x(v)}" x2="${x(v)}" y1="${Tp}" y2="${h-B}"/>`;
+  for(const v of o.hy||[])g+=`<line class="thr" x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}"/>`;
+  const pts=rs.map(r=>({r,cx:+x(o.x(r)),cy:+y(o.y(r))}));
+  for(const p of pts)g+=`<circle class="dot pp${PC(p.r)}" data-cow="${esc(p.r.id)}" cx="${p.cx}" cy="${p.cy}" r="5"><title>${esc(p.r.id)} · ${p.r.p}산 · ${dim(p.r)}일 · ${o.tip(p.r)}</title></circle>`;
+  // Label placement: try six spots around each dot; skip the label if all collide (the dot keeps its tooltip).
+  const taken=pts.map(p=>({x:p.cx-5,y:p.cy-5,w:10,h:10})),hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+  let hidden=0;
+  for(const p of pts){
+    const t=String(p.r.id),lw=t.length*5.6;
+    const spot=[[6,-13],[6,2],[-6-lw,-13],[-6-lw,2],[-lw/2,-17],[-lw/2,7]].map(([dx,dy])=>({x:p.cx+dx,y:p.cy+dy,w:lw,h:9}))
+      .find(b=>b.x>=L&&b.x+b.w<=w-2&&b.y>=2&&b.y+b.h<=h-B&&!taken.some(o=>hit(o,b)));
+    if(!spot){hidden++;continue}
+    taken.push(spot);g+=`<text class="dlbl" x="${spot.x.toFixed(1)}" y="${(spot.y+8).toFixed(1)}">${esc(t)}</text>`;
+  }
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${o.yl} 대 ${o.xl} 분포">${g}</svg>${hidden?`<p class="hint">점이 몰린 곳의 개체번호 ${hidden}개는 겹치지 않도록 숨겼습니다. 점에 마우스를 올리면 보입니다.</p>`:''}`;
+}
+const PLEG='<div class="legend"><span><i style="background:var(--accent)"></i>1산</span><span><i style="background:var(--leaf)"></i>2산</span><span><i style="background:var(--p3)"></i>3산 이상</span><span><i style="background:var(--warn);height:1px"></i>판정 기준선</span></div>';
+const cowList=a=>`<div class="cows">${a.map(r=>`<button class="cowbtn sm" data-cow="${esc(r.id)}">${esc(r.id)}<small>(${r.p})</small></button>`).join('')||'<span class="na">–</span>'}</div>`;
+function donut(parts,total){
+  let a=-Math.PI/2,s='';const R=96,r=58,c=110,P=(t,d)=>`${(c+d*Math.cos(t)).toFixed(2)},${(c+d*Math.sin(t)).toFixed(2)}`;
+  for(const p of parts){
+    const b=a+2*Math.PI*p.n/total,lg=b-a>Math.PI?1:0;
+    s+=p.n===total?`<circle cx="${c}" cy="${c}" r="${(R+r)/2}" style="fill:none;stroke:${p.c};stroke-width:${R-r}"/>`
+      :`<path d="M${P(a,R)} A${R},${R} 0 ${lg} 1 ${P(b,R)} L${P(b,r)} A${r},${r} 0 ${lg} 0 ${P(a,r)}Z" style="fill:${p.c};stroke:var(--surface);stroke-width:2"><title>${p.l} ${p.n}두</title></path>`;
+    a=b;
+  }
+  return `<svg viewBox="0 0 220 220" role="img" aria-label="산차별 두수">${s}</svg>`;
+}
+function vHerd(){
+  const rs=at(V.date),n=rs.length;
+  const parts=[1,2,3,4,5].map(k=>({c:PCOL[k-1],l:k<5?`${k}산`:'5산 이상',n:rs.filter(r=>k<5?r.p===k:r.p>=5).length})).filter(p=>p.n);
+  const plist=parts.map(p=>`<div><i style="background:${p.c}"></i>${p.l} <b class="mono">${p.n}두</b> <span class="na">(${Math.round(100*p.n/n)}%)</span></div>`).join('');
+  // protein × MUN quadrants
+  const pg=r=>r.pr<T.protLo?2:r.pr>=T.protHi?0:1,mg=r=>r.mun<T.munLo?0:r.mun>T.munHi?2:1;
+  const q=[0,1,2].map(i=>[0,1,2].map(j=>rs.filter(r=>pg(r)===i&&mg(r)===j)));
+  const qrow=(i,l)=>`<tr><td>${l}</td>${q[i].map(a=>`<td><b>${a.length}</b>${a.length?cowList(a):''}</td>`).join('')}</tr>`;
+  // parity × DIM band grid
+  const grid=[1,2,3].map(k=>`<tr><td>${k<3?`${k}산`:'3산 이상'}</td>${BANDS.map(([a,b])=>`<td class="cell">${cowList(rs.filter(r=>PC(r)===k&&dim(r)>=a&&dim(r)<=b))}</td>`).join('')}</tr>`).join('');
+  const bandRs=BANDS.map(([a,b])=>rs.filter(r=>dim(r)>=a&&dim(r)<=b));
+  // 305-day estimate bands (current lactation, DIM 60+)
+  const est=rs.filter(r=>dim(r)>=60).map(r=>({r,e:est305(S.recs.filter(x=>x.id===r.id&&x.cd===r.cd&&x.d<=r.d).map(x=>({D:dim(x),m:x.m})))}));
+  const E=[[0,9000,'9,000kg 미만'],[9000,11000,'9,000~11,000kg'],[11000,13000,'11,000~13,000kg'],[13000,1e9,'13,000kg 이상']].map(([a,b,l])=>{
+    const g=est.filter(o=>o.e>=a&&o.e<b).sort((x,y)=>y.e-x.e);
+    return `<tr><td>${l}</td><td class="num">${g.length}</td><td class="num">${g.length?f1(avg(g,o=>o.r.m)):'–'}</td><td class="cell">${cowList(g.map(o=>o.r))}</td></tr>`}).join('');
+  return `<section class="panel"><h2>산차별 분포 <span class="hint">${V.date}</span></h2><div class="donutwrap">
+      <div style="position:relative">${donut(parts,n)}<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><span class="hint">평균 산차</span><b class="mono" style="font-size:1.4rem">${f1(avg(rs,r=>r.p))}</b><span class="hint">${n}두</span></div></div>
+      <div class="plist">${plist}</div></div></section>
+  <section class="panel"><h2>유단백 × MUN</h2>${scat(rs,{x:r=>r.mun,y:r=>r.pr,xr:[6,20],yr:[2.7,3.7],vx:[T.munLo,T.munHi],hy:[T.protLo,T.protHi],xl:'MUN (mg/dL)',yl:'유단백 (%)',tip:r=>`MUN ${f1(r.mun)} · 유단백 ${f2(r.pr)}%`})}${PLEG}
+    <div class="tbl" style="margin-top:12px"><table class="quad"><thead><tr><th></th><th>MUN 낮음 (&lt;${T.munLo})</th><th>MUN 적정</th><th>MUN 높음 (&gt;${T.munHi})</th></tr></thead><tbody>
+      ${qrow(0,`유단백 높음 (≥${T.protHi})`)}${qrow(1,'유단백 보통')}${qrow(2,`유단백 낮음 (&lt;${T.protLo})`)}</tbody></table></div>
+    <ul class="crit" style="margin-top:10px"><li>유단백 낮음 + MUN 높음: 에너지 부족, 단백이 남음</li><li>유단백 낮음 + MUN 낮음: 에너지와 단백 모두 부족</li><li>유단백 보통·높음 + MUN 높음: 단백 과잉</li><li>MUN 낮음 + 유단백 보통·높음: 분해성 단백 부족 가능</li></ul></section>
+  <section class="panel"><h2>지방/단백 비율 (F/P) × 비유일</h2>${scat(rs,{x:dim,y:fp,xr:[0,350],yr:[0.9,1.5],hy:[T.fpLo,T.fpHi],zx:[[0,100]],xl:'비유일',yl:'F/P',tip:r=>`F/P ${f2(fp(r))} (유지방 ${f2(r.f)} / 유단백 ${f2(r.pr)})`})}${PLEG}
+    <p class="hint">파란 띠는 비유 100일 이내 구간입니다. 이 구간에서 F/P ${T.fpHi} 위는 케토시스, ${T.fpLo} 아래는 산독증을 의심합니다.</p></section>
+  <section class="panel"><h2>산차 × 비유일령 개체 분포</h2><div class="tbl"><table><thead><tr><th>산차</th>${BANDS.map(b=>`<th style="text-align:left">${b[2]}</th>`).join('')}</tr></thead><tbody>${grid}
+    <tr><td><b>두수</b></td>${bandRs.map(g=>`<td class="num" style="text-align:left">${g.length}두</td>`).join('')}</tr>
+    <tr><td><b>평균 유량</b></td>${bandRs.map(g=>`<td class="num" style="text-align:left">${g.length?f1(avg(g,r=>r.m))+'kg':'–'}</td>`).join('')}</tr></tbody></table></div>
+    <p class="hint">괄호 안 숫자는 산차입니다. 누르면 그 소의 비유곡선으로 이동합니다.</p></section>
+  <section class="panel"><h2>305일 추정 유량 구간별</h2><div class="tbl"><table><thead><tr><th>구간</th><th>두수</th><th>이번 달 평균 유량 kg</th><th style="text-align:left">개체 (높은 순)</th></tr></thead><tbody>${E}</tbody></table></div>
+    <p class="note">현재 산차의 검정 기록으로 추정했습니다. 비유 60일 미만인 소는 추정이 불안정해 뺐습니다.</p></section>`;
+}
+function vTrend(){
+  const i=DATES.indexOf(V.date),ms=DATES.slice(Math.max(0,i-V.span+1),i+1),k=V.trend;
+  let rs=at(V.date);
+  if(V.sort==='val')rs.sort((a,b)=>val(b,k)-val(a,k));
+  if(V.sort==='bad')rs.sort((a,b)=>ms.filter(d=>{const r=IDX.get(d+'|'+b.id);return r&&bad(k,r)}).length-ms.filter(d=>{const r=IDX.get(d+'|'+a.id);return r&&bad(k,r)}).length);
+  const rows=rs.map(c=>`<tr><td><button class="cowbtn" data-cow="${esc(c.id)}">${esc(c.id)}</button></td><td class="num">${c.p}</td><td class="num">${dim(c)}</td>${ms.map(d=>{const r=IDX.get(d+'|'+c.id);return r?`<td class="num${cls(k,r)}">${MET[k].fmt(val(r,k))}</td>`:'<td class="na">–</td>'}).join('')}</tr>`).join('');
+  return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">최근 ${ms.length}개월 ${MET[k].n} 변화</h2>
+    <div class="row"><label class="field" for="span">기간<select id="span">${[6,12,26].map(n=>`<option value="${n}"${V.span===n?' selected':''}>최근 ${n}개월</option>`).join('')}</select></label>
+    <label class="field" for="trend">항목<select id="trend">${Object.entries(MET).map(([key,m])=>`<option value="${key}"${key===k?' selected':''}>${m.n}</option>`).join('')}</select></label>
+    <label class="field" for="sort">정렬<select id="sort"><option value="id"${V.sort==='id'?' selected':''}>개체번호</option><option value="val"${V.sort==='val'?' selected':''}>이번 달 값 높은 순</option><option value="bad"${V.sort==='bad'?' selected':''}>기준 밖 많은 순</option></select></label></div></div>
+    <p class="hint" style="margin-top:0">${V.date} 검정 두수 기준. 빨간 칸은 기준보다 높거나 유량이 급감한 값, 파란 칸은 기준보다 낮은 값이고, "–"는 건유·미검정입니다.</p>
+    <div class="tbl"><table class="wide"><thead><tr><th>개체</th><th>산차</th><th>비유일</th>${ms.map(d=>`<th>${mlabel(d)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
+const arrow=(a,b,dg)=>{if(b==null)return '<span class="na">–</span>';const d=a-b;if(Math.abs(d)<(dg?0.05:0.5))return '<span class="eq">–</span>';return `<span class="${d>0?'up':'dn'}">${d>0?'▲':'▼'}${Math.abs(d).toFixed(dg?2:1)}</span>`};
+const chip=(t,c)=>`<span class="chip ${c}">${t}</span>`;
+// Herd milk distribution: every cow as a dot at (DIM, milk); optional line from last month's dot to this month's.
+function herdDist(){
+  const i=DATES.indexOf(V.date),pd=DATES[i-1],rs=at(V.date),pv=pd?at(pd):[],all=[...rs,...pv];
+  const w=680,h=360,L=48,R=58,Tp=14,B=40;
+  const xmax=Math.ceil(Math.max(350,...all.map(dim))/50)*50,hi=Math.ceil(Math.max(ref(62,13000),...all.map(r=>r.m))/10)*10;
+  const x=D=>(L+D*(w-L-R)/xmax).toFixed(1),y=v=>(Tp+(hi-v)*(h-Tp-B)/hi).toFixed(1),pc=r=>Math.min(r.p,3);
+  let g='';
+  for(let v=0;v<=hi;v+=10)g+=`<line class="grid" x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}"/><text class="lbl" x="${L-6}" y="${+y(v)+4}" text-anchor="end">${v}</text>`;
+  for(let d=0;d<=xmax;d+=50)g+=`<text class="lbl" x="${x(d)}" y="${h-B+16}" text-anchor="middle">${d}</text>`;
+  g+=`<text class="lbl" x="${(L+w-R)/2}" y="${h-4}" text-anchor="middle">비유일</text><text class="lbl" x="${L-6}" y="${Tp-3}" text-anchor="end">kg</text>`;
+  for(const tot of [9000,11000,13000]){const ps=[];for(let t=1;t<=305;t+=4)ps.push(`${x(t)},${y(ref(t,tot))}`);g+=`<polyline class="refl" points="${ps.join(' ')}"/><text class="lbl" x="${+x(305)+4}" y="${+y(ref(305,tot))+4}">${tot.toLocaleString()}</text>`}
+  if(V.links)for(const r of rs){const p=prevOf(r);if(p&&p.cd===r.cd)g+=`<line class="lk${bad('m',r)?' dnk':''}" x1="${x(dim(p))}" y1="${y(p.m)}" x2="${x(dim(r))}" y2="${y(r.m)}"/><circle class="ghost" cx="${x(dim(p))}" cy="${y(p.m)}" r="3"/>`}
+  for(const r of rs){const p=prevOf(r);g+=`<circle class="dot pp${pc(r)}${bad('m',r)?' drop':''}" data-cow="${esc(r.id)}" cx="${x(dim(r))}" cy="${y(r.m)}" r="5.5"><title>${esc(r.id)} · ${r.p}산 · ${dim(r)}일 · ${f1(r.m)}kg${p?` (전월 ${f1(p.m)}kg)`:''}</title></circle>`}
+  const grp=[[1,'1산'],[2,'2산'],[3,'3산 이상']].map(([k,l])=>{const a=rs.filter(r=>pc(r)===k),b=pv.filter(r=>pc(r)===k);
+    const same=a.filter(r=>{const p=prevOf(r);return p&&p.cd===r.cd}),up=same.filter(r=>r.m>prevOf(r).m).length;
+    return `<tr><td>${l}</td><td class="num">${a.length}</td><td class="num">${a.length?f1(avg(a,r=>r.m)):'–'}</td><td class="num">${b.length?f1(avg(b,r=>r.m)):'–'}</td><td class="num">${a.length?Math.round(avg(a,dim)):'–'}</td><td class="num">${up} / ${same.length-up}</td></tr>`}).join('');
+  return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">우군 유량 분포 <span class="hint">${V.date}${pd?` · 전월 ${pd}`:''}</span></h2>
+    <label class="hint" for="links" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="links"${V.links?' checked':''}${pd?'':' disabled'}>전월 위치와 연결</label></div>
+    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="비유일별 개체 유량 분포">${g}</svg>
+    <div class="legend"><span><i style="background:var(--accent)"></i>1산</span><span><i style="background:var(--leaf)"></i>2산</span><span><i style="background:var(--p3)"></i>3산 이상</span>
+      <span><i style="background:var(--muted);height:1px"></i>전월 위치에서 이동</span><span><i style="background:var(--bad)"></i>전월 대비 15% 넘게 감소</span><span><i style="background:var(--ref);height:1px"></i>9,000·11,000·13,000kg 기준곡선</span></div>
+    <p class="hint">점에 마우스를 올리면 개체 정보가, 누르면 그 소의 비유곡선이 나옵니다. 기준곡선보다 아래에 있는 소가 기대보다 덜 나오는 소입니다.</p>
+    <div class="tbl"><table><thead><tr><th>산차</th><th>두수</th><th>평균 유량 kg</th><th>전월 평균 kg</th><th>평균 비유일</th><th>증가 / 감소 두수</th></tr></thead><tbody>${grp}</tbody></table></div></section>`;
+}
+function vCmp(){
+  const i=DATES.indexOf(V.date),pd=DATES[i-1];let rs=at(V.date);
+  const ord={m:(a,b)=>b.m-a.m,scc:(a,b)=>b.scc-a.scc,bad:(a,b)=>diag(b).length-diag(a).length,dim:(a,b)=>dim(a)-dim(b)}[V.csort];
+  if(ord)rs.sort(ord);
+  const rows=rs.map(r=>{const p=prevOf(r),D=dim(r),dg=diag(r);
+    const en=r.pr<T.protLo||(D<=110&&fp(r)>T.fpHi)?chip('부족','lo'):chip('적정','ok');
+    const cp=r.mun<T.munLo?chip('부족','lo'):r.mun>T.munHi?chip('과다','hi'):chip('적정','ok');
+    const dmi=r.f+r.pr<=T.sumLo?chip('부족','lo'):chip('적정','ok');
+    return `<tr><td><button class="cowbtn" data-cow="${esc(r.id)}">${esc(r.id)}</button></td><td class="num">${r.p}</td><td class="num">${D}</td>
+      <td class="num${cls('m',r)}">${f1(r.m)}</td><td class="num">${arrow(r.m,p&&p.m,0)}</td>
+      <td class="num${cls('f',r)}">${f2(r.f)}</td><td class="num">${arrow(r.f,p&&p.f,1)}</td>
+      <td class="num${cls('pr',r)}">${f2(r.pr)}</td><td class="num">${arrow(r.pr,p&&p.pr,1)}</td>
+      <td class="num${cls('fp',r)}">${f2(fp(r))}</td><td class="num${cls('mun',r)}">${f1(r.mun)}</td>
+      <td class="num${cls('scc',r)}">${r.scc}</td><td class="num">${p?`${p.scc}`:'<span class="na">–</span>'}</td>
+      <td>${en}</td><td>${cp}</td><td>${dmi}</td><td class="num">${dg.length||'<span class="na">–</span>'}</td></tr>`}).join('');
+  return herdDist()+`<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">${V.date} 검정${pd?` vs ${pd}`:''}</h2>
+    <label class="field" for="csort">정렬<select id="csort">${[['id','개체번호'],['m','유량 높은 순'],['scc','체세포 높은 순'],['bad','주의 많은 순'],['dim','비유일 짧은 순']].map(([v,l])=>`<option value="${v}"${V.csort===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
+    ${pd?'':'<p class="hint">이전 검정 기록이 없어 전월 대비 변화는 비어 있습니다.</p>'}
+    <div class="tbl"><table><thead><tr><th>개체</th><th>산차</th><th>비유일</th><th>유량</th><th>전월</th><th>유지방</th><th>전월</th><th>유단백</th><th>전월</th><th>F/P</th><th>MUN</th><th>체세포</th><th>전월 체세포</th><th>에너지</th><th>단백(MUN)</th><th>건물섭취</th><th>주의</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">에너지: 유단백 ${T.protLo}% 미만이거나 비유 초기 F/P ${T.fpHi} 초과면 부족. 단백: MUN ${T.munLo}~${T.munHi} 밖이면 부족·과다. 건물섭취: 지방+단백 ${T.sumLo}% 이하면 부족.</p></section>`;
+}
+
+// ---- 번식 분석 (public reproduction KPIs; due = service + 280d, dry-off = due - 60d) ----
+const EV=['분만','발정','수정','임신','공태','건유','도태'];
+const ST={임신:'ok',건유:'ok',수정:'lo',발정:'lo',공태:'hi',분만후:'nt'};
+const ym=d=>d.slice(0,7);
+const addMonth=(m,n)=>{const t=+m.slice(0,4)*12+(+m.slice(5,7)-1)+n;return `${Math.floor(t/12)}-${String(t%12+1).padStart(2,'0')}`};
+function refDate(){const a=DATES[DATES.length-1]||'',b=S.ev.reduce((m,e)=>e.d>m?e.d:m,'');return a>b?a:b}
+function rep(id,REF){
+  const ev=S.ev.filter(e=>e.id===id&&e.d<=REF).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+  const last=S.recs.filter(r=>r.id===id).sort((a,b)=>a.d<b.d?-1:1).pop();
+  let cd=null;for(const e of ev)if(e.t==='분만')cd=e.d;
+  if(last&&(!cd||last.cd>cd))cd=last.cd;
+  if(!cd)return null;
+  const after=ev.filter(e=>e.d>cd),sv=after.filter(e=>e.t==='수정'),opens=after.filter(e=>e.t==='공태');
+  const preg=after.filter(e=>e.t==='임신').pop(),first=after.find(e=>e.t==='발정'||e.t==='수정');
+  const conc=preg&&!opens.some(o=>o.d>preg.d)?sv.filter(s=>s.d<=preg.d).pop()||null:null;
+  const lastSv=sv[sv.length-1],cnt=Math.max(sv.length,...sv.map(s=>s.n||0)); // n: service count from DHI file (middle services not listed)
+  const status=after.some(e=>e.t==='도태')?'도태':after.some(e=>e.t==='건유')?'건유':conc?'임신':sv.length?(opens.some(o=>o.d>lastSv.d)?'공태':'수정'):first?'발정':'분만후';
+  const p=last?(last.cd===cd?last.p:last.cd<cd?last.p+1:last.p):'-';
+  return{id,p,cd,D:dn(REF)-dn(cd),first:first&&first.d,sv,lastSv,conc,status,hasRec:!!last,cnt,
+    nServ:conc?Math.max(sv.filter(s=>s.d<=conc.d).length,conc.n||0):cnt,
+    open:conc?dn(conc.d)-dn(cd):null,due:conc?ds(dn(conc.d)+280):null,dryDue:conc?ds(dn(conc.d)+220):null};
+}
+function bars(items){
+  const w=680,h=210,L=34,R=8,Tp=18,B=30,max=Math.max(1,...items.map(i=>i.v)),bw=(w-L-R)/items.length,y=v=>Tp+(h-Tp-B)*(1-v/max);
+  let g=`<line class="grid" x1="${L}" x2="${w-R}" y1="${h-B}" y2="${h-B}"/>`;
+  const st=Math.max(1,Math.round(niceStep(max/4)));
+  for(let v=st;v<=max;v+=st)g+=`<line class="grid" x1="${L}" x2="${w-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="lbl" x="${L-6}" y="${(y(v)+4).toFixed(1)}" text-anchor="end">${v}</text>`;
+  items.forEach((it,i)=>{const x0=L+i*bw+bw*0.18,cx=(L+i*bw+bw/2).toFixed(1);
+    if(it.v)g+=`<rect class="bar${it.fut?' fut':''}" x="${x0.toFixed(1)}" y="${y(it.v).toFixed(1)}" width="${(bw*0.64).toFixed(1)}" height="${(h-B-y(it.v)).toFixed(1)}"><title>${it.l} ${it.v}두</title></rect><text class="lbl" x="${cx}" y="${(y(it.v)-4).toFixed(1)}" text-anchor="middle">${it.v}</text>`;
+    g+=`<text class="lbl" x="${cx}" y="${h-B+16}" text-anchor="middle">${it.l}</text>`});
+  return `<svg viewBox="0 0 ${w} ${h}" role="img">${g}</svg>`;
+}
+function reproPanel(id){
+  const evs=S.ev.filter(e=>e.id===id).sort((a,b)=>a.d<b.d?1:-1);if(!evs.length)return '';
+  const c=rep(id,refDate());
+  return `<section class="panel"><h2>번식 기록</h2>${c?`<p class="kv"><span>상태 ${chip(c.status,ST[c.status]||'nt')}</span><span>분만 <b>${c.cd}</b> (${c.D}일)</span><span>수정 <b>${c.cnt}</b>회</span>${c.conc?`<span>공태 <b>${c.open}</b>일</span><span>분만예정 <b>${c.due}</b></span><span>건유예정 <b>${c.dryDue}</b></span>`:''}</p>`:''}
+    <div class="tbl"><table><thead><tr><th>일자</th><th style="text-align:left">구분</th></tr></thead><tbody>${evs.map(e=>`<tr><td class="num">${e.d}</td><td style="text-align:left">${esc(e.t)}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+function vRepro(){
+  if(!S.ev.length)return `<section class="panel"><h2>번식 분석</h2><p>번식 기록이 없습니다. 데이터 탭에서 분만·발정·수정·임신 기록을 올려 주세요.</p></section>`;
+  const REF=refDate(),R0=dn(REF),since=d=>R0-dn(d);
+  const ids=[...new Set([...S.recs.map(r=>r.id),...S.ev.map(e=>e.id)])].sort(byId);
+  const cows=ids.map(id=>rep(id,REF)).filter(c=>c&&c.status!=='도태');
+  const A=(a,f)=>a.length?avg(a,f):NaN;
+  const reg=cows.filter(c=>c.first),fs=cows.filter(c=>c.sv.length),pg=cows.filter(c=>c.conc);
+  const known=fs.filter(c=>c.conc||c.cnt>1||c.status==='공태'),firstHit=known.filter(c=>c.conc&&c.conc.d===c.sv[0].d).length;
+  const kpi=[['분만~첫 발정',A(reg,c=>dn(c.first)-dn(c.cd)),'일','60일 이하',v=>v<=60,reg.length,0],
+    ['분만~첫 수정',A(fs,c=>dn(c.sv[0].d)-dn(c.cd)),'일','80일 이하',v=>v<=80,fs.length,0],
+    ['평균 공태일',A(pg,c=>c.open),'일','130일 이하',v=>v<=130,pg.length,0],
+    ['수태당 수정횟수',A(pg,c=>c.nServ),'회','2.0회 이하',v=>v<=2,pg.length,1],
+    ['1차 수정 수태율',known.length?100*firstHit/known.length:NaN,'%','40% 이상',v=>v>=40,known.length,0],
+    ['예상 분만간격',A(pg,c=>c.open)+280,'일','400일 이하',v=>v<=400,pg.length,0]]
+    .map(([l,v,u,t,ok,n,dg])=>`<div class="tile ${isNaN(v)?'':ok(v)?'ok':'warn'}"><span>${l}</span><b>${isNaN(v)?'–':v.toFixed(dg)}</b><small>${u}</small><em>목표 ${t} · ${n}두 기준</em></div>`).join('');
+  const ratio=(min,f,l)=>{const a=cows.filter(c=>c.D>min),k=a.filter(f).length;return `<tr><td>${l}</td><td class="num">${a.length?Math.round(100*k/a.length)+'%':'–'}</td><td class="num">${k} / ${a.length}두</td></tr>`};
+  const cnt=['분만후','발정','수정','공태','임신','건유'].map(s=>`<span>${chip(s,ST[s])} <b>${cows.filter(c=>c.status===s).length}</b>두</span>`).join('');
+  const lsv=c=>c.lastSv;
+  const G=[['분만 예정 (30일 이내)','warn',cows.filter(c=>c.due&&dn(c.due)-R0<=30),c=>`예정 ${c.due}`,'분만실을 준비하고 분만 전 3주 사양(전환기)을 확인하세요.'],
+    ['건유 예정 (14일 이내 또는 지남)','warn',cows.filter(c=>c.status==='임신'&&dn(c.dryDue)-R0<=14),c=>`건유 ${c.dryDue}`,'건유 처치와 건유우 사료 전환을 준비하세요.'],
+    ['임신 감정 필요','warn',cows.filter(c=>c.status==='수정'&&since(lsv(c).d)>=35),c=>`수정 후 ${since(lsv(c).d)}일`,'수정 후 35일이 지났습니다. 임신 감정을 하세요.'],
+    ['재발정 관찰 (수정 후 18~24일)','warn',cows.filter(c=>c.status==='수정'&&since(lsv(c).d)>=18&&since(lsv(c).d)<=24),c=>`수정 후 ${since(lsv(c).d)}일`,'다음 발정 예정 시기입니다. 재발정 여부를 관찰하세요.'],
+    ['무발정 (분만 60일 경과, 기록 없음)','bad',cows.filter(c=>c.status==='분만후'&&c.D>60),c=>`분만 후 ${c.D}일`,'분만 후 발정이 관찰되지 않았습니다. 난소·자궁 검진을 고려하세요.'],
+    ['장기 공태 (분만 150일 경과 미임신)','bad',cows.filter(c=>!c.conc&&c.status!=='건유'&&c.D>150),c=>`분만 후 ${c.D}일`,'공태 기간이 깁니다. 번식 계획과 도태 여부를 검토하세요.'],
+    ['수정 3회 이상 미임신','bad',cows.filter(c=>!c.conc&&c.cnt>=3),c=>`${c.cnt}회 수정`,'반복 수정우(리피트 브리더) 의심. 자궁 상태, 수정 적기, 정액 취급을 점검하세요.']]
+    .filter(g=>g[2].length).map(([n,l,a,why,tip])=>`<article class="rule ${l}"><h3>${n}<span>${a.length}두</span></h3><div class="cows">${a.map(c=>c.hasRec?`<button class="cowbtn" data-cow="${esc(c.id)}">${esc(c.id)} <small>${c.p}산 · ${why(c)}</small></button>`:`<span class="cowbtn">${esc(c.id)} <small>${why(c)}</small></span>`).join('')}</div><p>${tip}</p></article>`).join('');
+  const rm=ym(REF),months=Array.from({length:15},(_,i)=>addMonth(rm,i-6));
+  const calvB=bars(months.map(m=>({l:mlabel(m+'-01'),fut:m>rm,v:m<=rm?S.ev.filter(e=>e.t==='분만'&&ym(e.d)===m&&e.d<=REF).length:cows.filter(c=>c.due&&ym(c.due)===m).length})));
+  const dryB=bars(months.map(m=>({l:mlabel(m+'-01'),fut:m>rm,v:m<=rm?S.ev.filter(e=>e.t==='건유'&&ym(e.d)===m&&e.d<=REF).length:cows.filter(c=>c.status==='임신'&&ym(c.dryDue)===m).length})));
+  const svB=bars([1,2,3,4].map(n=>({l:n<4?`${n}회`:'4회 이상',v:pg.filter(c=>n<4?c.nServ===n:c.nServ>=4).length})));
+  const ORD=['분만후','발정','수정','공태','임신','건유'];
+  const rows=cows.slice().sort((a,b)=>ORD.indexOf(a.status)-ORD.indexOf(b.status)||byId(a.id,b.id)).map(c=>{
+    // When the file gives only first + last service with a count, put the last one in its own column (or the 4th).
+    const slots=c.cnt>c.sv.length&&c.sv.length?(()=>{const a=[c.sv[0]];a[Math.min(c.cnt,4)-1]=c.lastSv;return a})():c.sv;
+    const dd=d=>dn(d)-dn(c.cd),svc=i=>{const s=slots[i];if(!s)return '<td class="na">–</td>';return `<td class="num${i===0&&dd(s.d)>90?' bad':''}">${s.d.slice(5)} <small class="na">${dd(s.d)}일</small>${i===3&&c.cnt>4?(s===c.lastSv?` (${c.cnt}차)`:` +${c.cnt-4}`):''}</td>`};
+    const fh=c.first?dd(c.first):null;
+    return `<tr><td>${c.hasRec?`<button class="cowbtn" data-cow="${esc(c.id)}">${esc(c.id)}</button>`:esc(c.id)}</td><td class="num">${c.p}</td><td class="num">${c.cd}</td><td class="num">${c.D}</td>
+      <td class="num${(fh===null&&c.D>60)||fh>60?' bad':''}">${fh===null?'–':fh+'일'}</td>${[0,1,2,3].map(svc).join('')}<td class="num">${c.cnt}</td>
+      <td>${chip(c.status,ST[c.status]||'nt')}</td><td class="num${c.open>150?' bad':''}">${c.open??'–'}</td><td class="num">${c.due||'–'}</td><td class="num">${c.dryDue||'–'}</td></tr>`}).join('');
+  return `<section class="panel"><h2>번식 성적 <span class="hint">기준일 ${REF} · ${cows.length}두</span></h2><div class="tiles">${kpi}</div>
+    <p class="kv" style="margin-top:14px">${cnt}</p>
+    <div class="tbl"><table style="max-width:520px"><tbody>${ratio(60,c=>c.first,'분만 60일 초과 재귀발정우 비율')}${ratio(90,c=>c.sv.length,'분만 90일 초과 1차 수정우 비율')}${ratio(120,c=>c.conc,'분만 120일 초과 임신우 비율')}</tbody></table></div></section>
+  <section class="panel"><h2>확인 대상 개체</h2>${G?`<div class="rules">${G}</div>`:'<p>지금 확인할 개체가 없습니다.</p>'}</section>
+  <section class="panel"><h2>월별 분만 두수 <span class="hint">진한 막대는 실적, 점선 막대는 예정</span></h2>${calvB}</section>
+  <section class="panel"><h2>월별 건유 두수 <span class="hint">진한 막대는 실적, 점선 막대는 예정</span></h2>${dryB}</section>
+  <section class="panel"><h2>수태당 수정횟수 <span class="hint">현재 임신우 ${pg.length}두</span></h2>${svB}</section>
+  <section class="panel"><h2>번식 분석 보고서</h2><div class="tbl"><table><thead><tr><th>개체</th><th>산차</th><th>분만일</th><th>분만후</th><th>첫 발정</th><th>1차 수정</th><th>2차</th><th>3차</th><th>4차</th><th>횟수</th><th>상태</th><th>공태일</th><th>분만예정</th><th>건유예정</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">수정 칸의 작은 숫자는 분만 후 일수입니다. 빨간 칸: 첫 발정 60일 초과, 1차 수정 90일 초과, 공태 150일 초과. 분만예정일은 수태 수정일 + 280일, 건유예정일은 분만예정 60일 전입니다.</p></section>`;
+}
+
+// ---- 농가 알림 (준비 중): 연락처 + 메시지 작성. 발송 서비스와는 연결하지 않음. 복사하거나 휴대폰 문자 앱으로 넘김 ----
+const NKEY='dhi-note-farms';
+let FARMS=[];try{FARMS=JSON.parse(localStorage.getItem(NKEY))||[]}catch(e){}
+const saveFarms=()=>{try{localStorage.setItem(NKEY,JSON.stringify(FARMS))}catch(e){}};
+const bytes=s=>[...s].reduce((n,c)=>n+(c.charCodeAt(0)>127?2:1),0); // EUC-KR 기준: 한글 2바이트
+const idsTxt=a=>a.slice(0,8).map(x=>x.id).join(', ')+(a.length>8?` 외 ${a.length-8}두`:'');
+function noticeText(tpl,farm){
+  const who=farm?`${farm.owner||farm.name} 님`:'목장주님';
+  if(tpl==='free')return `${who}, `;
+  if(tpl==='repro'){
+    const REF=refDate(),R0=dn(REF),ids=[...new Set([...S.recs.map(r=>r.id),...S.ev.map(e=>e.id)])].sort(byId);
+    const cows=ids.map(id=>rep(id,REF)).filter(c=>c&&c.status!=='도태');
+    const L=[['분만 예정(30일 이내)',cows.filter(c=>c.due&&dn(c.due)-R0<=30)],['건유 예정(14일 이내)',cows.filter(c=>c.status==='임신'&&dn(c.dryDue)-R0<=14)],
+      ['임신 감정 필요',cows.filter(c=>c.status==='수정'&&R0-dn(c.lastSv.d)>=35)],['재발정 관찰',cows.filter(c=>c.status==='수정'&&R0-dn(c.lastSv.d)>=18&&R0-dn(c.lastSv.d)<=24)]]
+      .filter(g=>g[1].length).map(([l,a])=>`- ${l}: ${idsTxt(a)}`);
+    return `[번식 일정 ${REF} 기준]\n${who}, 이번에 챙길 소입니다.\n${L.length?L.join('\n'):'지금 챙길 번식 일정이 없습니다.'}`;
+  }
+  const rs=at(V.date);
+  const L=RULES.map(r=>[r.name,rs.filter(x=>r.test(x,dim(x),prevOf(x)))]).filter(g=>g[1].length).map(([l,a])=>`- ${l}: ${idsTxt(a)}`);
+  return `[${V.date} 검정 결과]\n${who}, 이번 검정 ${rs.length}두, 평균 유량 ${f1(avg(rs,r=>r.m))}kg, 유지방 ${f2(avg(rs,r=>r.f))}%, 유단백 ${f2(avg(rs,r=>r.pr))}%, 체세포 20만 초과 ${rs.filter(r=>r.scc>T.scc).length}두입니다.\n${L.length?'확인할 소:\n'+L.join('\n'):'기준을 벗어난 소가 없습니다.'}`;
+}
+function vNotice(){
+  if(!FARMS[V.nfarm])V.nfarm=0;
+  const farm=FARMS[V.nfarm],txt=V.ntext??noticeText(V.ntpl,farm),b=bytes(txt);
+  const rows=FARMS.map((f,i)=>`<tr><td>${esc(f.name)}</td><td style="text-align:left">${esc(f.owner)}</td><td class="num">${esc(f.phone)}</td><td><button class="btn danger" data-ndel="${i}">삭제</button></td></tr>`).join('');
+  return `<div class="banner">준비 중인 기능입니다. 문자 발송 서비스와는 연결되어 있지 않고, 메시지를 만들어 복사하거나 휴대폰 문자 앱으로 넘기는 데까지만 합니다.</div>
+  <section class="panel"><h2>농가 연락처</h2>
+    <div class="tbl"><table><thead><tr><th>목장명</th><th style="text-align:left">목장주</th><th>휴대폰</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="4">등록된 농가가 없습니다.</td></tr>'}</tbody></table></div>
+    <div class="row" style="margin-top:10px">
+      <label class="field" for="nname">목장명<input id="nname" class="btn" style="cursor:text" autocomplete="off"></label>
+      <label class="field" for="nowner">목장주<input id="nowner" class="btn" style="cursor:text" autocomplete="off"></label>
+      <label class="field" for="nphone">휴대폰<input id="nphone" class="btn" style="cursor:text" inputmode="tel" placeholder="010-0000-0000" autocomplete="off"></label>
+      <button class="btn primary" id="nadd">추가</button></div>
+    <p id="nmsg" class="hint" role="status"></p></section>
+  <section class="panel"><h2>알림 작성</h2>
+    <div class="row" style="margin-bottom:10px">
+      <label class="field" for="nfarm">받는 농가<select id="nfarm">${FARMS.length?FARMS.map((f,i)=>`<option value="${i}"${i===V.nfarm?' selected':''}>${esc(f.name)} · ${esc(f.owner)}</option>`).join(''):'<option>농가를 먼저 추가하세요</option>'}</select></label>
+      <label class="field" for="ntpl">내용<select id="ntpl">${[['test','검정 결과 요약'],['repro','번식 일정'],['free','직접 작성']].map(([v,l])=>`<option value="${v}"${V.ntpl===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
+    <textarea id="ntext" rows="9" spellcheck="false">${esc(txt)}</textarea>
+    <p class="hint" id="nbytes">${b}바이트 · ${b<=90?'단문(SMS)':b<=2000?'장문(LMS)':'2,000바이트 초과'}</p>
+    <div class="row"><button class="btn" id="ncopy">복사</button><button class="btn primary" id="nsms"${farm?'':' disabled'}>문자 앱으로 열기</button></div>
+    <p class="note">${S.sample?'지금은 예시 데이터로 만든 내용입니다. ':''}검정일을 바꾸면 그 달 결과로 다시 만듭니다. 연락처는 이 브라우저에만 저장됩니다. "문자 앱으로 열기"는 휴대폰에서 열었을 때 동작하며, 보내기는 문자 앱에서 직접 누릅니다.</p></section>`;
+}
+
+function vData(){
+  const months=DATES.slice().reverse().map(d=>`<tr><td class="num">${d}</td><td class="num">${at(d).length}두</td><td><button class="btn danger" data-del="${d}">이 달 삭제</button></td></tr>`).join('');
+  return `<section class="panel"><h2>검정성적 올리기</h2>
+    <p style="margin-top:0">젖소개량사업소에서 받은 엑셀 파일(.xls·.xlsx)을 그대로 고르세요. 열 이름을 보고 유량·유지방 같은 칸을 찾아서, 넣기 전에 확인 화면을 보여 줍니다. 같은 검정일·개체번호가 이미 있으면 새 값으로 바뀌고, 매달 올리면 기록이 쌓입니다.</p>
+    <label class="field" for="file">엑셀 파일 고르기<input type="file" id="file" accept=".xlsx,.xls,.csv,.txt"></label>
+    <p id="msg" role="status"></p>${impPanel()}
+    <details style="margin-top:12px"><summary>직접 붙여넣기 · 번식 기록 올리기</summary>
+    <p>엑셀에서 열 순서를 아래와 같이 맞춘 뒤 복사해 붙여넣으세요.</p>
+    <pre class="fmt">검정일,개체번호,산차,분만일,유량,유지방,유단백,MUN,체세포
+2026-11-15,1023,2,2026-08-01,32.4,3.85,3.21,12.5,150</pre>
+    <p class="hint">날짜는 YYYY-MM-DD, 유량 kg, 유지방·유단백 %, MUN mg/dL, 체세포 천/mL. 쉼표나 탭으로 구분하며 첫 줄 제목은 있어도 됩니다.</p>
+    <p style="margin-bottom:0">번식 기록도 같은 칸에 함께 올릴 수 있습니다. 구분은 ${EV.join('·')} 중 하나입니다.</p>
+    <pre class="fmt">개체번호,구분,일자
+1023,분만,2026-08-01
+1023,수정,2026-10-05
+1023,임신,2026-11-12</pre>
+    <label class="field" for="csv">붙여넣기</label><textarea id="csv" rows="6" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="add">붙여넣은 내용 추가</button></div></details></section>
+  <section class="panel"><h2>저장된 검정</h2><div class="tbl"><table><thead><tr><th>검정일</th><th>두수</th><th></th></tr></thead><tbody>${months||'<tr><td colspan="3">아직 기록이 없습니다.</td></tr>'}</tbody></table></div></section>
+  <section class="panel"><h2>백업 (CSV)</h2><p class="hint" style="margin-top:0">아래 내용을 복사해 메모장이나 엑셀에 붙여넣어 보관하세요.</p>
+    <textarea id="out" rows="5" readonly spellcheck="false">${esc(toCSV())}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="copy">전체 복사</button><button class="btn danger" id="reset">예시 데이터로 되돌리기</button></div></section>
+  <p class="note">데이터는 이 브라우저에만 저장됩니다. 다른 기기나 다른 사람에게는 보이지 않고, 브라우저 데이터를 지우면 사라집니다. 정기적으로 백업하세요.</p>`;
+}
+
+const normDate=s=>{const m=/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})$/.exec((s||'').trim());return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:null};
+function parseCSV(txt){
+  const ok=[],err=[],ev=[];
+  txt.replace(/^﻿/,'').split(/\r?\n/).forEach((line,i)=>{
+    if(!line.trim())return;
+    const c=line.split(/[,\t]/).map(s=>s.trim().replace(/^"|"$/g,''));
+    if(c[0]==='검정일'||c[0]==='개체번호')return; // header lines
+    if(EV.includes(c[1])){const d=normDate(c[2]);if(!c[0]||!d)err.push(`${i+1}행: 번식 기록의 개체번호나 일자가 올바르지 않습니다`);else ev.push({id:c[0],t:c[1],d,...(parseInt(c[3],10)>1?{n:parseInt(c[3],10)}:{})});return}
+    const d=normDate(c[0]);
+    if(!d){if(i>0)err.push(`${i+1}행: 검정일 "${c[0]}"이 날짜 형식(YYYY-MM-DD)이 아닙니다`);return}
+    const cd=normDate(c[3]),p=parseInt(c[2],10),n=c.slice(4,9).map(Number);
+    if(!c[1]||!cd||!(p>=1)||n.length<5||n.some(x=>!isFinite(x))||n[2]<=0){err.push(`${i+1}행: 개체번호·산차·분만일·수치 중 빈 값이나 숫자가 아닌 값이 있습니다`);return}
+    if(dn(cd)>dn(d)){err.push(`${i+1}행: 분만일이 검정일보다 늦습니다`);return}
+    ok.push({d,id:c[1],p,cd,m:n[0],f:n[1],pr:n[2],mun:n[3],scc:Math.round(n[4])});
+  });
+  return{ok,err,ev};
+}
+function toCSV(){return ['검정일,개체번호,산차,분만일,유량,유지방,유단백,MUN,체세포',...S.recs.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:byId(a.id,b.id)).map(r=>[r.d,r.id,r.p,r.cd,r.m,r.f,r.pr,r.mun,r.scc].join(',')),'','개체번호,구분,일자',...S.ev.slice().sort((a,b)=>byId(a.id,b.id)||(a.d<b.d?-1:1)).map(e=>[e.id,e.t,e.d,...(e.n?[e.n]:[])].join(','))].join('\n')}
+function addRecords(txt){const {ok,err,ev}=parseCSV(txt);mergeRecords(ok,ev,err)}
+function mergeRecords(ok,ev,err){
+  const msg=$('#msg');
+  if(!ok.length&&!ev.length){msg.textContent='추가할 행이 없습니다.'+(err.length?'\n'+err.slice(0,8).join('\n'):'');return}
+  const wasSample=S.sample;
+  if(wasSample)S={sample:false,recs:[],ev:[]};
+  const m=new Map(S.recs.map(r=>[r.d+'|'+r.id,r]));for(const r of ok)m.set(r.d+'|'+r.id,r);
+  const e=new Map(S.ev.map(x=>[x.id+'|'+x.t+'|'+x.d,x]));for(const x of ev)e.set(x.id+'|'+x.t+'|'+x.d,x);
+  S.recs=[...m.values()];S.ev=[...e.values()];save();reindex();V.date=DATES[DATES.length-1]||null;render();
+  $('#msg').textContent=`검정 ${ok.length}행, 번식 기록 ${ev.length}행을 추가했습니다.`+(wasSample?' 예시 데이터는 지웠습니다.':'')+(err.length?`\n건너뛴 행 ${err.length}개:\n`+err.slice(0,8).join('\n'):'');
+}
+// ---- 엑셀 파일 올리기: 외부 라이브러리 없이 .xlsx(zip+XML)를 풀고, 열 이름으로 칸을 찾음 ----
+async function unzip(buf){
+  const u=new Uint8Array(buf),dv=new DataView(buf),out={};
+  let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('엑셀 파일을 열 수 없습니다.');
+  let p=dv.getUint32(e+16,true);
+  for(let i=0,n=dv.getUint16(e+10,true);i<n;i++){
+    const meth=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lh=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl)),st=lh+30+dv.getUint16(lh+26,true)+dv.getUint16(lh+28,true),raw=u.subarray(st,st+cs);
+    out[name]=async()=>new TextDecoder().decode(meth===0?raw:await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    p+=46+nl+xl+cl;
+  }
+  return out;
+}
+const xmlDoc=s=>new DOMParser().parseFromString(s,'application/xml');
+const colIdx=r=>{let n=0;for(const ch of r.replace(/\d+$/,''))n=n*26+ch.charCodeAt(0)-64;return n-1};
+async function xlsxSheets(buf){
+  const z=await unzip(buf),ss=[];
+  if(z['xl/sharedStrings.xml'])for(const si of xmlDoc(await z['xl/sharedStrings.xml']()).getElementsByTagName('si'))
+    ss.push([...si.getElementsByTagName('t')].filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join(''));
+  // shortcut: sheets read in file-number order (sheet1, sheet2…), not workbook tab order; fine unless tabs were reordered.
+  const names=Object.keys(z).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>+a.match(/(\d+)\.xml/)[1]-+b.match(/(\d+)\.xml/)[1]);
+  const out=[];
+  for(const k of names){
+    const rows=[];
+    for(const row of xmlDoc(await z[k]()).getElementsByTagName('row')){
+      const a=[];
+      for(const c of row.getElementsByTagName('c')){
+        const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0],r=c.getAttribute('r');
+        a[r?colIdx(r):a.length]=t==='s'?ss[+(v&&v.textContent)]:t==='inlineStr'?c.textContent:!v?'':t==='str'||t==='e'?v.textContent:+v.textContent;
+      }
+      rows[(+row.getAttribute('r')||rows.length+1)-1]=a;
+    }
+    out.push(Array.from(rows,r=>Array.from(r||[],x=>x??'')));
+  }
+  return out;
+}
+// shortcut: HTML tables ignore colspan; some ".xls" downloads are HTML pages, this covers the simple ones.
+const htmlSheets=txt=>[...new DOMParser().parseFromString(txt,'text/html').querySelectorAll('table')].map(t=>[...t.rows].map(r=>[...r.cells].map(c=>c.textContent.trim())));
+const textRows=txt=>txt.replace(/^﻿/,'').split(/\r?\n/).map(l=>l.split(/[,\t]/).map(s=>s.trim().replace(/^"|"$/g,'')));
+
+const FIELDS=[
+  {k:'d',l:'검정일',s:['검정일','검정일자','검정년월일','검사일'],x:[]},
+  {k:'id',l:'개체번호',s:['단축명호','관리번호','개체번호','명호','이표번호','개체','바코드'],x:['부','모','종모']},
+  {k:'p',l:'산차',s:['산차'],x:[]},
+  {k:'cd',l:'분만일',s:['분만일','분만일자','최근분만일','분만'],x:['예정','간격','후','횟수']},
+  {k:'dim',l:'비유일수 (분만일이 없을 때)',s:['비유일수','비유일','착유일수','착유일','dim'],x:['305']},
+  {k:'m',l:'유량 (kg)',s:['유량','검정유량','일유량'],x:['305','누적','전','보정','ecm','fcm','최고','피크','예측','성년']},
+  {k:'f',l:'유지방 (%)',s:['유지방','유지율','지방율','지방률','유지방률','지방'],x:['량','305','누적','보정','전']},
+  {k:'pr',l:'유단백 (%)',s:['유단백','단백','유단백률','단백질'],x:['량','305','누적','전']},
+  {k:'mun',l:'MUN (mg/dL)',s:['mun','유요소','요소태질소','요소'],x:['전']},
+  {k:'scc',l:'체세포 (천/mL)',s:['체세포','체세포수','scc'],x:['ls','점수','선형','전','등급']},
+];
+const MAPKEY='dhi-note-map';
+const normH=s=>String(s).toLowerCase().replace(/\(.*?\)|\[.*?\]/g,'').replace(/[\s%]|kg/g,'');
+function guessCols(heads){
+  let saved={};try{saved=JSON.parse(localStorage.getItem(MAPKEY))||{}}catch(e){}
+  const M={},used=new Set();
+  for(const F of FIELDS){
+    let best=null,bs=0;
+    heads.forEach((h,c)=>{
+      if(used.has(c)||!h)return;
+      let s=0;
+      if(saved[F.k]===h)s=9;
+      else{const n=normH(h);if(!n||F.x.some(x=>n.includes(x)))return;F.s.forEach((y,j)=>{s=Math.max(s,n===y?3+(F.s.length-j)/100:n.startsWith(y)?2:n.includes(y)?1:0)})} // exact match: earlier synonym wins
+      if(s>bs){bs=s;best=c}
+    });
+    M[F.k]=best;if(best!=null)used.add(best);
+  }
+  return M;
+}
+// Header row: may be two rows (merged "유지방" over "율 / 량"); the lower row is joined onto the upper one.
+function headsAt(rows,i){
+  const top=rows[i]||[],nx=rows[i+1]||[];
+  const sub=nx.filter(x=>typeof x==='string'&&x.trim()&&isNaN(+x)).length>=3&&nx.filter(x=>typeof x==='number'||(String(x).trim()&&!isNaN(+x))).length<2;
+  let last='';const len=Math.max(top.length,sub?nx.length:0);
+  const heads=Array.from({length:len},(_,c)=>{const t=String(top[c]??'').trim();if(t)last=t;const s=sub?String(nx[c]??'').trim():'';return s?`${t||last} ${s}`:t});
+  return{heads,start:i+(sub?2:1)};
+}
+const DRE=/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/;
+function toDate(v){
+  if(typeof v==='number'){if(v>20000&&v<80000)return ds(Math.round(v)-25569);v=String(v)}
+  const s=String(v).trim(),m=/^(\d{4})(\d{2})(\d{2})$/.exec(s);
+  if(m)return `${m[1]}-${m[2]}-${m[3]}`;
+  const k=DRE.exec(s);return k?`${k[1]}-${k[2].padStart(2,'0')}-${k[3].padStart(2,'0')}`:null;
+}
+// BIFF8 (.xls) reader: compound file -> Workbook stream -> cell rows per sheet. Shared by app (pasted in) and node check.
+function xlsSheets(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf),ss=1<<dv.getUint16(30,true),ms=1<<dv.getUint16(32,true);
+  const sec=s=>(s+1)*ss,END=0xFFFFFFFA;
+  const difat=[];for(let i=0;i<109;i++){const v=dv.getUint32(76+i*4,true);if(v<END)difat.push(v)}
+  for(let s=dv.getUint32(68,true),n=dv.getUint32(72,true);n-->0&&s<END;){const o=sec(s);for(let i=0;i<ss/4-1;i++){const v=dv.getUint32(o+i*4,true);if(v<END)difat.push(v)}s=dv.getUint32(o+ss-4,true)}
+  const fat=[];for(const s of difat)for(let i=0;i<ss/4;i++)fat.push(dv.getUint32(sec(s)+i*4,true));
+  const chain=(s,t)=>{const a=[];while(s<END&&a.length<1e6){a.push(s);s=t[s]}return a};
+  const read=(s,size)=>{const out=new Uint8Array(size);let p=0;for(const x of chain(s,fat)){const n=Math.min(ss,size-p);if(n<=0)break;out.set(u8.subarray(sec(x),sec(x)+n),p);p+=n}return out};
+  const dirs=[];{const d=read(dv.getUint32(48,true),chain(dv.getUint32(48,true),fat).length*ss),dd=new DataView(d.buffer);
+    for(let o=0;o+128<=d.length;o+=128){const nl=dd.getUint16(o+64,true);dirs.push({name:String.fromCharCode(...new Uint16Array(d.buffer.slice(o,o+Math.max(0,nl-2)))),type:d[o+66],start:dd.getUint32(o+116,true),size:dd.getUint32(o+120,true)})}}
+  const wb=dirs.find(d=>d.type===2&&/^(Workbook|Book)$/i.test(d.name));if(!wb)throw new Error('엑셀 통합문서를 찾지 못했습니다.');
+  let W;
+  if(wb.size<dv.getUint32(56,true)){ // small stream lives in the mini stream
+    const root=dirs[0],mini=read(root.start,root.size),mf=[];
+    for(const x of chain(dv.getUint32(60,true),fat))for(let i=0;i<ss/4;i++)mf.push(dv.getUint32(sec(x)+i*4,true));
+    W=new Uint8Array(wb.size);let p=0;for(const x of chain(wb.start,mf)){const n=Math.min(ms,wb.size-p);W.set(mini.subarray(x*ms,x*ms+n),p);p+=n}
+  }else W=read(wb.start,wb.size);
+  const D=new DataView(W.buffer,W.byteOffset,W.byteLength);
+  const recs=[];for(let p=0;p+4<=W.length;){const id=D.getUint16(p,true),len=D.getUint16(p+2,true);recs.push({id,o:p+4,len});p+=4+len}
+  // Unicode strings may continue into CONTINUE (0x3C) records; each continuation restarts with a flag byte.
+  const strReader=segs=>{let si=0,p=0;const seg=()=>segs[si],u16=()=>{if(p+2>seg().len){si++;p=0}const v=D.getUint16(seg().o+p,true);p+=2;return v},
+    u8=()=>{if(p>=seg().len){si++;p=0}return W[seg().o+p++]},u32=()=>{const a=u16(),b=u16();return a+b*65536},skip=n=>{while(n>0){if(p>=seg().len){si++;p=0}const k=Math.min(n,seg().len-p);p+=k;n-=k}};
+    const str=()=>{let n=u16(),fl=u8(),runs=fl&8?u16():0,ext=fl&4?u32():0,s='';
+      while(n>0){if(p>=seg().len){si++;p=0;fl=u8()}const w=fl&1?2:1,k=Math.min(n,Math.floor((seg().len-p)/w));
+        for(let i=0;i<k;i++)s+=String.fromCharCode(w===2?D.getUint16(seg().o+p+i*2,true):W[seg().o+p+i]);p+=k*w;n-=k;if(k===0&&n>0){si++;p=0;fl=u8()}}
+      skip(runs*4+ext);return s};
+    return{str,u32}};
+  const sst=[];
+  const iS=recs.findIndex(r=>r.id===0x00FC);
+  if(iS>=0){const segs=[recs[iS]];for(let i=iS+1;recs[i]&&recs[i].id===0x003C;i++)segs.push(recs[i]);const R=strReader(segs);R.u32();const n=R.u32();for(let i=0;i<n;i++)sst.push(R.str())}
+  const rk=v=>{let x;if(v&2)x=v>>2;else{const b=new DataView(new ArrayBuffer(8));b.setUint32(4,v&0xFFFFFFFC,true);x=b.getFloat64(0,true)}return v&1?x/100:x};
+  const sheets=recs.filter(r=>r.id===0x0085&&W[r.o+5]===0).map(r=>D.getUint32(r.o,true));
+  return sheets.map(pos=>{
+    const rows=[],put=(r,c,v)=>{(rows[r]||(rows[r]=[]))[c]=v};
+    let i=recs.findIndex(r=>r.o-4===pos)+1,pend=null;
+    for(;i<recs.length&&recs[i].id!==0x000A;i++){const {id,o,len}=recs[i],r=D.getUint16(o,true),c=D.getUint16(o+2,true);
+      if(id===0x00FD)put(r,c,sst[D.getUint32(o+6,true)]);
+      else if(id===0x0203)put(r,c,D.getFloat64(o+6,true));
+      else if(id===0x027E)put(r,c,rk(D.getUint32(o+6,true)));
+      else if(id===0x00BD){for(let k=0;k<(len-6)/6;k++)put(r,c+k,rk(D.getUint32(o+6+k*6,true)))}
+      else if(id===0x0204)put(r,c,strReader([{o:o+6,len:len-6}]).str());
+      else if(id===0x0006){if(D.getUint16(o+12,true)===0xFFFF){if(W[o+6]===0)pend=[r,c]}else put(r,c,D.getFloat64(o+6,true))}
+      else if(id===0x0207&&pend){put(pend[0],pend[1],strReader([{o,len}]).str());pend=null}}
+    return Array.from(rows,x=>Array.from(x||[],v=>v??''));
+  });
+}
+async function readUpload(f){
+  const buf=await f.arrayBuffer(),u=new Uint8Array(buf);let sheets,txt=null;
+  if(u[0]===0x50&&u[1]===0x4B)sheets=await xlsxSheets(buf);
+  else if(u[0]===0xD0&&u[1]===0xCF){try{sheets=xlsSheets(buf)}catch(e){throw new Error('이 .xls 파일을 읽지 못했습니다. 엑셀에서 열어 "다른 이름으로 저장 → Excel 통합 문서(*.xlsx)"로 저장한 뒤 다시 올려 주세요.')}}
+  else{txt=decode(buf);sheets=/^\s*</.test(txt)?htmlSheets(txt):[textRows(txt)]}
+  if(txt!==null&&textRows(txt).some(c=>EV.includes(c[1]))){addRecords(txt);return} // breeding rows: fixed CSV format
+  let best=null;
+  for(const rows of sheets)for(let i=0;i<Math.min(rows.length,25);i++){
+    if(!(rows[i]||[]).some(x=>String(x).trim()))continue;
+    const h=headsAt(rows,i),M=guessCols(h.heads),sc=['id','p','m','f','pr','scc','mun'].filter(k=>M[k]!=null).length;
+    if(sc>=3&&(!best||sc>best.sc))best={...h,M,sc,rows,i};
+  }
+  if(!best){if(txt!==null){addRecords(txt);return}throw new Error('열 이름(개체번호, 유량, 유지방 …)이 있는 줄을 찾지 못했습니다.')}
+  const above=best.rows.slice(0,best.i).flat().map(String).join(' '),fm=DRE.exec(above)||DRE.exec(f.name.replace(/[_]/g,'-'))||/(20\d{2})(\d{2})(\d{2})/.exec(f.name);
+  V.imp={name:f.name,heads:best.heads,data:best.rows.slice(best.start),M:best.M,date:fm?`${fm[1]}-${fm[2].padStart(2,'0')}-${fm[3].padStart(2,'0')}`:''};
+  render();
+}
+function convertImp(I){
+  const M=I.M,g=(r,k)=>M[k]==null?'':r[M[k]],num=x=>typeof x==='number'?x:parseFloat(String(x).replace(/,/g,''));
+  const cand=I.data.filter(r=>/\d/.test(String(g(r,'id')))&&isFinite(num(g(r,'m')))); // id without digits = 합계·평균 row
+  const rows=cand.filter(r=>num(g(r,'m'))>0),dry=cand.length-rows.length; // 유량 0 = 건유·미검정
+  const skip=I.data.filter(r=>r.some(x=>String(x).trim())).length-cand.length;
+  const sc=rows.map(r=>num(g(r,'scc'))).filter(isFinite).sort((a,b)=>a-b),big=sc[sc.length>>1]>5000; // cells/mL → thousand/mL
+  const ok=[],err=[];
+  for(const r of rows){
+    const d=M.d!=null?toDate(g(r,'d')):normDate(I.date),dm=num(g(r,'dim'));
+    const cd=M.cd!=null?toDate(g(r,'cd')):M.dim!=null&&d&&isFinite(dm)?ds(dn(d)-Math.round(dm)):null;
+    const o={d,id:String(g(r,'id')).trim().replace(/\.0+$/,''),p:parseInt(g(r,'p'),10),cd,m:num(g(r,'m')),f:num(g(r,'f')),pr:num(g(r,'pr')),mun:num(g(r,'mun')),scc:Math.round(num(g(r,'scc'))/(big?1000:1))};
+    const why=!d?'검정일이 없습니다':!cd?'분만일(또는 비유일수)이 없습니다':!(o.p>=1)?'산차가 없습니다':[o.m,o.f,o.pr,o.mun,o.scc].some(x=>!isFinite(x))||o.pr<=0?'숫자가 아닌 값이 있습니다':dn(cd)>dn(d)?'분만일이 검정일보다 늦습니다':'';
+    if(why)err.push(`${o.id}: ${why}`);else ok.push(o);
+  }
+  return{ok,err,skip,big,dry,ev:impEvents(I,cand)};
+}
+// Breeding events from DHI columns (pattern seen in 개량사업소 files):
+// 공태일수 = 최종수정일 − 분만일 only for confirmed-pregnant cows, 0 otherwise; 분만후첫수정일까지일수 counts the calving day (+1).
+function impEvents(I,rows){
+  const col=f=>I.heads.findIndex(h=>f(normH(h))),C={dry:col(n=>n.includes('건유일')&&!n.includes('예정')),sv:col(n=>n.includes('최종수정일')),n:col(n=>n.includes('수정횟수')),open:col(n=>n.includes('공태일수')),first:col(n=>n.includes('첫수정'))};
+  if(I.M.cd==null||C.sv<0)return [];
+  const ev=[],g=(r,c)=>c<0?'':r[c];
+  for(const r of rows){
+    const id=String(r[I.M.id]).trim().replace(/\.0+$/,''),cd=toDate(r[I.M.cd]);if(!cd)continue;
+    const E=(t,d,x)=>ev.push({id,t,d,...x});E('분만',cd);
+    const sv=toDate(g(r,C.sv)),n=parseInt(g(r,C.n),10)||1,first=parseInt(g(r,C.first),10),open=parseInt(g(r,C.open),10),dry=toDate(g(r,C.dry));
+    if(sv&&sv>cd){
+      if(n>=2&&first>0){const f=ds(dn(cd)+first-1);if(f<sv)E('수정',f)}
+      E('수정',sv,n>1?{n}:{});
+      if(open>0&&open===dn(sv)-dn(cd)){const d=M_date(I,r);if(d)E('임신',d<sv?sv:d)}
+    }
+    if(dry&&dry>cd)E('건유',dry);
+  }
+  return ev;
+}
+const M_date=(I,r)=>I.M.d!=null?toDate(r[I.M.d]):normDate(I.date);
+function impPanel(){
+  const I=V.imp;if(!I)return '';
+  const R=convertImp(I),first=I.data.find(r=>String(r[I.M.id]??'').trim())||[];
+  const sel=k=>`<select data-map="${k}" aria-label="${k}"><option value="">(없음)</option>${I.heads.map((h,c)=>h?`<option value="${c}"${I.M[k]===c?' selected':''}>${esc(h)}</option>`:'').join('')}</select>`;
+  const rows=FIELDS.map(F=>`<tr><td>${F.l}</td><td style="text-align:left">${sel(F.k)}</td><td class="num">${I.M[F.k]!=null?esc(first[I.M[F.k]]??''):'<span class="na">–</span>'}</td></tr>`).join('');
+  const prev=R.ok.slice(0,5).map(r=>`<tr><td>${esc(r.id)}</td><td class="num">${r.d}</td><td class="num">${r.p}</td><td class="num">${r.cd}</td><td class="num">${f1(r.m)}</td><td class="num">${f2(r.f)}</td><td class="num">${f2(r.pr)}</td><td class="num">${f1(r.mun)}</td><td class="num">${r.scc}</td></tr>`).join('');
+  return `<div class="panel" style="margin-top:12px;background:var(--bg)"><h2>확인: ${esc(I.name)}</h2>
+    <p class="hint" style="margin-top:0">열 이름을 보고 칸을 맞췄습니다. 틀린 칸이 있으면 바꿔 주세요. 한 번 맞춘 칸은 다음 달 파일에서도 기억합니다.</p>
+    <div class="tbl"><table style="max-width:640px"><thead><tr><th>앱 항목</th><th style="text-align:left">엑셀 열</th><th>첫 소 값</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${I.M.d==null?`<label class="field" for="impdate" style="margin-top:10px;max-width:200px">검정일 (파일에 열이 없어 직접 입력)<input type="date" id="impdate" class="btn" value="${esc(I.date)}"></label>`:''}
+    <p><b>${R.ok.length}두</b> 추가할 수 있습니다.${R.err.length?` 오류 ${R.err.length}행.`:''}${R.dry?` 유량이 0인 ${R.dry}두(건유·미검정)는 뺐습니다.`:''}${R.skip?` 합계·평균·빈 줄 ${R.skip}행은 건너뜁니다.`:''}${R.big?' 체세포가 개/mL 단위라 천/mL로 바꿨습니다.':''}</p>
+    ${R.ev.length?`<p class="hint">번식 기록 ${R.ev.length}건(분만·수정·임신·건유, ${new Set(R.ev.map(e=>e.id)).size}두)도 함께 넣습니다. 건유우도 포함되고, 분만일이 없는 미경산우는 뺍니다. 임신은 공태일수가 적힌 소만 표시합니다.</p>`:''}
+    ${R.err.length?`<p class="hint" style="white-space:pre-line">${esc(R.err.slice(0,6).join('\n'))}</p>`:''}
+    ${prev?`<div class="tbl"><table><thead><tr><th>개체</th><th>검정일</th><th>산차</th><th>분만일</th><th>유량</th><th>유지방</th><th>유단백</th><th>MUN</th><th>체세포</th></tr></thead><tbody>${prev}</tbody></table></div><p class="hint">처음 5두 미리보기</p>`:''}
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="impgo"${R.ok.length?'':' disabled'}>${R.ok.length}두 추가</button><button class="btn" id="impcancel">취소</button></div></div>`;
+}
+function decode(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('euc-kr').decode(buf)}}
+
+function render(){
+  reindex();
+  if(!DATES.length)V.tab='data';
+  const rs=at(V.date);
+  $('#farmline').textContent=(S.sample?'예시 목장 · ':'')+`검정 ${DATES.length}회 누적 · ${V.date||'기록 없음'} 검정 ${rs.length}두`;
+  $('#date').innerHTML=DATES.slice().reverse().map(d=>`<option${d===V.date?' selected':''}>${d}</option>`).join('');
+  document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===V.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  const banner=S.sample?'<div class="banner">지금 보이는 것은 예시 데이터입니다. 데이터 탭에서 우리 목장 검정성적을 올리면 예시는 지워지고 실제 기록으로 바뀝니다.</div>':'';
+  const fn={sum:vSum,herd:vHerd,diag:vDiag,repro:vRepro,cow:vCow,trend:vTrend,cmp:vCmp,notice:vNotice,data:vData}[V.tab];
+  $('#view').innerHTML=banner+fn();
+}
+
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b){V.tab=b.dataset.tab;render()}});
+$('#date').addEventListener('change',e=>{V.date=e.target.value;V.ntext=null;render()});
+$('#view').addEventListener('input',e=>{if(e.target.id==='ntext'){V.ntext=e.target.value;const b=bytes(V.ntext);$('#nbytes').textContent=`${b}바이트 · ${b<=90?'단문(SMS)':b<=2000?'장문(LMS)':'2,000바이트 초과'}`}});
+$('#view').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='file'){const f=t.files[0];if(f){$('#msg').textContent='읽는 중…';readUpload(f).catch(err=>{$('#msg').textContent=err.message||String(err)})}return}
+  if(t.dataset.map){V.imp.M[t.dataset.map]=t.value===''?null:+t.value;render();return}
+  if(t.id==='impdate'){V.imp.date=t.value;render();return}
+  if(t.id==='cowsel')V.cow=t.value; else if(t.id==='metric')V.metric=t.value; else if(t.id==='trend')V.trend=t.value;
+  else if(t.id==='sort')V.sort=t.value; else if(t.id==='csort')V.csort=t.value; else if(t.id==='links')V.links=t.checked; else if(t.id==='span')V.span=+t.value;
+  else if(t.id==='nfarm'){V.nfarm=+t.value||0;V.ntext=null} else if(t.id==='ntpl'){V.ntpl=t.value;V.ntext=null} else return;
+  render();
+});
+function armed(btn,label){if(btn.dataset.armed)return true;const old=btn.textContent;btn.dataset.armed='1';btn.textContent=label;setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=old}},4000);return false}
+$('#view').addEventListener('click',async e=>{
+  const t=e.target.closest('button,[data-cow]');if(!t)return;
+  if(t.dataset.cow){V.cow=t.dataset.cow;V.tab='cow';render();window.scrollTo(0,0);return}
+  if(t.id==='add'){const txt=$('#csv').value;if(txt.trim())addRecords(txt);else $('#msg').textContent='붙여넣은 내용이 없습니다.';return}
+  if(t.id==='impcancel'){V.imp=null;render();return}
+  if(t.id==='impgo'){
+    const I=V.imp,R=convertImp(I),keep={};
+    for(const F of FIELDS)if(I.M[F.k]!=null)keep[F.k]=I.heads[I.M[F.k]];
+    try{localStorage.setItem(MAPKEY,JSON.stringify(keep))}catch(err){}
+    V.imp=null;mergeRecords(R.ok,R.ev,R.err);return;
+  }
+  if(t.dataset.del){if(armed(t,'한 번 더 누르면 삭제')){S.recs=S.recs.filter(r=>r.d!==t.dataset.del);save();render()}return}
+  if(t.id==='reset'){if(armed(t,'한 번 더 누르면 모든 기록 삭제')){S={sample:true,...sample()};save();V.date=null;render()}return}
+  if(t.id==='nadd'){
+    const name=$('#nname').value.trim(),owner=$('#nowner').value.trim(),phone=$('#nphone').value.trim(),digits=phone.replace(/\D/g,'');
+    if(!name||!/^01\d{8,9}$/.test(digits)){$('#nmsg').textContent='목장명과 휴대폰 번호(01로 시작하는 10~11자리)를 넣어 주세요.';return}
+    FARMS.push({name,owner,phone:digits.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3')});saveFarms();V.nfarm=FARMS.length-1;V.ntext=null;render();return;
+  }
+  if(t.dataset.ndel){if(armed(t,'한 번 더')){FARMS.splice(+t.dataset.ndel,1);saveFarms();V.ntext=null;render()}return}
+  if(t.id==='ncopy'){const o=$('#ntext');try{await navigator.clipboard.writeText(o.value);t.textContent='복사했습니다'}catch(err){o.focus();o.select();t.textContent='선택했습니다. Ctrl+C로 복사하세요'}return}
+  if(t.id==='nsms'){const f=FARMS[V.nfarm];if(f)location.href=`sms:${f.phone.replace(/\D/g,'')}?body=${encodeURIComponent($('#ntext').value)}`;return}
+  if(t.id==='copy'){const o=$('#out');try{await navigator.clipboard.writeText(o.value);t.textContent='복사했습니다'}catch(err){o.focus();o.select();t.textContent='선택했습니다. Ctrl+C로 복사하세요'}}
+});
+
+// self-checks
+console.assert(Math.abs(Array.from({length:305},(_,i)=>ref(i+1,11000)).reduce((a,b)=>a+b,0)-11000)<1,'ref curve sums to target');
+console.assert(Math.abs(est305(Array.from({length:10},(_,i)=>({D:15+i*30,m:ref(15+i*30,9500)})))-9500)<1,'est305 recovers target');
+console.assert(parseCSV('검정일,개체번호\n2026-11-15,1023,2,2026-08-01,32.4,3.85,3.21,12.5,150\n2026-11-15,x,2,2026-12-01,1,1,1,1,1').ok.length===1,'parse header + reject bad row');
+console.assert(bytes('가a')===3,'notice byte count');
+{const ev=impEvents({heads:['단축명호','최근분만일','최종수정일자','촤종수정횟수','공태일수','분만후첫수정일까지일수','최근건유일','검정일'],M:{id:0,cd:1,d:7}},[['7','20260101','20260401','3','90','61','','20261115']]);
+ const keep=S;S={recs:[],ev};const c=rep('7','2026-11-15');S=keep;
+ console.assert(ev.length===4&&ev[1].d==='2026-03-02'&&c.status==='임신'&&c.nServ===3&&c.open===90,'excel breeding events')}
+{const M=guessCols(['관리번호','산차','분만일','유량(kg)','유지방 율(%)','유지방 량(kg)','유단백(%)','MUN','체세포(천/ml)','체세포 LS']);
+ console.assert(M.id===0&&M.m===3&&M.f===4&&M.pr===6&&M.mun===7&&M.scc===8&&M.d===null,'excel header guess')}
+console.assert(toDate(25569+dn('2026-11-15'))==='2026-11-15'&&toDate('2026년 11월 5일')==='2026-11-05'&&toDate(20261115)==='2026-11-15','excel dates');
+console.assert(noticeText('test',{name:'시험목장',owner:'홍길동'}).includes('홍길동 님'),'notice greets owner');
+console.assert(normDate('2026.1.5')==='2026-01-05','date normalise');
+console.assert(RULES.find(x=>x.tag==='keto').test({f:4.8,pr:3.1},40,null)&&!RULES.find(x=>x.tag==='keto').test({f:4.8,pr:3.1},200,null),'keto only early');
+{const keep=S;S={recs:[],ev:[{id:'x',t:'분만',d:'2026-01-01'},{id:'x',t:'수정',d:'2026-03-01'},{id:'x',t:'공태',d:'2026-04-05'},{id:'x',t:'수정',d:'2026-04-10'},{id:'x',t:'임신',d:'2026-05-20'}]};
+ const c=rep('x','2026-06-01');console.assert(c.status==='임신'&&c.nServ===2&&c.open===99&&c.due==='2027-01-15'&&c.dryDue==='2026-11-16','repro: status, services, open days, due');
+ console.assert(parseCSV('개체번호,구분,일자\n7,수정,2026-10-05').ev.length===1,'parse breeding row');S=keep}
+console.assert(RULES.find(x=>x.tag==='sccchr').test({scc:350},150,{scc:300})&&!RULES.find(x=>x.tag==='sccnew').test({scc:350},150,{scc:300}),'scc chronic vs new');
+render();
+</script>
+
+</body></html>
