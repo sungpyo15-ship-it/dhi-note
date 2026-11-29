@@ -621,8 +621,8 @@ function vNotice(){
 function vData(){
   const months=DATES.slice().reverse().map(d=>`<tr><td class="num">${d}</td><td class="num">${at(d).length}두</td><td><button class="btn danger" data-del="${d}">이 달 삭제</button></td></tr>`).join('');
   return `<section class="panel"><h2>검정성적 올리기</h2>
-    <p style="margin-top:0">젖소개량사업소에서 받은 엑셀 파일(.xls·.xlsx)을 그대로 고르세요. 열 이름을 보고 유량·유지방 같은 칸을 찾아서, 넣기 전에 확인 화면을 보여 줍니다. 같은 검정일·개체번호가 이미 있으면 새 값으로 바뀌고, 매달 올리면 기록이 쌓입니다.</p>
-    <label class="field" for="file">엑셀 파일 고르기<input type="file" id="file" accept=".xlsx,.xls,.csv,.txt"></label>
+    <p style="margin-top:0">젖소개량사업소에서 받은 검정 엑셀 파일을 고치지 말고 그대로 고르면 바로 들어갑니다. 매달 올리면 기록이 쌓이고, 같은 달을 다시 올리면 새 값으로 바뀝니다.</p>
+    <label class="field" for="file">검정 엑셀 파일 고르기<input type="file" id="file" accept=".xlsx,.xls,.csv,.txt"></label>
     <p id="msg" role="status"></p>${impPanel()}
     <details style="margin-top:12px"><summary>직접 붙여넣기 · 번식 기록 올리기</summary>
     <p>엑셀에서 열 순서를 아래와 같이 맞춘 뒤 복사해 붙여넣으세요.</p>
@@ -662,7 +662,7 @@ function parseCSV(txt){
 }
 function toCSV(){return ['검정일,개체번호,산차,분만일,유량,유지방,유단백,MUN,체세포',...S.recs.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:byId(a.id,b.id)).map(r=>[r.d,r.id,r.p,r.cd,r.m,r.f,r.pr,r.mun,r.scc].join(',')),'','개체번호,구분,일자',...S.ev.slice().sort((a,b)=>byId(a.id,b.id)||(a.d<b.d?-1:1)).map(e=>[e.id,e.t,e.d,...(e.n?[e.n]:[])].join(','))].join('\n')}
 function addRecords(txt){const {ok,err,ev}=parseCSV(txt);mergeRecords(ok,ev,err)}
-function mergeRecords(ok,ev,err){
+function mergeRecords(ok,ev,err,note){
   const msg=$('#msg');
   if(!ok.length&&!ev.length){msg.textContent='추가할 행이 없습니다.'+(err.length?'\n'+err.slice(0,8).join('\n'):'');return}
   const wasSample=S.sample;
@@ -670,7 +670,7 @@ function mergeRecords(ok,ev,err){
   const m=new Map(S.recs.map(r=>[r.d+'|'+r.id,r]));for(const r of ok)m.set(r.d+'|'+r.id,r);
   const e=new Map(S.ev.map(x=>[x.id+'|'+x.t+'|'+x.d,x]));for(const x of ev)e.set(x.id+'|'+x.t+'|'+x.d,x);
   S.recs=[...m.values()];S.ev=[...e.values()];save();reindex();V.date=DATES[DATES.length-1]||null;render();
-  $('#msg').textContent=`검정 ${ok.length}행, 번식 기록 ${ev.length}행을 추가했습니다.`+(wasSample?' 예시 데이터는 지웠습니다.':'')+(err.length?`\n건너뛴 행 ${err.length}개:\n`+err.slice(0,8).join('\n'):'');
+  $('#msg').textContent=(note||`검정 ${ok.length}행, 번식 기록 ${ev.length}행을 추가했습니다.`)+(wasSample?' 예시 데이터는 지웠습니다.':'')+(err.length?`\n건너뛴 행 ${err.length}개:\n`+err.slice(0,8).join('\n'):'');
 }
 // ---- 엑셀 파일 올리기: 외부 라이브러리 없이 .xlsx(zip+XML)를 풀고, 열 이름으로 칸을 찾음 ----
 async function unzip(buf){
@@ -820,6 +820,14 @@ async function readUpload(f){
   if(!best){if(txt!==null){addRecords(txt);return}throw new Error('열 이름(개체번호, 유량, 유지방 …)이 있는 줄을 찾지 못했습니다.')}
   const above=best.rows.slice(0,best.i).flat().map(String).join(' '),fm=DRE.exec(above)||DRE.exec(f.name.replace(/[_]/g,'-'))||/(20\d{2})(\d{2})(\d{2})/.exec(f.name);
   V.imp={name:f.name,heads:best.heads,data:best.rows.slice(best.start),M:best.M,date:fm?`${fm[1]}-${fm[2].padStart(2,'0')}-${fm[3].padStart(2,'0')}`:''};
+  // 개량사업소 검정 양식처럼 필요한 열이 모두 잡히면 확인 화면 없이 바로 넣음; 빠진 열이 있을 때만 칸 맞추기 화면을 보여 줌.
+  const M=best.M,R=convertImp(V.imp);
+  if(['id','p','m','f','pr','mun','scc'].every(k=>M[k]!=null)&&(M.cd!=null||M.dim!=null)&&R.ok.length){
+    V.imp=null;
+    const ds2=[...new Set(R.ok.map(r=>r.d))].join(', ');
+    mergeRecords(R.ok,R.ev,R.err,`${ds2} 검정 ${R.ok.length}두를 넣었습니다.`+(R.dry?` 유량 0인 ${R.dry}두(건유·미검정)는 뺐습니다.`:'')+(R.ev.length?` 번식 기록(분만·수정·임신·건유)도 ${new Set(R.ev.map(e=>e.id)).size}두 넣었습니다.`:''));
+    return;
+  }
   render();
 }
 function convertImp(I){
