@@ -648,11 +648,15 @@ function exportAll(){
   const herds=HERDS.map(h=>{let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':'+h.code))}catch(e){}return{code:h.code,name:h.name,recs:(d&&d.recs)||[],ev:(d&&d.ev)||[]}});
   return{app:'dhi-note',ver:2,saved:new Date().toISOString().slice(0,10),herds,contacts:FARMS};
 }
+// Inside claude.ai the viewer blocks plain downloads, so use its `downloads` capability there; elsewhere (GitHub Pages, a local file) a normal download link.
+let DL=null;if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(x=>{DL=x}).catch(()=>{});
 function downloadAll(){
-  const x=exportAll(),a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(x)],{type:'application/json'}));a.download=`검정노트_자료_${x.saved}.json`;
+  const x=exportAll(),filename=`검정노트_자료_${x.saved}.json`,data=JSON.stringify(x);
+  if(DL)return{x,done:DL.save({filename,data})};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  return x;
+  return{x,done:Promise.resolve()};
 }
 // Merges into what this browser already has (never deletes). File content is untrusted: keep only well-formed rows.
 function importAll(o){
@@ -995,7 +999,7 @@ $('#view').addEventListener('click',async e=>{
     V.imp=null;mergeRecords(R.ok,R.ev,R.err);return;
   }
   if(t.dataset.del){if(armed(t,'한 번 더 누르면 삭제')){S.recs=S.recs.filter(r=>r.d!==t.dataset.del);save();render()}return}
-  if(t.id==='jsave'){const x=downloadAll();$('#jmsg').textContent=`목장 ${x.herds.length}곳 자료를 "검정노트_자료_${x.saved}.json"으로 저장했습니다. 다운로드 폴더를 확인하세요.`;return}
+  if(t.id==='jsave'){const {x,done}=downloadAll();done.then(()=>{$('#jmsg').textContent=`목장 ${x.herds.length}곳 자료를 "검정노트_자료_${x.saved}.json"으로 저장했습니다. 다운로드 폴더를 확인하세요.`}).catch(err=>{$('#jmsg').textContent=err&&err.code==='declined'?'저장을 취소했습니다.':'이 화면에서는 파일로 저장할 수 없습니다. GitHub 주소로 열어서 저장해 주세요.'});return}
   if(t.dataset.hopen){loadHerd(t.dataset.hopen);render();return}
   if(t.dataset.hdel){if(armed(t,'한 번 더 누르면 이 목장 자료 삭제')){const c=t.dataset.hdel;try{localStorage.removeItem(KEY+':'+c)}catch(err){}HERDS=HERDS.filter(h=>h.code!==c);saveHerds();if(CUR===c){if(HERDS.length)loadHerd(HERDS[0].code);else showSample()}render()}return}
   if(t.id==='hsave'){const n=$('#hname').value.trim();const h=HERDS.find(x=>x.code===CUR);if(h&&n){h.name=n;saveHerds();render()}return}
