@@ -642,6 +642,39 @@ function herdPanel(){
     <div class="tbl"><table><thead><tr><th>목장 이름</th><th>목장 번호</th><th>검정</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     ${CUR&&!S.sample?`<div class="row" style="margin-top:10px"><label class="field" for="hname">지금 목장 이름 바꾸기<input id="hname" class="btn" style="cursor:text" value="${esc(herdName())}" autocomplete="off"></label><button class="btn" id="hsave">이름 저장</button></div>`:''}</section>`;
 }
+// ---- 자료 파일: 이 브라우저의 모든 목장 자료를 JSON 파일 하나로 저장/불러오기 (다른 PC·브라우저로 옮길 때) ----
+function exportAll(){
+  save();
+  const herds=HERDS.map(h=>{let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':'+h.code))}catch(e){}return{code:h.code,name:h.name,recs:(d&&d.recs)||[],ev:(d&&d.ev)||[]}});
+  return{app:'dhi-note',ver:2,saved:new Date().toISOString().slice(0,10),herds,contacts:FARMS};
+}
+function downloadAll(){
+  const x=exportAll(),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(x)],{type:'application/json'}));a.download=`검정노트_자료_${x.saved}.json`;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  return x;
+}
+// Merges into what this browser already has (never deletes). File content is untrusted: keep only well-formed rows.
+function importAll(o){
+  if(!o||o.app!=='dhi-note'||!Array.isArray(o.herds))throw new Error('검정노트 자료 파일이 아닙니다. "자료 파일로 저장"으로 만든 .json 파일을 골라 주세요.');
+  let nh=0,nr=0,ne=0;
+  for(const h of o.herds){
+    if(!h||!h.code||!Array.isArray(h.recs))continue;
+    const code=String(h.code),recs=h.recs.filter(r=>r&&normDate(r.d)&&normDate(r.cd)&&r.id!=null&&[r.m,r.f,r.pr,r.mun,r.scc,r.p].every(v=>isFinite(v))).map(r=>({d:r.d,id:String(r.id),p:+r.p,cd:r.cd,m:+r.m,f:+r.f,pr:+r.pr,mun:+r.mun,scc:+r.scc}));
+    const ev=(Array.isArray(h.ev)?h.ev:[]).filter(e=>e&&e.id!=null&&EV.includes(e.t)&&normDate(e.d)).map(e=>({id:String(e.id),t:e.t,d:e.d,...(+e.n>1?{n:+e.n}:{})}));
+    let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':'+code))}catch(e){}
+    const m=new Map(((d&&d.recs)||[]).map(r=>[r.d+'|'+r.id,r]));for(const r of recs)m.set(r.d+'|'+r.id,r);
+    const em=new Map(((d&&d.ev)||[]).map(x=>[x.id+'|'+x.t+'|'+x.d,x]));for(const x of ev)em.set(x.id+'|'+x.t+'|'+x.d,x);
+    localStorage.setItem(KEY+':'+code,JSON.stringify({sample:false,recs:[...m.values()],ev:[...em.values()]}));
+    if(!HERDS.some(x=>x.code===code))HERDS.push({code,name:String(h.name||`목장 ${code}`)});
+    nh++;nr+=recs.length;ne+=ev.length;
+  }
+  saveHerds();
+  for(const c of Array.isArray(o.contacts)?o.contacts:[])if(c&&c.name&&c.phone&&!FARMS.some(f=>f.phone===c.phone))FARMS.push({name:String(c.name),owner:String(c.owner||''),phone:String(c.phone)});
+  saveFarms();
+  if(HERDS.length)loadHerd(CUR&&HERDS.some(h=>h.code===CUR)?CUR:HERDS[0].code);
+  return{nh,nr,ne};
+}
 function vData(){
   const months=DATES.slice().reverse().map(d=>`<tr><td class="num">${d}</td><td class="num">${at(d).length}두</td><td><button class="btn danger" data-del="${d}">이 달 삭제</button></td></tr>`).join('');
   return `<section class="panel"><h2>검정성적 올리기</h2>
@@ -661,6 +694,11 @@ function vData(){
     <label class="field" for="csv">붙여넣기</label><textarea id="csv" rows="6" spellcheck="false"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn primary" id="add">붙여넣은 내용 추가</button></div></details></section>
   ${herdPanel()}
+  <section class="panel"><h2>자료 파일 (다른 PC·브라우저로 옮기기)</h2>
+    <p class="hint" style="margin-top:0">자료는 이 PC의 이 브라우저에만 저장됩니다. 다른 PC나 브라우저에서도 보려면 <b>자료 파일로 저장</b>해서 구글 드라이브, 네이버 MYBOX, USB, 카톡 '나에게 보내기' 등에 두고, 다른 곳에서 <b>자료 파일 불러오기</b>로 넣으세요. 모든 목장 자료가 파일 하나에 들어가고, 불러오면 지금 자료에 합쳐집니다(지워지지 않음).</p>
+    <div class="row"><button class="btn primary" id="jsave"${HERDS.length?'':' disabled'}>자료 파일로 저장</button>
+      <label class="btn" for="jfile">자료 파일 불러오기<input type="file" id="jfile" accept=".json,application/json" style="display:none"></label></div>
+    <p id="jmsg" class="hint" role="status"></p></section>
   <section class="panel"><h2>저장된 검정${S.sample?'':` <span class="hint">${esc(herdName())}</span>`}</h2><div class="tbl"><table><thead><tr><th>검정일</th><th>두수</th><th></th></tr></thead><tbody>${months||'<tr><td colspan="3">아직 기록이 없습니다.</td></tr>'}</tbody></table></div></section>
   <section class="panel"><h2>백업 (CSV)</h2><p class="hint" style="margin-top:0">지금 고른 목장의 자료입니다. 복사해 메모장이나 엑셀에 붙여넣어 보관하세요.</p>
     <textarea id="out" rows="5" readonly spellcheck="false">${esc(toCSV())}</textarea>
@@ -933,6 +971,7 @@ $('#herd').addEventListener('change',e=>{if(HERDS.some(h=>h.code===e.target.valu
 $('#view').addEventListener('input',e=>{if(e.target.id==='ntext'){V.ntext=e.target.value;const b=bytes(V.ntext);$('#nbytes').textContent=`${b}바이트 · ${b<=90?'단문(SMS)':b<=2000?'장문(LMS)':'2,000바이트 초과'}`}});
 $('#view').addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='jfile'){const f=t.files[0];if(f)f.text().then(txt=>{let o;try{o=JSON.parse(txt)}catch(err){throw new Error('파일을 읽지 못했습니다. "자료 파일로 저장"으로 만든 .json 파일인지 확인해 주세요.')}const r=importAll(o);V.imp=null;render();$('#jmsg').textContent=`목장 ${r.nh}곳, 검정 ${r.nr}행, 번식 기록 ${r.ne}건을 불러왔습니다.`}).catch(err=>{$('#jmsg').textContent=err.message||String(err)});return}
   if(t.id==='file'){const f=t.files[0];if(f){$('#msg').textContent='읽는 중…';readUpload(f).catch(err=>{$('#msg').textContent=err.message||String(err)})}return}
   if(t.dataset.map){V.imp.M[t.dataset.map]=t.value===''?null:+t.value;render();return}
   if(t.id==='impdate'){V.imp.date=t.value;render();return}
@@ -956,6 +995,7 @@ $('#view').addEventListener('click',async e=>{
     V.imp=null;mergeRecords(R.ok,R.ev,R.err);return;
   }
   if(t.dataset.del){if(armed(t,'한 번 더 누르면 삭제')){S.recs=S.recs.filter(r=>r.d!==t.dataset.del);save();render()}return}
+  if(t.id==='jsave'){const x=downloadAll();$('#jmsg').textContent=`목장 ${x.herds.length}곳 자료를 "검정노트_자료_${x.saved}.json"으로 저장했습니다. 다운로드 폴더를 확인하세요.`;return}
   if(t.dataset.hopen){loadHerd(t.dataset.hopen);render();return}
   if(t.dataset.hdel){if(armed(t,'한 번 더 누르면 이 목장 자료 삭제')){const c=t.dataset.hdel;try{localStorage.removeItem(KEY+':'+c)}catch(err){}HERDS=HERDS.filter(h=>h.code!==c);saveHerds();if(CUR===c){if(HERDS.length)loadHerd(HERDS[0].code);else showSample()}render()}return}
   if(t.id==='hsave'){const n=$('#hname').value.trim();const h=HERDS.find(x=>x.code===CUR);if(h&&n){h.name=n;saveHerds();render()}return}
