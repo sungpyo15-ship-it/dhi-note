@@ -645,7 +645,7 @@ function herdPanel(){
 // ---- 자료 파일: 이 브라우저의 모든 목장 자료를 JSON 파일 하나로 저장/불러오기 (다른 PC·브라우저로 옮길 때) ----
 function exportAll(){
   save();
-  const herds=HERDS.map(h=>{let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':'+h.code))}catch(e){}return{code:h.code,name:h.name,recs:(d&&d.recs)||[],ev:(d&&d.ev)||[]}});
+  const herds=HERDS.map(h=>{let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':'+h.code))}catch(e){}return{code:h.code,name:h.name,alias:h.alias||[],recs:(d&&d.recs)||[],ev:(d&&d.ev)||[]}});
   return{app:'dhi-note',ver:2,saved:new Date().toISOString().slice(0,10),herds,contacts:FARMS};
 }
 // Inside claude.ai the viewer blocks plain downloads, so use its `downloads` capability there; elsewhere (GitHub Pages, a local file) a normal download link.
@@ -670,7 +670,7 @@ function importAll(o){
     const m=new Map(((d&&d.recs)||[]).map(r=>[r.d+'|'+r.id,r]));for(const r of recs)m.set(r.d+'|'+r.id,r);
     const em=new Map(((d&&d.ev)||[]).map(x=>[x.id+'|'+x.t+'|'+x.d,x]));for(const x of ev)em.set(x.id+'|'+x.t+'|'+x.d,x);
     localStorage.setItem(KEY+':'+code,JSON.stringify({sample:false,recs:[...m.values()],ev:[...em.values()]}));
-    if(!HERDS.some(x=>x.code===code))HERDS.push({code,name:String(h.name||`목장 ${code}`)});
+    if(!HERDS.some(x=>x.code===code))HERDS.push({code,name:String(h.name||`목장 ${code}`),alias:(Array.isArray(h.alias)?h.alias:[]).map(String)});
     nh++;nr+=recs.length;ne+=ev.length;
   }
   saveHerds();
@@ -684,7 +684,7 @@ function vData(){
   return `<section class="panel"><h2>검정성적 올리기</h2>
     <p style="margin-top:0">젖소개량사업소에서 받은 검정 엑셀 파일을 고치지 말고 그대로 고르면 바로 들어갑니다. 매달 올리면 기록이 쌓이고, 같은 달을 다시 올리면 새 값으로 바뀝니다.</p>
     <label class="field" for="file">검정 엑셀 파일 고르기<input type="file" id="file" accept=".xlsx,.xls,.csv,.txt"></label>
-    <p id="msg" role="status"></p>${impPanel()}
+    <p id="msg" role="status"></p>${impPanel()}${pendPanel()}
     <details style="margin-top:12px"><summary>직접 붙여넣기 · 번식 기록 올리기</summary>
     <p>엑셀에서 열 순서를 아래와 같이 맞춘 뒤 복사해 붙여넣으세요.</p>
     <pre class="fmt">검정일,개체번호,산차,분만일,유량,유지방,유단백,MUN,체세포
@@ -893,13 +893,28 @@ async function readUpload(f){
   V.imp.code=herdCode(f.name);
   const M=best.M,R=convertImp(V.imp);
   if(['id','p','m','f','pr','mun','scc'].every(k=>M[k]!=null)&&(M.cd!=null||M.dim!=null)&&R.ok.length){
-    const code=V.imp.code;V.imp=null;
-    const isNew=code?ensureHerd(code,`목장 ${code}`):false;
-    const ds2=[...new Set(R.ok.map(r=>r.d))].join(', ');
-    mergeRecords(R.ok,R.ev,R.err,(isNew?'새 목장으로 등록했습니다(이름은 아래 "목장"에서 바꿀 수 있습니다). ':'')+`${ds2} 검정 ${R.ok.length}두를 넣었습니다.`+(R.dry?` 유량 0인 ${R.dry}두(건유·미검정)는 뺐습니다.`:'')+(R.ev.length?` 번식 기록(분만·수정·임신·건유)도 ${new Set(R.ev.map(e=>e.id)).size}두 넣었습니다.`:''));
-    return;
+    const I=V.imp;V.imp=null;finishImport(I,R);return;
   }
   render();
+}
+// Known 목장 번호 → straight in. New or missing number → ask the 목장 name once (V.pend panel), then remember number ↔ name.
+function finishImport(I,R){
+  const known=I.code&&HERDS.find(h=>h.code===I.code||(h.alias||[]).includes(I.code));
+  if(known){ensureHerd(known.code);mergeRecords(R.ok,R.ev,R.err,importNote(R));return}
+  const nameCol=I.heads.findIndex(h=>normH(h)==='명호'),cnt={};
+  if(nameCol>=0)for(const r of I.data){const w=String(r[nameCol]??'').trim().split(/\s+/)[0];if(w&&!/\d/.test(w))cnt[w]=(cnt[w]||0)+1}
+  const guess=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]; // e.g. 명호 "입지 398" → "입지"
+  V.pend={I,R,guess:guess?guess[0]:''};render();
+}
+const importNote=R=>`${[...new Set(R.ok.map(r=>r.d))].join(', ')} 검정 ${R.ok.length}두를 넣었습니다.`+(R.dry?` 유량 0인 ${R.dry}두(건유·미검정)는 뺐습니다.`:'')+(R.ev.length?` 번식 기록(분만·수정·임신·건유)도 ${new Set(R.ev.map(e=>e.id)).size}두 넣었습니다.`:'');
+function pendPanel(){
+  const P=V.pend;if(!P)return '';
+  return `<div class="panel" style="margin-top:12px;background:var(--bg)"><h2>처음 보는 목장입니다</h2>
+    <p style="margin-top:0">${esc(P.I.name)} · ${esc([...new Set(P.R.ok.map(r=>r.d))].join(', '))} 검정 ${P.R.ok.length}두. 목장 이름을 넣으면 다음 달부터는 묻지 않고 이 목장으로 들어갑니다.</p>
+    <div class="row">${HERDS.length?`<label class="field" for="ptarget">넣을 곳<select id="ptarget"><option value="">새 목장</option>${HERDS.map(h=>`<option value="${esc(h.code)}">${esc(h.name)} (이미 있는 목장)</option>`).join('')}</select></label>`:''}
+      <label class="field" for="pname">목장 이름<input id="pname" class="btn" style="cursor:text" value="${esc(P.guess)}" placeholder="예: 행복목장" autocomplete="off"></label>
+      <button class="btn primary" id="pgo">넣기</button><button class="btn" id="pcancel">취소</button></div>
+    ${P.guess?`<p class="hint">명호에 가장 많이 쓰인 "${esc(P.guess)}"을 미리 넣어 두었습니다. 맞지 않으면 고쳐 주세요.</p>`:''}<p id="pmsg" class="hint" role="status"></p></div>`;
 }
 function convertImp(I){
   const M=I.M,g=(r,k)=>M[k]==null?'':r[M[k]],num=x=>typeof x==='number'?x:parseFloat(String(x).replace(/,/g,''));
@@ -971,12 +986,12 @@ function render(){
 
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b){V.tab=b.dataset.tab;render()}});
 $('#date').addEventListener('change',e=>{V.date=e.target.value;V.ntext=null;render()});
-$('#herd').addEventListener('change',e=>{if(HERDS.some(h=>h.code===e.target.value)){loadHerd(e.target.value);V.ntext=null;V.imp=null;render()}});
+$('#herd').addEventListener('change',e=>{if(HERDS.some(h=>h.code===e.target.value)){loadHerd(e.target.value);V.ntext=null;V.imp=null;V.pend=null;render()}});
 $('#view').addEventListener('input',e=>{if(e.target.id==='ntext'){V.ntext=e.target.value;const b=bytes(V.ntext);$('#nbytes').textContent=`${b}바이트 · ${b<=90?'단문(SMS)':b<=2000?'장문(LMS)':'2,000바이트 초과'}`}});
 $('#view').addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='jfile'){const f=t.files[0];if(f)f.text().then(txt=>{let o;try{o=JSON.parse(txt)}catch(err){throw new Error('파일을 읽지 못했습니다. "자료 파일로 저장"으로 만든 .json 파일인지 확인해 주세요.')}const r=importAll(o);V.imp=null;render();$('#jmsg').textContent=`목장 ${r.nh}곳, 검정 ${r.nr}행, 번식 기록 ${r.ne}건을 불러왔습니다.`}).catch(err=>{$('#jmsg').textContent=err.message||String(err)});return}
-  if(t.id==='file'){const f=t.files[0];if(f){$('#msg').textContent='읽는 중…';readUpload(f).catch(err=>{$('#msg').textContent=err.message||String(err)})}return}
+  if(t.id==='file'){const f=t.files[0];V.pend=null;if(f){$('#msg').textContent='읽는 중…';readUpload(f).catch(err=>{$('#msg').textContent=err.message||String(err)})}return}
   if(t.dataset.map){V.imp.M[t.dataset.map]=t.value===''?null:+t.value;render();return}
   if(t.id==='impdate'){V.imp.date=t.value;render();return}
   if(t.id==='cowsel')V.cow=t.value; else if(t.id==='metric')V.metric=t.value; else if(t.id==='trend')V.trend=t.value;
@@ -993,10 +1008,20 @@ $('#view').addEventListener('click',async e=>{
   if(t.id==='impcancel'){V.imp=null;render();return}
   if(t.id==='impgo'){
     const I=V.imp,R=convertImp(I),keep={};
-    if(I.code)ensureHerd(I.code,`목장 ${I.code}`);
     for(const F of FIELDS)if(I.M[F.k]!=null)keep[F.k]=I.heads[I.M[F.k]];
     try{localStorage.setItem(MAPKEY,JSON.stringify(keep))}catch(err){}
-    V.imp=null;mergeRecords(R.ok,R.ev,R.err);return;
+    V.imp=null;finishImport(I,R);return;
+  }
+  if(t.id==='pcancel'){V.pend=null;render();return}
+  if(t.id==='pgo'){
+    const P=V.pend,target=($('#ptarget')||{}).value||'',name=$('#pname').value.trim();
+    if(!target&&!name){$('#pmsg').textContent='목장 이름을 넣어 주세요.';return}
+    if(!target&&HERDS.some(h=>h.name===name)){$('#pmsg').textContent=`"${name}"은 이미 있는 목장입니다. "넣을 곳"에서 그 목장을 고르거나 다른 이름을 쓰세요.`;return}
+    V.pend=null;
+    if(target){ // file had no or a different number: put it into the chosen 목장 and remember this number too
+      ensureHerd(target);if(P.I.code){const h=HERDS.find(x=>x.code===target);h.alias=[...new Set([...(h.alias||[]),P.I.code])];saveHerds()}
+    }else ensureHerd(P.I.code||'h'+Date.now().toString(36),name);
+    mergeRecords(P.R.ok,P.R.ev,P.R.err,(target?'':`"${name}" 목장을 등록했습니다. `)+importNote(P.R));return;
   }
   if(t.dataset.del){if(armed(t,'한 번 더 누르면 삭제')){S.recs=S.recs.filter(r=>r.d!==t.dataset.del);save();render()}return}
   if(t.id==='jsave'){const {x,done}=downloadAll();done.then(()=>{$('#jmsg').textContent=`목장 ${x.herds.length}곳 자료를 "검정노트_자료_${x.saved}.json"으로 저장했습니다. 다운로드 폴더를 확인하세요.`}).catch(err=>{$('#jmsg').textContent=err&&err.code==='declined'?'저장을 취소했습니다.':'이 화면에서는 파일로 저장할 수 없습니다. GitHub 주소로 열어서 저장해 주세요.'});return}
