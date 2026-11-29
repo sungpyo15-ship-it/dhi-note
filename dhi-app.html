@@ -40,6 +40,7 @@ main{display:grid;gap:18px;padding-block:20px 56px}
 .banner{background:var(--accent-soft);border-radius:8px;padding:10px 14px;font-size:.9rem}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .tile{padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer} button.tile:hover{border-color:var(--accent)} button.tile em{color:var(--accent)}
 .tile span{display:block;font-size:.78rem;color:var(--muted);letter-spacing:.02em}
 .tile b{font-family:var(--mono);font-size:1.35rem;font-weight:600}
 .tile small{color:var(--muted);margin-left:3px}
@@ -244,14 +245,14 @@ function spark(ser,k,title,fmt,band){
 
 function vSum(){
   const rs=at(V.date),flagged=rs.filter(r=>diag(r).length).length,hi=rs.filter(r=>r.scc>T.scc).length;
-  const tile=(l,v,u,c='')=>`<div class="tile ${c}"><span>${l}</span><b>${v}</b><small>${u}</small></div>`;
+  const tile=(l,v,u,c='',go)=>go?`<button class="tile go ${c}" data-go="${go}" title="${l} 자세히 보기"><span>${l}</span><b>${v}</b><small>${u}</small><em>자세히 ›</em></button>`:`<div class="tile ${c}"><span>${l}</span><b>${v}</b><small>${u}</small></div>`;
   const ser=DATES.map(d=>{const a=at(d);return{d,n:a.length,m:avg(a,r=>r.m),f:avg(a,r=>r.f),pr:avg(a,r=>r.pr),mun:avg(a,r=>r.mun),scc:100*a.filter(r=>r.scc>T.scc).length/a.length,dim:avg(a,dim)}});
   const bands=BANDS.map(([a,b,l])=>{const g=rs.filter(r=>{const D=dim(r);return D>=a&&D<=b});const c=x=>g.length?x:'–';
     return `<tr><td>${l}</td><td class="num">${g.length}</td><td class="num">${c(f1(avg(g,r=>r.m)))}</td><td class="num">${c(f2(avg(g,r=>r.f)))}</td><td class="num">${c(f2(avg(g,r=>r.pr)))}</td><td class="num">${c(f2(avg(g,fp)))}</td><td class="num">${c(f1(avg(g,r=>r.mun)))}</td><td class="num">${g.filter(r=>r.scc>T.scc).length}</td></tr>`}).join('');
   return `<section class="tiles">
-    ${tile('검정 두수',rs.length,'두')}${tile('평균 유량',f1(avg(rs,r=>r.m)),'kg')}${tile('평균 유지방',f2(avg(rs,r=>r.f)),'%')}
+    ${tile('검정 두수',rs.length,'두','','cmp')}${tile('평균 유량',f1(avg(rs,r=>r.m)),'kg')}${tile('평균 유지방',f2(avg(rs,r=>r.f)),'%')}
     ${tile('평균 유단백',f2(avg(rs,r=>r.pr)),'%')}${tile('평균 MUN',f1(avg(rs,r=>r.mun)),'mg/dL')}
-    ${tile('체세포 20만 초과',hi,'두',hi?'alert':'')}${tile('주의 개체',flagged,'두',flagged?'alert':'')}${tile('평균 비유일',Math.round(avg(rs,dim)),'일')}
+    ${tile('체세포 20만 초과',hi,'두',hi?'alert':'','scc')}${tile('주의 개체',flagged,'두',flagged?'alert':'','diag')}${tile('평균 비유일',Math.round(avg(rs,dim)),'일')}
   </section>
   <section class="panel"><h2>월별 흐름 <span class="hint">(${DATES.length}회 검정 누적, 녹색 띠는 정상 범위)</span></h2><div class="sparks">
     ${spark(ser,'m','평균 유량 (kg)',f1)}${spark(ser,'f','평균 유지방 (%)',f2,[T.fatLo,4.2])}${spark(ser,'pr','평균 유단백 (%)',f2,[T.protLo,3.5])}
@@ -904,6 +905,7 @@ function armed(btn,label){if(btn.dataset.armed)return true;const old=btn.textCon
 $('#view').addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-cow]');if(!t)return;
   if(t.dataset.cow){V.cow=t.dataset.cow;V.tab='cow';render();window.scrollTo(0,0);return}
+  if(t.dataset.go){const g=t.dataset.go;if(g==='scc'){V.tab='trend';V.trend='scc';V.sort='val'}else{V.tab=g;if(g==='cmp')V.csort='id'}render();window.scrollTo(0,0);return}
   if(t.id==='add'){const txt=$('#csv').value;if(txt.trim())addRecords(txt);else $('#msg').textContent='붙여넣은 내용이 없습니다.';return}
   if(t.id==='impcancel'){V.imp=null;render();return}
   if(t.id==='impgo'){
