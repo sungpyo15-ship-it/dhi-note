@@ -116,7 +116,8 @@ td.cell .cows{gap:4px}
 <header class="top">
   <div class="wrap head">
     <div><h1>젖소 검정노트</h1><p class="sub" id="farmline"></p></div>
-    <label class="field" for="date">검정일<select id="date"></select></label>
+    <div class="row"><label class="field" for="herd">목장<select id="herd"></select></label>
+    <label class="field" for="date">검정일<select id="date"></select></label></div>
   </div>
   <nav class="wrap tabs" id="tabs" aria-label="보기">
     <button data-tab="sum">목장 요약</button>
@@ -211,11 +212,24 @@ function sample(){
 }
 
 const KEY='dhi-note-v1';
-let S=null; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!Array.isArray(S.recs)) S={sample:true,...sample()};
-if(!Array.isArray(S.ev)) S.ev=[];
-const save=()=>{try{S.sample?localStorage.removeItem(KEY):localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const V={tab:'sum',date:null,cow:null,metric:'m',trend:'f',sort:'id',csort:'id',links:true,span:6,nfarm:0,ntpl:'test',ntext:null};
+// 목장별 저장: 목장 목록은 HKEY, 목장마다 자료는 KEY+':'+목장번호. 목장이 없으면 예시 목장(저장 안 함)을 보여 줌.
+const HKEY='dhi-note-herds',CKEY='dhi-note-cur';
+let S={sample:true,...sample()},HERDS=[],CUR=null;
+try{HERDS=JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){}
+const saveHerds=()=>{try{localStorage.setItem(HKEY,JSON.stringify(HERDS))}catch(e){}};
+const herdName=()=>(HERDS.find(h=>h.code===CUR)||{}).name||'';
+function loadHerd(code){
+  let s=null;try{s=JSON.parse(localStorage.getItem(KEY+':'+code))}catch(e){}
+  S=s&&Array.isArray(s.recs)?s:{sample:false,recs:[],ev:[]};if(!Array.isArray(S.ev))S.ev=[];S.sample=false;
+  CUR=code;V.date=null;try{localStorage.setItem(CKEY,code)}catch(e){}
+}
+function ensureHerd(code,name){const isNew=!HERDS.some(h=>h.code===code);if(isNew){HERDS.push({code,name});saveHerds()}if(CUR!==code||S.sample)loadHerd(code);return isNew}
+function showSample(){S={sample:true,...sample()};CUR=null;V.date=null;try{localStorage.removeItem(CKEY)}catch(e){}}
+try{const old=JSON.parse(localStorage.getItem(KEY)); // earlier single-farm data becomes the first 목장
+  if(old&&Array.isArray(old.recs)&&old.recs.length&&!HERDS.length){localStorage.setItem(KEY+':my',JSON.stringify(old));HERDS=[{code:'my',name:'내 목장'}];saveHerds();localStorage.removeItem(KEY)}}catch(e){}
+if(HERDS.length){let c=null;try{c=localStorage.getItem(CKEY)}catch(e){}loadHerd(HERDS.some(h=>h.code===c)?c:HERDS[0].code)}
+const save=()=>{if(S.sample||!CUR)return;try{localStorage.setItem(KEY+':'+CUR,JSON.stringify(S))}catch(e){}};
 let DATES=[],IDX=new Map();
 function reindex(){IDX=new Map(S.recs.map(r=>[r.d+'|'+r.id,r]));DATES=[...new Set(S.recs.map(r=>r.d))].sort();if(!DATES.includes(V.date))V.date=DATES[DATES.length-1]||null}
 const dim=r=>dn(r.d)-dn(r.cd);
@@ -618,6 +632,16 @@ function vNotice(){
     <p class="note">${S.sample?'지금은 예시 데이터로 만든 내용입니다. ':''}검정일을 바꾸면 그 달 결과로 다시 만듭니다. 연락처는 이 브라우저에만 저장됩니다. "문자 앱으로 열기"는 휴대폰에서 열었을 때 동작하며, 보내기는 문자 앱에서 직접 누릅니다.</p></section>`;
 }
 
+function herdPanel(){
+  if(!HERDS.length)return `<section class="panel"><h2>목장</h2><p style="margin:0">아직 등록된 목장이 없습니다. 개량사업소 검정 엑셀을 올리면 파일 이름의 목장 번호로 목장이 자동 등록되고, 목장마다 자료가 따로 저장됩니다.</p></section>`;
+  const n=c=>{try{const s=JSON.parse(localStorage.getItem(KEY+':'+c));return new Set(s.recs.map(r=>r.d)).size}catch(e){return 0}};
+  const rows=HERDS.map(h=>`<tr><td>${esc(h.name)}${h.code===CUR?' <span class="chip ok">보는 중</span>':''}</td><td class="num">${/^\d+$/.test(h.code)?esc(h.code):'–'}</td><td class="num">${n(h.code)}회</td>
+    <td>${h.code===CUR?'':`<button class="btn" data-hopen="${esc(h.code)}">열기</button> `}<button class="btn danger" data-hdel="${esc(h.code)}">삭제</button></td></tr>`).join('');
+  return `<section class="panel"><h2>목장</h2>
+    <p class="hint" style="margin-top:0">개량사업소 파일 이름의 목장 번호로 어느 목장 자료인지 알아서 나눠 넣습니다. 목장마다 자료가 따로 저장됩니다.</p>
+    <div class="tbl"><table><thead><tr><th>목장 이름</th><th>목장 번호</th><th>검정</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${CUR&&!S.sample?`<div class="row" style="margin-top:10px"><label class="field" for="hname">지금 목장 이름 바꾸기<input id="hname" class="btn" style="cursor:text" value="${esc(herdName())}" autocomplete="off"></label><button class="btn" id="hsave">이름 저장</button></div>`:''}</section>`;
+}
 function vData(){
   const months=DATES.slice().reverse().map(d=>`<tr><td class="num">${d}</td><td class="num">${at(d).length}두</td><td><button class="btn danger" data-del="${d}">이 달 삭제</button></td></tr>`).join('');
   return `<section class="panel"><h2>검정성적 올리기</h2>
@@ -636,10 +660,11 @@ function vData(){
 1023,임신,2026-11-12</pre>
     <label class="field" for="csv">붙여넣기</label><textarea id="csv" rows="6" spellcheck="false"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn primary" id="add">붙여넣은 내용 추가</button></div></details></section>
-  <section class="panel"><h2>저장된 검정</h2><div class="tbl"><table><thead><tr><th>검정일</th><th>두수</th><th></th></tr></thead><tbody>${months||'<tr><td colspan="3">아직 기록이 없습니다.</td></tr>'}</tbody></table></div></section>
-  <section class="panel"><h2>백업 (CSV)</h2><p class="hint" style="margin-top:0">아래 내용을 복사해 메모장이나 엑셀에 붙여넣어 보관하세요.</p>
+  ${herdPanel()}
+  <section class="panel"><h2>저장된 검정${S.sample?'':` <span class="hint">${esc(herdName())}</span>`}</h2><div class="tbl"><table><thead><tr><th>검정일</th><th>두수</th><th></th></tr></thead><tbody>${months||'<tr><td colspan="3">아직 기록이 없습니다.</td></tr>'}</tbody></table></div></section>
+  <section class="panel"><h2>백업 (CSV)</h2><p class="hint" style="margin-top:0">지금 고른 목장의 자료입니다. 복사해 메모장이나 엑셀에 붙여넣어 보관하세요.</p>
     <textarea id="out" rows="5" readonly spellcheck="false">${esc(toCSV())}</textarea>
-    <div class="row" style="margin-top:8px"><button class="btn" id="copy">전체 복사</button><button class="btn danger" id="reset">예시 데이터로 되돌리기</button></div></section>
+    <div class="row" style="margin-top:8px"><button class="btn" id="copy">전체 복사</button></div></section>
   <p class="note">데이터는 이 브라우저에만 저장됩니다. 다른 기기나 다른 사람에게는 보이지 않고, 브라우저 데이터를 지우면 사라집니다. 정기적으로 백업하세요.</p>`;
 }
 
@@ -666,11 +691,11 @@ function mergeRecords(ok,ev,err,note){
   const msg=$('#msg');
   if(!ok.length&&!ev.length){msg.textContent='추가할 행이 없습니다.'+(err.length?'\n'+err.slice(0,8).join('\n'):'');return}
   const wasSample=S.sample;
-  if(wasSample)S={sample:false,recs:[],ev:[]};
+  if(wasSample)ensureHerd('my'+Date.now().toString(36),'내 목장'); // no 목장 code (e.g. pasted CSV): a new unnamed 목장
   const m=new Map(S.recs.map(r=>[r.d+'|'+r.id,r]));for(const r of ok)m.set(r.d+'|'+r.id,r);
   const e=new Map(S.ev.map(x=>[x.id+'|'+x.t+'|'+x.d,x]));for(const x of ev)e.set(x.id+'|'+x.t+'|'+x.d,x);
   S.recs=[...m.values()];S.ev=[...e.values()];save();reindex();V.date=DATES[DATES.length-1]||null;render();
-  $('#msg').textContent=(note||`검정 ${ok.length}행, 번식 기록 ${ev.length}행을 추가했습니다.`)+(wasSample?' 예시 데이터는 지웠습니다.':'')+(err.length?`\n건너뛴 행 ${err.length}개:\n`+err.slice(0,8).join('\n'):'');
+  $('#msg').textContent=`[${herdName()}] `+(note||`검정 ${ok.length}행, 번식 기록 ${ev.length}행을 추가했습니다.`)+(err.length?`\n건너뛴 행 ${err.length}개:\n`+err.slice(0,8).join('\n'):'');
 }
 // ---- 엑셀 파일 올리기: 외부 라이브러리 없이 .xlsx(zip+XML)를 풀고, 열 이름으로 칸을 찾음 ----
 async function unzip(buf){
@@ -805,6 +830,8 @@ function xlsSheets(buf){
     return Array.from(rows,x=>Array.from(x||[],v=>v??''));
   });
 }
+// 개량사업소 파일 이름 NewEX<목장번호 8자리><검정년월 6자리>.xls 에서 목장번호를 읽음 (예: NewEX11591160202611 → 11591160).
+const herdCode=name=>{const m=/NewEX(\d+?)(20\d{4})$/i.exec(String(name).replace(/\.[^.]+$/,'').replace(/\s*\(\d+\)$/,''));return m?m[1]:null}; // "(1)" = browser's duplicate-download suffix
 async function readUpload(f){
   const buf=await f.arrayBuffer(),u=new Uint8Array(buf);let sheets,txt=null;
   if(u[0]===0x50&&u[1]===0x4B)sheets=await xlsxSheets(buf);
@@ -821,11 +848,13 @@ async function readUpload(f){
   const above=best.rows.slice(0,best.i).flat().map(String).join(' '),fm=DRE.exec(above)||DRE.exec(f.name.replace(/[_]/g,'-'))||/(20\d{2})(\d{2})(\d{2})/.exec(f.name);
   V.imp={name:f.name,heads:best.heads,data:best.rows.slice(best.start),M:best.M,date:fm?`${fm[1]}-${fm[2].padStart(2,'0')}-${fm[3].padStart(2,'0')}`:''};
   // 개량사업소 검정 양식처럼 필요한 열이 모두 잡히면 확인 화면 없이 바로 넣음; 빠진 열이 있을 때만 칸 맞추기 화면을 보여 줌.
+  V.imp.code=herdCode(f.name);
   const M=best.M,R=convertImp(V.imp);
   if(['id','p','m','f','pr','mun','scc'].every(k=>M[k]!=null)&&(M.cd!=null||M.dim!=null)&&R.ok.length){
-    V.imp=null;
+    const code=V.imp.code;V.imp=null;
+    const isNew=code?ensureHerd(code,`목장 ${code}`):false;
     const ds2=[...new Set(R.ok.map(r=>r.d))].join(', ');
-    mergeRecords(R.ok,R.ev,R.err,`${ds2} 검정 ${R.ok.length}두를 넣었습니다.`+(R.dry?` 유량 0인 ${R.dry}두(건유·미검정)는 뺐습니다.`:'')+(R.ev.length?` 번식 기록(분만·수정·임신·건유)도 ${new Set(R.ev.map(e=>e.id)).size}두 넣었습니다.`:''));
+    mergeRecords(R.ok,R.ev,R.err,(isNew?'새 목장으로 등록했습니다(이름은 아래 "목장"에서 바꿀 수 있습니다). ':'')+`${ds2} 검정 ${R.ok.length}두를 넣었습니다.`+(R.dry?` 유량 0인 ${R.dry}두(건유·미검정)는 뺐습니다.`:'')+(R.ev.length?` 번식 기록(분만·수정·임신·건유)도 ${new Set(R.ev.map(e=>e.id)).size}두 넣었습니다.`:''));
     return;
   }
   render();
@@ -888,7 +917,9 @@ function render(){
   reindex();
   if(!DATES.length)V.tab='data';
   const rs=at(V.date);
-  $('#farmline').textContent=(S.sample?'예시 목장 · ':'')+`검정 ${DATES.length}회 누적 · ${V.date||'기록 없음'} 검정 ${rs.length}두`;
+  $('#herd').innerHTML=HERDS.length?HERDS.map(h=>`<option value="${esc(h.code)}"${h.code===CUR?' selected':''}>${esc(h.name)}</option>`).join('')+(S.sample?'<option selected>예시 목장</option>':''):'<option>예시 목장</option>';
+  $('#herd').disabled=!HERDS.length;
+  $('#farmline').textContent=(S.sample?'예시 목장 · ':`${herdName()} · `)+`검정 ${DATES.length}회 누적 · ${V.date||'기록 없음'} 검정 ${rs.length}두`;
   $('#date').innerHTML=DATES.slice().reverse().map(d=>`<option${d===V.date?' selected':''}>${d}</option>`).join('');
   document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===V.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const banner=S.sample?'<div class="banner">지금 보이는 것은 예시 데이터입니다. 데이터 탭에서 우리 목장 검정성적을 올리면 예시는 지워지고 실제 기록으로 바뀝니다.</div>':'';
@@ -898,6 +929,7 @@ function render(){
 
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b){V.tab=b.dataset.tab;render()}});
 $('#date').addEventListener('change',e=>{V.date=e.target.value;V.ntext=null;render()});
+$('#herd').addEventListener('change',e=>{if(HERDS.some(h=>h.code===e.target.value)){loadHerd(e.target.value);V.ntext=null;V.imp=null;render()}});
 $('#view').addEventListener('input',e=>{if(e.target.id==='ntext'){V.ntext=e.target.value;const b=bytes(V.ntext);$('#nbytes').textContent=`${b}바이트 · ${b<=90?'단문(SMS)':b<=2000?'장문(LMS)':'2,000바이트 초과'}`}});
 $('#view').addEventListener('change',e=>{
   const t=e.target;
@@ -918,12 +950,15 @@ $('#view').addEventListener('click',async e=>{
   if(t.id==='impcancel'){V.imp=null;render();return}
   if(t.id==='impgo'){
     const I=V.imp,R=convertImp(I),keep={};
+    if(I.code)ensureHerd(I.code,`목장 ${I.code}`);
     for(const F of FIELDS)if(I.M[F.k]!=null)keep[F.k]=I.heads[I.M[F.k]];
     try{localStorage.setItem(MAPKEY,JSON.stringify(keep))}catch(err){}
     V.imp=null;mergeRecords(R.ok,R.ev,R.err);return;
   }
   if(t.dataset.del){if(armed(t,'한 번 더 누르면 삭제')){S.recs=S.recs.filter(r=>r.d!==t.dataset.del);save();render()}return}
-  if(t.id==='reset'){if(armed(t,'한 번 더 누르면 모든 기록 삭제')){S={sample:true,...sample()};save();V.date=null;render()}return}
+  if(t.dataset.hopen){loadHerd(t.dataset.hopen);render();return}
+  if(t.dataset.hdel){if(armed(t,'한 번 더 누르면 이 목장 자료 삭제')){const c=t.dataset.hdel;try{localStorage.removeItem(KEY+':'+c)}catch(err){}HERDS=HERDS.filter(h=>h.code!==c);saveHerds();if(CUR===c){if(HERDS.length)loadHerd(HERDS[0].code);else showSample()}render()}return}
+  if(t.id==='hsave'){const n=$('#hname').value.trim();const h=HERDS.find(x=>x.code===CUR);if(h&&n){h.name=n;saveHerds();render()}return}
   if(t.id==='nadd'){
     const name=$('#nname').value.trim(),owner=$('#nowner').value.trim(),phone=$('#nphone').value.trim(),digits=phone.replace(/\D/g,'');
     if(!name||!/^01\d{8,9}$/.test(digits)){$('#nmsg').textContent='목장명과 휴대폰 번호(01로 시작하는 10~11자리)를 넣어 주세요.';return}
@@ -940,6 +975,7 @@ console.assert(Math.abs(Array.from({length:305},(_,i)=>ref(i+1,11000)).reduce((a
 console.assert(Math.abs(est305(Array.from({length:10},(_,i)=>({D:15+i*30,m:ref(15+i*30,9500)})))-9500)<1,'est305 recovers target');
 console.assert(parseCSV('검정일,개체번호\n2026-11-15,1023,2,2026-08-01,32.4,3.85,3.21,12.5,150\n2026-11-15,x,2,2026-12-01,1,1,1,1,1').ok.length===1,'parse header + reject bad row');
 console.assert(bytes('가a')===3,'notice byte count');
+console.assert(herdCode('NewEX11591160202611.xls')==='11591160'&&herdCode('NewEX11591160202611 (1).xls')==='11591160'&&herdCode('검정.xlsx')===null,'herd code from file name');
 {const ev=impEvents({heads:['단축명호','최근분만일','최종수정일자','촤종수정횟수','공태일수','분만후첫수정일까지일수','최근건유일','검정일'],M:{id:0,cd:1,d:7}},[['7','20260101','20260401','3','90','61','','20261115']]);
  const keep=S;S={recs:[],ev};const c=rep('7','2026-11-15');S=keep;
  console.assert(ev.length===4&&ev[1].d==='2026-03-02'&&c.status==='임신'&&c.nServ===3&&c.open===90,'excel breeding events')}
