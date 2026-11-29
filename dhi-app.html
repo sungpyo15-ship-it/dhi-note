@@ -868,13 +868,13 @@ function impEvents(I,rows){
 const M_date=(I,r)=>I.M.d!=null?toDate(r[I.M.d]):normDate(I.date);
 function impPanel(){
   const I=V.imp;if(!I)return '';
-  const R=convertImp(I),first=I.data.find(r=>String(r[I.M.id]??'').trim())||[];
+  const R=convertImp(I),hasId=r=>String(r[I.M.id]??'').trim(),first=I.data.find(r=>hasId(r)&&+r[I.M.m]>0)||I.data.find(hasId)||[]; // sample a milking cow, not a dry one (유량 0)
   const sel=k=>`<select data-map="${k}" aria-label="${k}"><option value="">(없음)</option>${I.heads.map((h,c)=>h?`<option value="${c}"${I.M[k]===c?' selected':''}>${esc(h)}</option>`:'').join('')}</select>`;
   const rows=FIELDS.map(F=>`<tr><td>${F.l}</td><td style="text-align:left">${sel(F.k)}</td><td class="num">${I.M[F.k]!=null?esc(first[I.M[F.k]]??''):'<span class="na">–</span>'}</td></tr>`).join('');
   const prev=R.ok.slice(0,5).map(r=>`<tr><td>${esc(r.id)}</td><td class="num">${r.d}</td><td class="num">${r.p}</td><td class="num">${r.cd}</td><td class="num">${f1(r.m)}</td><td class="num">${f2(r.f)}</td><td class="num">${f2(r.pr)}</td><td class="num">${f1(r.mun)}</td><td class="num">${r.scc}</td></tr>`).join('');
   return `<div class="panel" style="margin-top:12px;background:var(--bg)"><h2>확인: ${esc(I.name)}</h2>
     <p class="hint" style="margin-top:0">열 이름을 보고 칸을 맞췄습니다. 틀린 칸이 있으면 바꿔 주세요. 한 번 맞춘 칸은 다음 달 파일에서도 기억합니다.</p>
-    <div class="tbl"><table style="max-width:640px"><thead><tr><th>앱 항목</th><th style="text-align:left">엑셀 열</th><th>첫 소 값</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tbl"><table style="max-width:640px"><thead><tr><th>앱 항목</th><th style="text-align:left">엑셀 열</th><th>착유우 첫 소 값</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${I.M.d==null?`<label class="field" for="impdate" style="margin-top:10px;max-width:200px">검정일 (파일에 열이 없어 직접 입력)<input type="date" id="impdate" class="btn" value="${esc(I.date)}"></label>`:''}
     <p><b>${R.ok.length}두</b> 추가할 수 있습니다.${R.err.length?` 오류 ${R.err.length}행.`:''}${R.dry?` 유량이 0인 ${R.dry}두(건유·미검정)는 뺐습니다.`:''}${R.skip?` 합계·평균·빈 줄 ${R.skip}행은 건너뜁니다.`:''}${R.big?' 체세포가 개/mL 단위라 천/mL로 바꿨습니다.':''}</p>
     ${R.ev.length?`<p class="hint">번식 기록 ${R.ev.length}건(분만·수정·임신·건유, ${new Set(R.ev.map(e=>e.id)).size}두)도 함께 넣습니다. 건유우도 포함되고, 분만일이 없는 미경산우는 뺍니다. 임신은 공태일수가 적힌 소만 표시합니다.</p>`:''}
