@@ -49,6 +49,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer} button.ti
 .spark{margin:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px 4px}
 .spark figcaption{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted)}
 .spark figcaption b{font-family:var(--mono);color:var(--ink)}
+.sparkbtn{cursor:pointer;border-radius:8px} .sparkbtn:hover .spark{border-color:var(--accent)}
 svg{display:block;width:100%;height:auto;max-width:100%}
 .band{fill:var(--good-soft)} .grid{stroke:var(--line);stroke-width:1}
 .ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
@@ -258,6 +259,28 @@ function spark(ser,k,title,fmt,band){
   </svg></figure>`;
 }
 
+// 월별 흐름 그래프 목록: [제목, 표시 형식, 정상 범위]
+const SPK={m:['평균 유량 (kg)',f1],f:['평균 유지방 (%)',f2,[T.fatLo,4.2]],pr:['평균 유단백 (%)',f2,[T.protLo,3.5]],mun:['평균 MUN (mg/dL)',f1,[T.munLo,T.munHi]],scc:['체세포 20만 초과 비율 (%)',x=>f1(x)],dim:['평균 비유일 (일)',x=>String(Math.round(x))]};
+// Large version of one monthly series: y grid, every month labelled, values on points, normal band, month table with change.
+function bigChart(ser,k){
+  const [title,fmt,band]=SPK[k],v=ser.map(s=>s[k]),n=v.length,w=900,h=380,L=56,R=20,Tp=24,B=46;
+  let lo=Math.min(...v),hi=Math.max(...v);if(band){lo=Math.min(lo,band[0]);hi=Math.max(hi,band[1])}
+  const st=niceStep(((hi-lo)||1)/5),y0=Math.floor(lo/st)*st,y1=Math.max(Math.ceil(hi/st)*st,y0+st),dp=st<0.1?2:st<1?1:0;
+  const x=i=>L+(n<2?(w-L-R)/2:i*(w-L-R)/(n-1)),y=q=>Tp+(y1-q)*(h-Tp-B)/(y1-y0),every=n>18?2:1;
+  let g=band?`<rect class="band" x="${L}" width="${w-L-R}" y="${y(band[1]).toFixed(1)}" height="${(y(band[0])-y(band[1])).toFixed(1)}"/>`:'';
+  for(let q=y0;q<=y1+1e-9;q+=st)g+=`<line class="grid" x1="${L}" x2="${w-R}" y1="${y(q).toFixed(1)}" y2="${y(q).toFixed(1)}"/><text class="lbl" x="${L-8}" y="${(y(q)+4).toFixed(1)}" text-anchor="end">${q.toFixed(dp)}</text>`;
+  ser.forEach((s,i)=>{if(i%every===0||i===n-1)g+=`<text class="lbl" x="${x(i).toFixed(1)}" y="${h-B+18}" text-anchor="middle">${mlabel(s.d)}</text>`});
+  g+=`<polyline class="ln" points="${v.map((q,i)=>`${x(i).toFixed(1)},${y(q).toFixed(1)}`).join(' ')}"/>`;
+  v.forEach((q,i)=>{g+=`<circle class="pt${i===n-1?' end':''}" cx="${x(i).toFixed(1)}" cy="${y(q).toFixed(1)}" r="${i===n-1?6:4}"><title>${ser[i].d} · ${fmt(q)} (${ser[i].n}두)</title></circle>`;
+    if(n<=13||i===n-1||q===Math.max(...v)||q===Math.min(...v))g+=`<text class="lbl" x="${x(i).toFixed(1)}" y="${(y(q)-10).toFixed(1)}" text-anchor="middle" style="fill:var(--ink)">${fmt(q)}</text>`});
+  const rows=ser.slice().reverse().map((s,j)=>{const i=n-1-j,p=i>0?v[i-1]:null,dd=p==null?null:v[i]-p,out=band&&(v[i]<band[0]||v[i]>band[1]);
+    return `<tr><td class="num">${s.d}</td><td class="num">${s.n}</td><td class="num${out?' bad':''}">${fmt(v[i])}</td><td class="num">${dd==null||Math.abs(dd)<1e-9?'<span class="eq">–</span>':`<span class="${dd>0?'up':'dn'}">${dd>0?'▲':'▼'}${fmt(Math.abs(dd))}</span>`}</td></tr>`}).join('');
+  return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">${title} <span class="hint">${n}회 검정${band?` · 녹색 띠는 정상 범위 ${band[0]}~${band[1]}`:''}</span></h2>
+    <div class="row">${Object.entries(SPK).map(([key,[t]])=>`<button class="btn${key===k?' primary':''}" data-big="${key}">${t.replace(/ \(.*\)/,'')}</button>`).join('')}<button class="btn" data-big="">← 작은 그래프로</button></div></div>
+    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${title} 월별 추이 크게 보기">${g}</svg>
+    <div class="tbl" style="margin-top:10px"><table style="max-width:560px"><thead><tr><th>검정일</th><th>두수</th><th>${title}</th><th>전월 대비</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="hint">점에 마우스를 올리면 검정일과 두수가 나옵니다. 빨간 칸은 정상 범위를 벗어난 달입니다.</p></section>`;
+}
 function vSum(){
   const rs=at(V.date),flagged=rs.filter(r=>diag(r).length).length,hi=rs.filter(r=>r.scc>T.scc).length;
   const tile=(l,v,u,c='',go)=>go?`<button class="tile go ${c}" data-go="${go}" title="${l} 자세히 보기"><span>${l}</span><b>${v}</b><small>${u}</small><em>자세히 ›</em></button>`:`<div class="tile ${c}"><span>${l}</span><b>${v}</b><small>${u}</small></div>`;
@@ -269,10 +292,9 @@ function vSum(){
     ${tile('평균 유단백',f2(avg(rs,r=>r.pr)),'%')}${tile('평균 MUN',f1(avg(rs,r=>r.mun)),'mg/dL')}
     ${tile('체세포 20만 초과',hi,'두',hi?'alert':'','scc')}${tile('주의 개체',flagged,'두',flagged?'alert':'','diag')}${tile('평균 비유일',Math.round(avg(rs,dim)),'일')}
   </section>
-  <section class="panel"><h2>월별 흐름 <span class="hint">(${DATES.length}회 검정 누적, 녹색 띠는 정상 범위)</span></h2><div class="sparks">
-    ${spark(ser,'m','평균 유량 (kg)',f1)}${spark(ser,'f','평균 유지방 (%)',f2,[T.fatLo,4.2])}${spark(ser,'pr','평균 유단백 (%)',f2,[T.protLo,3.5])}
-    ${spark(ser,'mun','평균 MUN (mg/dL)',f1,[T.munLo,T.munHi])}${spark(ser,'scc','체세포 20만 초과 비율 (%)',x=>f1(x))}${spark(ser,'dim','평균 비유일 (일)',x=>String(Math.round(x)))}
-  </div></section>
+  ${V.big&&SPK[V.big]?bigChart(ser,V.big):`<section class="panel"><h2>월별 흐름 <span class="hint">(${DATES.length}회 검정 누적, 녹색 띠는 정상 범위 · 그래프를 누르면 크게 봅니다)</span></h2><div class="sparks">
+    ${Object.entries(SPK).map(([k,[t,fmt,band]])=>`<div class="sparkbtn" role="button" tabindex="0" data-big="${k}" aria-label="${t} 크게 보기">${spark(ser,k,t,fmt,band)}</div>`).join('')}
+  </div></section>`}
   <section class="panel"><h2>비유일령 구간별 (${V.date})</h2><div class="tbl"><table>
     <thead><tr><th>구간</th><th>두수</th><th>유량 kg</th><th>유지방 %</th><th>유단백 %</th><th>F/P</th><th>MUN</th><th>체세포 20만↑</th></tr></thead><tbody>${bands}</tbody></table></div></section>`;
 }
@@ -1145,6 +1167,7 @@ function render(){
 }
 
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b){V.tab=b.dataset.tab;render()}});
+$('#view').addEventListener('keydown',e=>{const t=e.target.closest('.sparkbtn');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}});
 $('#date').addEventListener('change',e=>{V.date=e.target.value;V.ntext=null;render()});
 $('#herd').addEventListener('change',e=>{if(HERDS.some(h=>h.code===e.target.value)){loadHerd(e.target.value);V.ntext=null;V.imp=null;V.pend=null;render()}});
 $('#view').addEventListener('input',e=>{if(e.target.id==='ntext'){V.ntext=e.target.value;const b=bytes(V.ntext);$('#nbytes').textContent=`${b}바이트 · ${b<=90?'단문(SMS)':b<=2000?'장문(LMS)':'2,000바이트 초과'}`}});
@@ -1179,7 +1202,8 @@ $('#view').addEventListener('change',e=>{
 });
 function armed(btn,label){if(btn.dataset.armed)return true;const old=btn.textContent;btn.dataset.armed='1';btn.textContent=label;setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=old}},4000);return false}
 $('#view').addEventListener('click',async e=>{
-  const t=e.target.closest('button,[data-cow]');if(!t)return;
+  const t=e.target.closest('button,[data-cow],[data-big]');if(!t)return;
+  if(t.dataset.big!=null){V.big=t.dataset.big||null;render();const p=$('#view .tiles + .panel');if(p)p.scrollIntoView({block:'start'});return}
   if(t.dataset.cow){V.cow=t.dataset.cow;V.tab='cow';render();window.scrollTo(0,0);return}
   if(t.dataset.go){const g=t.dataset.go;if(g==='scc'){V.tab='trend';V.trend='scc';V.sort='val'}else{V.tab=g;if(g==='cmp')V.csort='id'}render();window.scrollTo(0,0);return}
   if(t.id==='add'){const txt=$('#csv').value;if(txt.trim())addRecords(txt);else $('#msg').textContent='붙여넣은 내용이 없습니다.';return}
