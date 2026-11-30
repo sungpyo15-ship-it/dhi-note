@@ -49,6 +49,8 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer} button.ti
 .spark{margin:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px 4px}
 .spark figcaption{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted)}
 .spark figcaption b{font-family:var(--mono);color:var(--ink)}
+.tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--surface);padding:5px 9px;border-radius:6px;font-size:.82rem;line-height:1.4;max-width:280px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.tip b{font-family:var(--mono);font-size:.95rem}
 .sparkbtn{cursor:pointer;border-radius:8px} .sparkbtn:hover .spark{border-color:var(--accent)}
 svg{display:block;width:100%;height:auto;max-width:100%}
 .band{fill:var(--good-soft)} .grid{stroke:var(--line);stroke-width:1}
@@ -1175,6 +1177,15 @@ function render(){
 }
 
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b){V.tab=b.dataset.tab;render()}});
+// Instant tooltip for chart dots (개체번호 first). The dot's <title> text becomes the tip, so the slow browser tooltip doesn't double it.
+{const tip=document.createElement('div');tip.className='tip';tip.hidden=true;document.body.append(tip);
+ const show=(c,ev)=>{const ti=c.querySelector('title');if(ti){c.dataset.tip=ti.textContent;c.setAttribute('aria-label',ti.textContent);ti.remove()}
+   const [id,...rest]=(c.dataset.tip||'').split(' · ');tip.innerHTML=`<b>${esc(id)}</b>${rest.length?'<br>'+esc(rest.join(' · ')):''}`;tip.hidden=false;move(ev)};
+ const move=ev=>{const r=tip.getBoundingClientRect(),X=Math.min(ev.clientX+14,innerWidth-r.width-8),Y=ev.clientY-r.height-12<4?ev.clientY+16:ev.clientY-r.height-12;tip.style.left=X+'px';tip.style.top=Y+'px'};
+ $('#view').addEventListener('mouseover',e=>{const c=e.target.closest('circle.dot');if(c)show(c,e)});
+ $('#view').addEventListener('mousemove',e=>{if(!tip.hidden&&e.target.closest('circle.dot'))move(e)});
+ $('#view').addEventListener('mouseout',e=>{if(e.target.closest('circle.dot'))tip.hidden=true});
+ $('#view').addEventListener('click',()=>{tip.hidden=true});}
 $('#view').addEventListener('keydown',e=>{const t=e.target.closest('.sparkbtn');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}});
 $('#date').addEventListener('change',e=>{V.date=e.target.value;V.ntext=null;render()});
 $('#herd').addEventListener('change',e=>{if(HERDS.some(h=>h.code===e.target.value)){loadHerd(e.target.value);V.ntext=null;V.imp=null;V.pend=null;render()}});
