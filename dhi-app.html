@@ -628,11 +628,32 @@ function noticeText(tpl,farm){
   const L=RULES.map(r=>[r.name,rs.filter(x=>r.test(x,dim(x),prevOf(x)))]).filter(g=>g[1].length).map(([l,a])=>`- ${l}: ${idsTxt(a)}`);
   return `[${V.date} 검정 결과]\n${who}, 이번 검정 ${rs.length}두, 평균 유량 ${f1(avg(rs,r=>r.m))}kg, 유지방 ${f2(avg(rs,r=>r.f))}%, 유단백 ${f2(avg(rs,r=>r.pr))}%, 체세포 20만 초과 ${rs.filter(r=>r.scc>T.scc).length}두입니다.\n${L.length?'확인할 소:\n'+L.join('\n'):'기준을 벗어난 소가 없습니다.'}`;
 }
+// ---- 숨김 기능(베타): 주소 끝에 ?beta=1 을 붙여 한 번 열면 켜지고, ?beta=0 이면 꺼짐 (이 브라우저에 기억) ----
+const BETA=(()=>{try{const q=new URLSearchParams(location.search).get('beta');if(q==='1')localStorage.setItem('dhi-note-beta','1');if(q==='0')localStorage.removeItem('dhi-note-beta');return localStorage.getItem('dhi-note-beta')==='1'}catch(e){return false}})();
+// Runs fn with another 목장's data loaded as S, then restores the current one.
+function withHerd(code,fn){
+  const kS=S,kC=CUR;let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':'+code))}catch(e){}
+  S={sample:false,recs:(d&&d.recs)||[],ev:(d&&d.ev)||[]};CUR=code;
+  try{return fn()}finally{S=kS;CUR=kC}
+}
+function batchPanel(){
+  if(!BETA)return '';
+  const day=V.nday||todayStr();
+  const rows=HERDS.map(h=>{const txt=withHerd(h.code,()=>dailyText(day)),n=withHerd(h.code,()=>dailyTasks(day).reduce((s,g)=>s+g[1].length,0));
+    return `<article class="rule" style="border-left-color:var(--accent)"><h3>${esc(h.name)}<span>${n}건</span></h3>
+      <p style="margin:0 0 6px">${h.phone?esc(h.phone):'<span class="dn">휴대폰 번호 없음 (데이터 → 목장 정보에서 입력)</span>'}</p>
+      <textarea rows="6" readonly spellcheck="false" data-btext="${esc(h.code)}">${esc(txt)}</textarea>
+      <div class="row" style="margin-top:6px"><button class="btn primary" data-bsms="${esc(h.code)}"${h.phone?'':' disabled'}>보내기</button><button class="btn" data-bcopy="${esc(h.code)}">복사</button></div></article>`}).join('');
+  return `<section class="panel"><h2>전체 목장 오늘 할 일 <span class="chip nt">베타</span></h2>
+    <div class="row" style="margin-bottom:10px"><label class="field" for="bday">날짜<input type="date" id="bday" class="btn" value="${esc(day)}"></label></div>
+    ${HERDS.length?`<div class="rules">${rows}</div>`:'<p>등록된 목장이 없습니다.</p>'}
+    <p class="note">목장마다 '보내기'를 누르면 휴대폰 문자 앱에 받는 사람과 내용이 채워져 열립니다(휴대폰에서 열었을 때). 실제 전송은 문자 앱에서 누릅니다. 자동 발송은 아직 없습니다.</p></section>`;
+}
 function vNotice(){
   if(!FARMS[V.nfarm])V.nfarm=0;
   const farm=FARMS[V.nfarm],txt=V.ntext??noticeText(V.ntpl,farm),b=bytes(txt);
   const rows=FARMS.map((f,i)=>`<tr><td>${esc(f.name)}</td><td style="text-align:left">${esc(f.owner)}</td><td class="num">${esc(f.phone)}</td><td><button class="btn danger" data-ndel="${i}">삭제</button></td></tr>`).join('');
-  return `<div class="banner">준비 중인 기능입니다. 문자 발송 서비스와는 연결되어 있지 않고, 메시지를 만들어 복사하거나 휴대폰 문자 앱으로 넘기는 데까지만 합니다.</div>
+  return `<div class="banner">준비 중인 기능입니다. 문자 발송 서비스와는 연결되어 있지 않고, 메시지를 만들어 복사하거나 휴대폰 문자 앱으로 넘기는 데까지만 합니다.</div>${batchPanel()}
   <section class="panel"><h2>농가 연락처</h2>
     <div class="tbl"><table><thead><tr><th>목장명</th><th style="text-align:left">목장주</th><th>휴대폰</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="4">등록된 농가가 없습니다.</td></tr>'}</tbody></table></div>
     <div class="row" style="margin-top:10px">
@@ -657,9 +678,14 @@ const KINDS=['기존','목표'];
 const feedList=()=>`<datalist id="feedlist">${[...new Set(HERDS.map(x=>x.feed).filter(Boolean))].map(f=>`<option value="${esc(f)}">`).join('')}</datalist>`; // once per page (vData)
 function herdFields(px,h){
   return `<label class="field" for="${px}kind">사양가 구분<select id="${px}kind"><option value="">선택 안 함</option>${KINDS.map(k=>`<option value="${k}"${h&&h.kind===k?' selected':''}>${k} 사양가</option>`).join('')}</select></label>
-    <label class="field" for="${px}feed">사료회사<input id="${px}feed" class="btn" style="cursor:text" list="feedlist" value="${esc((h&&h.feed)||'')}" placeholder="예: 퓨리나" autocomplete="off"></label>`;
+    <label class="field" for="${px}feed">사료회사<input id="${px}feed" class="btn" style="cursor:text" list="feedlist" value="${esc((h&&h.feed)||'')}" placeholder="예: 퓨리나" autocomplete="off"></label>`+
+    (BETA?`<label class="field" for="${px}phone">목장주 휴대폰<input id="${px}phone" class="btn" style="cursor:text" inputmode="tel" value="${esc((h&&h.phone)||'')}" placeholder="010-0000-0000" autocomplete="off"></label>`:'');
 }
-const readHerdFields=px=>({kind:KINDS.includes(($('#'+px+'kind')||{}).value)?$('#'+px+'kind').value:'',feed:(($('#'+px+'feed')||{}).value||'').trim()});
+const readHerdFields=px=>{
+  const o={kind:KINDS.includes(($('#'+px+'kind')||{}).value)?$('#'+px+'kind').value:'',feed:(($('#'+px+'feed')||{}).value||'').trim()},p=$('#'+px+'phone');
+  if(p){const d=p.value.replace(/\D/g,'');o.phone=/^01\d{8,9}$/.test(d)?d.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'):''} // hidden (beta) field: keep only valid mobile numbers
+  return o;
+};
 const herdInfo=h=>[h.kind?`${h.kind} 사양가`:'',h.feed?`사료 ${h.feed}`:''].filter(Boolean).join(' · ');
 function herdPanel(){
   if(!HERDS.length)return `<section class="panel"><h2>목장</h2><p style="margin:0">아직 등록된 목장이 없습니다. 개량사업소 검정 엑셀을 올리면 파일 이름의 목장 번호로 목장이 자동 등록되고, 목장마다 자료가 따로 저장됩니다.</p></section>`;
@@ -1028,7 +1054,7 @@ $('#view').addEventListener('change',e=>{
   if(t.id==='impdate'){V.imp.date=t.value;render();return}
   if(t.id==='cowsel')V.cow=t.value; else if(t.id==='metric')V.metric=t.value; else if(t.id==='trend')V.trend=t.value;
   else if(t.id==='sort')V.sort=t.value; else if(t.id==='csort')V.csort=t.value; else if(t.id==='links')V.links=t.checked; else if(t.id==='span')V.span=+t.value;
-  else if(t.id==='nfarm'){V.nfarm=+t.value||0;V.ntext=null} else if(t.id==='ntpl'){V.ntpl=t.value;V.ntext=null} else if(t.id==='nday'){V.nday=normDate(t.value)||null;V.ntext=null} else return;
+  else if(t.id==='nfarm'){V.nfarm=+t.value||0;V.ntext=null} else if(t.id==='ntpl'){V.ntpl=t.value;V.ntext=null} else if(t.id==='nday'||t.id==='bday'){V.nday=normDate(t.value)||null;V.ntext=null} else return;
   render();
 });
 function armed(btn,label){if(btn.dataset.armed)return true;const old=btn.textContent;btn.dataset.armed='1';btn.textContent=label;setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=old}},4000);return false}
@@ -1072,6 +1098,8 @@ $('#view').addEventListener('click',async e=>{
   }
   if(t.dataset.ndel){if(armed(t,'한 번 더')){FARMS.splice(+t.dataset.ndel,1);saveFarms();V.ntext=null;render()}return}
   if(t.id==='ncopy'){const o=$('#ntext');try{await navigator.clipboard.writeText(o.value);t.textContent='복사했습니다'}catch(err){o.focus();o.select();t.textContent='선택했습니다. Ctrl+C로 복사하세요'}return}
+  if(t.dataset.bsms){const h=HERDS.find(x=>x.code===t.dataset.bsms),ta=document.querySelector(`[data-btext="${CSS.escape(t.dataset.bsms)}"]`);if(h&&h.phone&&ta)location.href=`sms:${h.phone.replace(/\D/g,'')}?body=${encodeURIComponent(ta.value)}`;return}
+  if(t.dataset.bcopy){const ta=document.querySelector(`[data-btext="${CSS.escape(t.dataset.bcopy)}"]`);try{await navigator.clipboard.writeText(ta.value);t.textContent='복사했습니다'}catch(err){ta.focus();ta.select();t.textContent='선택했습니다. Ctrl+C'}return}
   if(t.id==='nsms'){const f=FARMS[V.nfarm];if(f)location.href=`sms:${f.phone.replace(/\D/g,'')}?body=${encodeURIComponent($('#ntext').value)}`;return}
   if(t.id==='copy'){const o=$('#out');try{await navigator.clipboard.writeText(o.value);t.textContent='복사했습니다'}catch(err){o.focus();o.select();t.textContent='선택했습니다. Ctrl+C로 복사하세요'}}
 });
