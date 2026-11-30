@@ -212,7 +212,7 @@ function sample(){
 }
 
 const KEY='dhi-note-v1';
-const V={tab:'sum',date:null,cow:null,metric:'m',trend:'f',sort:'id',csort:'id',links:true,span:6,nfarm:0,ntpl:'test',ntext:null};
+const V={tab:'sum',date:null,cow:null,metric:'m',trend:'f',sort:'id',csort:'id',links:true,span:6,nfarm:0,ntpl:'daily',nday:null,ntext:null};
 // 목장별 저장: 목장 목록은 HKEY, 목장마다 자료는 KEY+':'+목장번호. 목장이 없으면 예시 목장(저장 안 함)을 보여 줌.
 const HKEY='dhi-note-herds',CKEY='dhi-note-cur';
 let S={sample:true,...sample()},HERDS=[],CUR=null;
@@ -592,9 +592,30 @@ let FARMS=[];try{FARMS=JSON.parse(localStorage.getItem(NKEY))||[]}catch(e){}
 const saveFarms=()=>{try{localStorage.setItem(NKEY,JSON.stringify(FARMS))}catch(e){}};
 const bytes=s=>[...s].reduce((n,c)=>n+(c.charCodeAt(0)>127?2:1),0); // EUC-KR 기준: 한글 2바이트
 const idsTxt=a=>a.slice(0,8).map(x=>x.id).join(', ')+(a.length>8?` 외 ${a.length-8}두`:'');
+// ---- 오늘 할 일: 고른 날짜 기준 번식 일정에서 그날 챙길 소를 뽑음 (검정·번식 기록이 그날까지 반영돼 있다는 전제) ----
+const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+// Each task has a scheduled date; a cow is listed while (오늘 − 예정일) is within the window. The number shown is that offset:
+// (+3) = 예정일이 3일 지남, (-1) = 1일 남음, 숫자 없음 = 오늘.
+const DAILY=[ // [이름, 상태 조건, 예정일, 앞으로 며칠 전부터, 지난 뒤 며칠까지]
+  ['분만확인',c=>c.due&&(c.status==='임신'||c.status==='건유'),c=>c.due,3,7],
+  ['건유확인',c=>c.status==='임신'&&c.dryDue,c=>c.dryDue,3,7],
+  ['임신확인',c=>c.status==='수정',c=>ds(dn(c.lastSv.d)+35),3,10],
+  ['재발정확인',c=>c.status==='수정',c=>ds(dn(c.lastSv.d)+21),3,3],
+  ['첫수정확인',c=>!c.sv.length&&c.status!=='건유',c=>ds(dn(c.cd)+50),0,10],
+];
+function dailyTasks(day){
+  const R0=dn(day),ids=[...new Set([...S.recs.map(r=>r.id),...S.ev.map(e=>e.id)])].sort(byId);
+  const cows=ids.map(id=>rep(id,day)).filter(c=>c&&c.status!=='도태');
+  return DAILY.map(([name,ok,when,before,after])=>[name,cows.filter(ok).map(c=>({c,off:R0-dn(when(c))})).filter(x=>x.off>=-before&&x.off<=after).sort((a,b)=>b.off-a.off)]).filter(g=>g[1].length);
+}
+function dailyText(day){
+  const list=dailyTasks(day),tag=x=>`${x.c.id}${x.off?`(${x.off>0?'+':''}${x.off})`:''}`;
+  return `${S.sample?'예시 목장':herdName()}\n\n[금일 - ${day.replace(/-/g,'/')}]\n`+(list.length?list.map(([n,a])=>`${n} - ${a.length} 건\n${a.map(tag).join(', ')}`).join('\n'):'오늘 확인할 소가 없습니다.');
+}
 function noticeText(tpl,farm){
   const who=farm?`${farm.owner||farm.name} 님`:'목장주님';
   if(tpl==='free')return `${who}, `;
+  if(tpl==='daily')return dailyText(V.nday||todayStr());
   if(tpl==='repro'){
     const REF=refDate(),R0=dn(REF),ids=[...new Set([...S.recs.map(r=>r.id),...S.ev.map(e=>e.id)])].sort(byId);
     const cows=ids.map(id=>rep(id,REF)).filter(c=>c&&c.status!=='도태');
@@ -623,11 +644,12 @@ function vNotice(){
   <section class="panel"><h2>알림 작성</h2>
     <div class="row" style="margin-bottom:10px">
       <label class="field" for="nfarm">받는 농가<select id="nfarm">${FARMS.length?FARMS.map((f,i)=>`<option value="${i}"${i===V.nfarm?' selected':''}>${esc(f.name)} · ${esc(f.owner)}</option>`).join(''):'<option>농가를 먼저 추가하세요</option>'}</select></label>
-      <label class="field" for="ntpl">내용<select id="ntpl">${[['test','검정 결과 요약'],['repro','번식 일정'],['free','직접 작성']].map(([v,l])=>`<option value="${v}"${V.ntpl===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
+      <label class="field" for="ntpl">내용<select id="ntpl">${[['daily','오늘 할 일 (일일 업무)'],['test','검정 결과 요약'],['repro','번식 일정'],['free','직접 작성']].map(([v,l])=>`<option value="${v}"${V.ntpl===v?' selected':''}>${l}</option>`).join('')}</select></label>
+      ${V.ntpl==='daily'?`<label class="field" for="nday">날짜<input type="date" id="nday" class="btn" value="${esc(V.nday||todayStr())}"></label>`:''}</div>
     <textarea id="ntext" rows="9" spellcheck="false">${esc(txt)}</textarea>
     <p class="hint" id="nbytes">${b}바이트 · ${b<=90?'단문(SMS)':b<=2000?'장문(LMS)':'2,000바이트 초과'}</p>
     <div class="row"><button class="btn" id="ncopy">복사</button><button class="btn primary" id="nsms"${farm?'':' disabled'}>문자 앱으로 열기</button></div>
-    <p class="note">${S.sample?'지금은 예시 데이터로 만든 내용입니다. ':''}검정일을 바꾸면 그 달 결과로 다시 만듭니다. 연락처는 이 브라우저에만 저장됩니다. "문자 앱으로 열기"는 휴대폰에서 열었을 때 동작하며, 보내기는 문자 앱에서 직접 누릅니다.</p></section>`;
+    <p class="note">${S.sample?'지금은 예시 데이터로 만든 내용입니다. ':''}'오늘 할 일'은 올린 검정·번식 기록으로 계산합니다. 마지막 검정 뒤에 생긴 분만·수정은 반영되지 않으니, 최신 파일을 올려 두세요. 검정 결과 요약은 위 검정일 기준입니다. 연락처는 이 브라우저에만 저장됩니다. "문자 앱으로 열기"는 휴대폰에서 열었을 때 동작하며, 보내기는 문자 앱에서 직접 누릅니다.</p></section>`;
 }
 
 // 목장 정보 입력칸: 사양가 구분(기존/목표) + 사료회사. 등록할 때(prefix "p")와 고칠 때(prefix "h") 같이 씀.
@@ -1006,7 +1028,7 @@ $('#view').addEventListener('change',e=>{
   if(t.id==='impdate'){V.imp.date=t.value;render();return}
   if(t.id==='cowsel')V.cow=t.value; else if(t.id==='metric')V.metric=t.value; else if(t.id==='trend')V.trend=t.value;
   else if(t.id==='sort')V.sort=t.value; else if(t.id==='csort')V.csort=t.value; else if(t.id==='links')V.links=t.checked; else if(t.id==='span')V.span=+t.value;
-  else if(t.id==='nfarm'){V.nfarm=+t.value||0;V.ntext=null} else if(t.id==='ntpl'){V.ntpl=t.value;V.ntext=null} else return;
+  else if(t.id==='nfarm'){V.nfarm=+t.value||0;V.ntext=null} else if(t.id==='ntpl'){V.ntpl=t.value;V.ntext=null} else if(t.id==='nday'){V.nday=normDate(t.value)||null;V.ntext=null} else return;
   render();
 });
 function armed(btn,label){if(btn.dataset.armed)return true;const old=btn.textContent;btn.dataset.armed='1';btn.textContent=label;setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=old}},4000);return false}
@@ -1059,6 +1081,9 @@ console.assert(Math.abs(Array.from({length:305},(_,i)=>ref(i+1,11000)).reduce((a
 console.assert(Math.abs(est305(Array.from({length:10},(_,i)=>({D:15+i*30,m:ref(15+i*30,9500)})))-9500)<1,'est305 recovers target');
 console.assert(parseCSV('검정일,개체번호\n2026-11-15,1023,2,2026-08-01,32.4,3.85,3.21,12.5,150\n2026-11-15,x,2,2026-12-01,1,1,1,1,1').ok.length===1,'parse header + reject bad row');
 console.assert(bytes('가a')===3,'notice byte count');
+{const keep=S;S={recs:[],ev:[{id:'7',t:'분만',d:'2026-01-01'},{id:'7',t:'수정',d:'2026-03-01'},{id:'7',t:'임신',d:'2026-04-10'}]}; // due 12-06 → (-6) not shown; dry 10-07 → past window
+ const t1=dailyTasks('2026-12-04'),t2=dailyTasks('2026-12-09');S=keep;
+ console.assert(t1.length&&t1[0][0]==='분만확인'&&t1[0][1][0].off===-2&&t2[0][1][0].off===3,'daily task offsets')}
 console.assert(herdCode('NewEX11591160202611.xls')==='11591160'&&herdCode('NewEX11591160202611 (1).xls')==='11591160'&&herdCode('검정.xlsx')===null,'herd code from file name');
 {const ev=impEvents({heads:['단축명호','최근분만일','최종수정일자','촤종수정횟수','공태일수','분만후첫수정일까지일수','최근건유일','검정일'],M:{id:0,cd:1,d:7}},[['7','20260101','20260401','3','90','61','','20261115']]);
  const keep=S;S={recs:[],ev};const c=rep('7','2026-11-15');S=keep;
