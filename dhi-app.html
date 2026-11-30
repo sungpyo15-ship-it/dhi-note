@@ -263,16 +263,24 @@ function spark(ser,k,title,fmt,band){
 const SPK={m:['평균 유량 (kg)',f1],f:['평균 유지방 (%)',f2,[T.fatLo,4.2]],pr:['평균 유단백 (%)',f2,[T.protLo,3.5]],mun:['평균 MUN (mg/dL)',f1,[T.munLo,T.munHi]],scc:['체세포 20만 초과 비율 (%)',x=>f1(x)],dim:['평균 비유일 (일)',x=>String(Math.round(x))]};
 // Large version of one monthly series: y grid, every month labelled, values on points, normal band, month table with change.
 function bigChart(ser,k){
-  const [title,fmt,band]=SPK[k],v=ser.map(s=>s[k]),n=v.length,w=900,h=380,L=56,R=20,Tp=24,B=46;
+  const [title,fmt,band]=SPK[k],v=ser.map(s=>s[k]),n=v.length,dense=n>18,w=900,h=dense?400:380,L=56,R=24,Tp=28,B=dense?62:46,fs=dense?10:11;
   let lo=Math.min(...v),hi=Math.max(...v);if(band){lo=Math.min(lo,band[0]);hi=Math.max(hi,band[1])}
   const st=niceStep(((hi-lo)||1)/5),y0=Math.floor(lo/st)*st,y1=Math.max(Math.ceil(hi/st)*st,y0+st),dp=st<0.1?2:st<1?1:0;
-  const x=i=>L+(n<2?(w-L-R)/2:i*(w-L-R)/(n-1)),y=q=>Tp+(y1-q)*(h-Tp-B)/(y1-y0),every=n>18?2:1;
+  const x=i=>L+(n<2?(w-L-R)/2:i*(w-L-R)/(n-1)),y=q=>Tp+(y1-q)*(h-Tp-B)/(y1-y0);
   let g=band?`<rect class="band" x="${L}" width="${w-L-R}" y="${y(band[1]).toFixed(1)}" height="${(y(band[0])-y(band[1])).toFixed(1)}"/>`:'';
   for(let q=y0;q<=y1+1e-9;q+=st)g+=`<line class="grid" x1="${L}" x2="${w-R}" y1="${y(q).toFixed(1)}" y2="${y(q).toFixed(1)}"/><text class="lbl" x="${L-8}" y="${(y(q)+4).toFixed(1)}" text-anchor="end">${q.toFixed(dp)}</text>`;
-  ser.forEach((s,i)=>{if(i%every===0||i===n-1)g+=`<text class="lbl" x="${x(i).toFixed(1)}" y="${h-B+18}" text-anchor="middle">${mlabel(s.d)}</text>`});
+  // every month labelled; tilted when many months so they don't overlap
+  ser.forEach((s,i)=>{const X=x(i).toFixed(1),Y=h-B+16;g+=dense?`<text class="lbl" style="font-size:${fs}px" x="${X}" y="${Y}" text-anchor="end" transform="rotate(-45 ${X} ${Y})">${mlabel(s.d)}</text>`:`<text class="lbl" x="${X}" y="${Y+2}" text-anchor="middle">${mlabel(s.d)}</text>`});
   g+=`<polyline class="ln" points="${v.map((q,i)=>`${x(i).toFixed(1)},${y(q).toFixed(1)}`).join(' ')}"/>`;
+  const placed=[],hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
   v.forEach((q,i)=>{g+=`<circle class="pt${i===n-1?' end':''}" cx="${x(i).toFixed(1)}" cy="${y(q).toFixed(1)}" r="${i===n-1?6:4}"><title>${ser[i].d} · ${fmt(q)} (${ser[i].n}두)</title></circle>`;
-    if(n<=13||i===n-1||q===Math.max(...v)||q===Math.min(...v))g+=`<text class="lbl" x="${x(i).toFixed(1)}" y="${(y(q)-10).toFixed(1)}" text-anchor="middle" style="fill:var(--ink)">${fmt(q)}</text>`});
+    // value on every point: above a peak, below a dip; if it would touch an earlier label, try the other side, then further out
+    const nb=[v[i-1],v[i+1]].filter(isFinite),up=!nb.length||q>=nb.reduce((a,b)=>a+b,0)/nb.length;
+    const anc=n>1&&i===0?'start':n>1&&i===n-1?'end':'middle',t=fmt(q),tw=t.length*fs*0.62,X=x(i)+(anc==='start'?4:anc==='end'?-4:0);
+    const left=anc==='start'?X:anc==='end'?X-tw:X-tw/2,box=dy=>({x:left,y:y(q)+dy-fs,w:tw,h:fs});
+    const dy=[up?-10:18,up?18:-10,up?-22:30,up?30:-22].find(d=>!placed.some(p=>hit(p,box(d))))??(up?-10:18);
+    placed.push(box(dy));
+    g+=`<text class="lbl" x="${X.toFixed(1)}" y="${(y(q)+dy).toFixed(1)}" text-anchor="${anc}" style="fill:var(--ink);font-size:${fs}px${i===n-1?';font-weight:600':''}">${t}</text>`});
   const rows=ser.slice().reverse().map((s,j)=>{const i=n-1-j,p=i>0?v[i-1]:null,dd=p==null?null:v[i]-p,out=band&&(v[i]<band[0]||v[i]>band[1]);
     return `<tr><td class="num">${s.d}</td><td class="num">${s.n}</td><td class="num${out?' bad':''}">${fmt(v[i])}</td><td class="num">${dd==null||Math.abs(dd)<1e-9?'<span class="eq">–</span>':`<span class="${dd>0?'up':'dn'}">${dd>0?'▲':'▼'}${fmt(Math.abs(dd))}</span>`}</td></tr>`}).join('');
   return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">${title} <span class="hint">${n}회 검정${band?` · 녹색 띠는 정상 범위 ${band[0]}~${band[1]}`:''}</span></h2>
