@@ -544,10 +544,9 @@ function vRepro(){
   const ids=[...new Set([...S.recs.map(r=>r.id),...S.ev.map(e=>e.id)])].sort(byId);
   const cows=ids.map(id=>rep(id,REF)).filter(c=>c&&c.status!=='도태');
   const A=(a,f)=>a.length?avg(a,f):NaN;
-  const reg=cows.filter(c=>c.first),fs=cows.filter(c=>c.sv.length),pg=cows.filter(c=>c.conc);
+  const fs=cows.filter(c=>c.sv.length),pg=cows.filter(c=>c.conc);
   const known=fs.filter(c=>c.conc||c.cnt>1||c.status==='공태'),firstHit=known.filter(c=>c.conc&&c.conc.d===c.sv[0].d).length;
-  const kpi=[['분만~첫 발정',A(reg,c=>dn(c.first)-dn(c.cd)),'일','60일 이하',v=>v<=60,reg.length,0],
-    ['분만~첫 수정',A(fs,c=>dn(c.sv[0].d)-dn(c.cd)),'일','80일 이하',v=>v<=80,fs.length,0],
+  const kpi=[['분만~첫 수정',A(fs,c=>dn(c.sv[0].d)-dn(c.cd)),'일','80일 이하',v=>v<=80,fs.length,0],
     ['평균 공태일',A(pg,c=>c.open),'일','130일 이하',v=>v<=130,pg.length,0],
     ['수태당 수정횟수',A(pg,c=>c.nServ),'회','2.0회 이하',v=>v<=2,pg.length,1],
     ['1차 수정 수태율',known.length?100*firstHit/known.length:NaN,'%','40% 이상',v=>v>=40,known.length,0],
@@ -560,7 +559,7 @@ function vRepro(){
     ['건유 예정 (14일 이내 또는 지남)','warn',cows.filter(c=>c.status==='임신'&&dn(c.dryDue)-R0<=14),c=>`건유 ${c.dryDue}`,'건유 처치와 건유우 사료 전환을 준비하세요.'],
     ['임신 감정 필요','warn',cows.filter(c=>c.status==='수정'&&since(lsv(c).d)>=35),c=>`수정 후 ${since(lsv(c).d)}일`,'수정 후 35일이 지났습니다. 임신 감정을 하세요.'],
     ['재발정 관찰 (수정 후 18~24일)','warn',cows.filter(c=>c.status==='수정'&&since(lsv(c).d)>=18&&since(lsv(c).d)<=24),c=>`수정 후 ${since(lsv(c).d)}일`,'다음 발정 예정 시기입니다. 재발정 여부를 관찰하세요.'],
-    ['무발정 (분만 60일 경과, 기록 없음)','bad',cows.filter(c=>c.status==='분만후'&&c.D>60),c=>`분만 후 ${c.D}일`,'분만 후 발정이 관찰되지 않았습니다. 난소·자궁 검진을 고려하세요.'],
+    ['수정 기록 없음 (분만 60일 경과)','bad',cows.filter(c=>!c.sv.length&&c.status!=='건유'&&c.D>60),c=>`분만 후 ${c.D}일`,'분만 후 60일이 지났는데 수정 기록이 없습니다. 발정 관찰과 난소·자궁 검진을 고려하세요.'],
     ['장기 공태 (분만 150일 경과 미임신)','bad',cows.filter(c=>!c.conc&&c.status!=='건유'&&c.D>150),c=>`분만 후 ${c.D}일`,'공태 기간이 깁니다. 번식 계획과 도태 여부를 검토하세요.'],
     ['수정 3회 이상 미임신','bad',cows.filter(c=>!c.conc&&c.cnt>=3),c=>`${c.cnt}회 수정`,'반복 수정우(리피트 브리더) 의심. 자궁 상태, 수정 적기, 정액 취급을 점검하세요.']]
     .filter(g=>g[2].length).map(([n,l,a,why,tip])=>`<article class="rule ${l}"><h3>${n}<span>${a.length}두</span></h3><div class="cows">${a.map(c=>c.hasRec?`<button class="cowbtn" data-cow="${esc(c.id)}">${esc(c.id)} <small>${c.p}산 · ${why(c)}</small></button>`:`<span class="cowbtn">${esc(c.id)} <small>${why(c)}</small></span>`).join('')}</div><p>${tip}</p></article>`).join('');
@@ -573,19 +572,18 @@ function vRepro(){
     // When the file gives only first + last service with a count, put the last one in its own column (or the 4th).
     const slots=c.cnt>c.sv.length&&c.sv.length?(()=>{const a=[c.sv[0]];a[Math.min(c.cnt,4)-1]=c.lastSv;return a})():c.sv;
     const dd=d=>dn(d)-dn(c.cd),svc=i=>{const s=slots[i];if(!s)return '<td class="na">–</td>';return `<td class="num${i===0&&dd(s.d)>90?' bad':''}">${s.d.slice(5)} <small class="na">${dd(s.d)}일</small>${i===3&&c.cnt>4?(s===c.lastSv?` (${c.cnt}차)`:` +${c.cnt-4}`):''}</td>`};
-    const fh=c.first?dd(c.first):null;
     return `<tr><td>${c.hasRec?`<button class="cowbtn" data-cow="${esc(c.id)}">${esc(c.id)}</button>`:esc(c.id)}</td><td class="num">${c.p}</td><td class="num">${c.cd}</td><td class="num">${c.D}</td>
-      <td class="num${(fh===null&&c.D>60)||fh>60?' bad':''}">${fh===null?'–':fh+'일'}</td>${[0,1,2,3].map(svc).join('')}<td class="num">${c.cnt}</td>
+      ${[0,1,2,3].map(svc).join('')}<td class="num">${c.cnt}</td>
       <td>${chip(c.status,ST[c.status]||'nt')}</td><td class="num${c.open>150?' bad':''}">${c.open??'–'}</td><td class="num">${c.due||'–'}</td><td class="num">${c.dryDue||'–'}</td></tr>`}).join('');
   return `<section class="panel"><h2>번식 성적 <span class="hint">기준일 ${REF} · ${cows.length}두</span></h2><div class="tiles">${kpi}</div>
     <p class="kv" style="margin-top:14px">${cnt}</p>
-    <div class="tbl"><table style="max-width:520px"><tbody>${ratio(60,c=>c.first,'분만 60일 초과 재귀발정우 비율')}${ratio(90,c=>c.sv.length,'분만 90일 초과 1차 수정우 비율')}${ratio(120,c=>c.conc,'분만 120일 초과 임신우 비율')}</tbody></table></div></section>
+    <div class="tbl"><table style="max-width:520px"><tbody>${ratio(90,c=>c.sv.length,'분만 90일 초과 1차 수정우 비율')}${ratio(120,c=>c.conc,'분만 120일 초과 임신우 비율')}</tbody></table></div></section>
   <section class="panel"><h2>확인 대상 개체</h2>${G?`<div class="rules">${G}</div>`:'<p>지금 확인할 개체가 없습니다.</p>'}</section>
   <section class="panel"><h2>월별 분만 두수 <span class="hint">진한 막대는 실적, 점선 막대는 예정</span></h2>${calvB}</section>
   <section class="panel"><h2>월별 건유 두수 <span class="hint">진한 막대는 실적, 점선 막대는 예정</span></h2>${dryB}</section>
   <section class="panel"><h2>수태당 수정횟수 <span class="hint">현재 임신우 ${pg.length}두</span></h2>${svB}</section>
-  <section class="panel"><h2>번식 분석 보고서</h2><div class="tbl"><table><thead><tr><th>개체</th><th>산차</th><th>분만일</th><th>분만후</th><th>첫 발정</th><th>1차 수정</th><th>2차</th><th>3차</th><th>4차</th><th>횟수</th><th>상태</th><th>공태일</th><th>분만예정</th><th>건유예정</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="note">수정 칸의 작은 숫자는 분만 후 일수입니다. 빨간 칸: 첫 발정 60일 초과, 1차 수정 90일 초과, 공태 150일 초과. 분만예정일은 수태 수정일 + 280일, 건유예정일은 분만예정 60일 전입니다.</p></section>`;
+  <section class="panel"><h2>번식 분석 보고서</h2><div class="tbl"><table><thead><tr><th>개체</th><th>산차</th><th>분만일</th><th>분만후</th><th>1차 수정</th><th>2차</th><th>3차</th><th>4차</th><th>횟수</th><th>상태</th><th>공태일</th><th>분만예정</th><th>건유예정</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">수정 칸의 작은 숫자는 분만 후 일수입니다. 빨간 칸: 1차 수정 90일 초과, 공태 150일 초과. 분만예정일은 수태 수정일 + 280일, 건유예정일은 분만예정 60일 전입니다.</p></section>`;
 }
 
 // ---- 농가 알림 (준비 중): 연락처 + 메시지 작성. 발송 서비스와는 연결하지 않음. 복사하거나 휴대폰 문자 앱으로 넘김 ----
