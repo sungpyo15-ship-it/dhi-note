@@ -58,7 +58,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer} button.ti
   #printarea h1{font-size:17pt;margin:0;color:#1B6A8A} #printarea h2{font-size:11.5pt;margin:12px 0 4px} #printarea .ph p{margin:2px 0}
   #printarea table{width:100%;border-collapse:collapse} #printarea th,#printarea td{border:1px solid #bbb;padding:3px 6px;text-align:left;font-size:9.5pt}
   #printarea th{background:#E0EDF2} #printarea .n{text-align:right;font-family:Consolas,monospace}
-  #printarea .s-ok{background:#E2F1E8} #printarea .s-lo{background:#FAEFD9} #printarea .s-hi{background:#FAE3DD}
+  #printarea .s-ok{background:#E2F1E8} #printarea .s-lo{background:#FAEFD9} #printarea .s-hi{background:#FAE3DD} #printarea .s-part,#printarea .s-na{background:#EEEEEE}
   #printarea .pk{font-size:9.5pt;margin:6px 0} #printarea .pn{font-size:8.5pt;color:#555;margin-top:8px}
 }
 .tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--surface);padding:5px 9px;border-radius:6px;font-size:.82rem;line-height:1.4;max-width:280px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -919,8 +919,10 @@ function optimizeRation(r,lib,G){
 // Ration math on a dry-matter basis. Returns nutrient values keyed like GDEF plus totals.
 function calcRation(r,lib){
   const by=new Map(lib.map(f=>[f.name,f])),items=r.rows.map(x=>({...x,f:by.get(x.name)})).filter(x=>x.f&&x.kg>0);
-  const DM=items.reduce((s,x)=>s+x.kg*x.f.dm/100,0),AF=items.reduce((s,x)=>s+x.kg,0),miss=new Set();
-  const w=(key,wt=x=>x.kg*x.f.dm/100)=>{let a=0,b=0;for(const x of items){const v=x.f[key];if(!isFinite(v)){miss.add(key);continue}a+=wt(x)*v;b+=wt(x)}return b?a/b:NaN};
+  const DM=items.reduce((s,x)=>s+x.kg*x.f.dm/100,0),AF=items.reduce((s,x)=>s+x.kg,0),miss=new Set(),cov={};
+  // Average over feeds that have the value, and record what share of the ration (by the same weight) that covers;
+  // evalRation shows "자료 부족" when the share is under 90%, instead of a falsely high/low figure.
+  const w=(key,wt=x=>x.kg*x.f.dm/100)=>{let a=0,b=0,t=0;for(const x of items){t+=wt(x);const v=x.f[key];if(!isFinite(v)){miss.add(key);continue}a+=wt(x)*v;b+=wt(x)}cov[key]=t?b/t:1;return b?a/b:NaN};
   const cpw=x=>x.kg*x.f.dm/100*(x.f.cp||0),c={};
   for(const k of ['nel','tdn','cp','ndf','adf','lig','pendf','nfc','starch','sugar','ee','ash','ca','p','mg','k','s','na','cl','mn','zn','cu'])c[k]=w(k);
   c.rup=w('rup',cpw);c.sip=w('sip',cpw);const lys=w('lys',cpw),met=w('met',cpw);
@@ -931,13 +933,17 @@ function calcRation(r,lib){
   const fcm=0.4*d.milk+15*d.milk*d.fat/100;c.pred=(0.372*fcm+0.0968*Math.pow(d.bw,0.75))*(1-Math.exp(-0.192*(d.dim/7+3.67)));
   c.need=0.08*Math.pow(d.bw,0.75)+d.milk*(0.0929*d.fat+0.0547*d.prot+0.0395*4.85);c.energy=100*DM*c.nel/c.need;
   c.cost=items.reduce((s,x)=>s+x.kg*(x.f.price||0),0);c.costPriced=items.every(x=>isFinite(x.f.price));
-  c.items=items;c.miss=miss;c.AF=AF;
+  const lw=w('lys',cpw),mw=w('met',cpw);cov.lysmet=Math.min(cov.lys,cov.met); // coverage of the CP-weighted amino acids
+  const mn=(...k)=>Math.min(...k.map(x=>cov[x]??1));
+  Object.assign(cov,{rdp:mn('cp','rup'),capr:mn('ca','p'),ns:mn('cp','s'),zncu:mn('zn','cu'),ndfbw:mn('ndf'),energy:mn('nel')});
+  c.items=items;c.miss=miss;c.AF=AF;c.cov=cov;
   return c;
 }
 // Evaluation of one ration against the guides: [{g, v, st:'ok'|'lo'|'hi'|'na'}]
-function evalRation(c,G){return G.map(g=>{const v=c[g.k],lo=g.k==='dmi'?c.pred:g.lo,hi=g.k==='dmi'?null:g.hi;
-  return{g,v,lo,hi,st:!isFinite(v)?'na':lo!=null&&v<lo*(g.k==='dmi'?0.97:1)?'lo':hi!=null&&v>hi?'hi':'ok'}})}
-const ST_T={na:'자료 없음',lo:'낮음',hi:'높음',ok:'적정'},ST_C={na:'nt',lo:'lo',hi:'hi',ok:'ok'};
+function evalRation(c,G){return G.map(g=>{const v=c[g.k],lo=g.k==='dmi'?c.pred:g.lo,hi=g.k==='dmi'?null:g.hi,cv=c.cov?c.cov[g.k]:1;
+  return{g,v,lo,hi,cv,st:!isFinite(v)?'na':cv!=null&&cv<0.9?'part':lo!=null&&v<lo*(g.k==='dmi'?0.97:1)?'lo':hi!=null&&v>hi?'hi':'ok'}})}
+const ST_T={na:'자료 없음',part:'자료 부족',lo:'낮음',hi:'높음',ok:'적정'},ST_C={na:'nt',part:'nt',lo:'lo',hi:'hi',ok:'ok'};
+const covNote=(cv)=>cv!=null&&cv<0.999?` <small class="na">(배합 ${Math.round(cv*100)}%만 값 있음)</small>`:'';
 function vRation(){
   const lib=feedLib(),isEx=lib===EXFEEDS,r=rationNow(),c=calcRation(r,lib),G=guides(),d=r.d;
   const opts=lib.map(f=>`<option value="${esc(f.name)}">`).join('');
@@ -947,9 +953,9 @@ function vRation(){
       <td class="num">${num('data-rkg',i,x.kg,80)}</td><td class="num">${num('data-rmin',i,x.min)}</td><td class="num">${num('data-rmax',i,x.max)}</td>
       <td class="num">${f?f1(dm):'–'}</td><td class="num">${f&&c.dmi?f1(100*dm/c.dmi):'–'}</td><td class="num">${f&&isFinite(f.price)?Math.round(x.kg*f.price).toLocaleString():'<span class="na">가격 없음</span>'}</td>
       <td><button class="btn danger" data-rdel="${i}">빼기</button></td></tr>`}).join('');
-  const ev=evalRation(c,G).map(({g,v,st})=>{
+  const ev=evalRation(c,G).map(({g,v,st,cv})=>{
     const gin=g.k==='dmi'?`예측 ${isFinite(c.pred)?f1(c.pred):'–'} 이상`:`<input class="btn" style="width:64px;text-align:right" type="number" step="any" data-glo="${g.k}" value="${g.lo??''}"> ~ <input class="btn" style="width:64px;text-align:right" type="number" step="any" data-ghi="${g.k}" value="${g.hi??''}">`;
-    return `<tr><td>${g.l}</td><td style="text-align:left">${g.u}</td><td class="num">${gin}</td><td class="num"><b>${isFinite(v)?v.toFixed(g.dp):'–'}</b></td><td>${chip(ST_T[st],ST_C[st])}</td></tr>`}).join('');
+    return `<tr><td>${g.l}</td><td style="text-align:left">${g.u}</td><td class="num">${gin}</td><td class="num"><b>${isFinite(v)?v.toFixed(g.dp):'–'}</b>${covNote(cv)}</td><td>${chip(ST_T[st],ST_C[st])}</td></tr>`}).join('');
   const miss=[...c.miss].filter(k=>k!=='price');
   const saved=isEx?[]:lib;
   const flist=saved.map((f,i)=>`<tr><td style="text-align:left">${esc(f.name)}</td><td><select data-fkind="${i}">${['배합사료','단미사료','조사료','첨가제'].map(k=>`<option${f.kind===k?' selected':''}>${k}</option>`).join('')}</select></td>
@@ -973,7 +979,7 @@ function vRation(){
     <p class="kv" style="margin-top:10px"><span>예측 건물섭취 <b>${f1(c.pred)}</b> kg</span><span>에너지 요구 <b>${f1(c.need)}</b> Mcal</span><span>공급 <b>${f1(c.dmi*c.nel)}</b> Mcal</span><span>사료비 <b>${Math.round(c.cost).toLocaleString()}</b>원/두·일</span><span>유량 kg당 <b>${d.milk?Math.round(c.cost/d.milk).toLocaleString():'–'}</b>원</span></p></section>
   <section class="panel"><h2>영양 평가 <span class="hint">건물 기준</span></h2>
     <div class="tbl"><table><thead><tr><th>항목</th><th style="text-align:left">단위</th><th>가이드</th><th>배합 결과</th><th style="text-align:left">평가</th></tr></thead><tbody>${ev}</tbody></table></div>
-    ${miss.length?`<p class="hint">성분표에 값이 없는 항목(${miss.join(', ')})은 그 원료를 빼고 계산했습니다.</p>`:''}
+    ${miss.length?`<p class="hint">일부 원료에 값이 없는 항목은 값이 있는 원료만으로 계산하고, 값이 있는 원료가 배합(건물)의 90%가 안 되면 <b>자료 부족</b>으로 표시합니다. 이런 항목은 최소비용 배합에서도 맞추지 않습니다.</p>`:''}
     <div class="row"><button class="btn" id="greset">가이드 기본값으로</button></div>
     <p class="note">가이드 기본값은 공개된 일반 기준(NRC 2001 등)입니다. 목장이나 회사 기준에 맞게 칸을 고치면 이 브라우저에 저장됩니다. 예측 섭취량과 에너지 요구량은 NRC 2001 식으로 계산한 근사값입니다.</p></section>`;
 }
