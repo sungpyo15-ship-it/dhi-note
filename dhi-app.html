@@ -837,7 +837,7 @@ function parseFeeds(sheets,src){
     for(const [k,syn] of Object.entries(FSYN))heads.forEach((h,c)=>{if(col[k]==null&&syn.includes(h)&&!(k==='ca'&&raw[c]==='CA')){col[k]=c;how[k]=h}});
     const ashCA=raw.indexOf('CA');if(ashCA>=0&&col.ash==null)col.ash=ashCA; // 농사로: CA = 조회분, Ca = 칼슘 (CA is never taken as Ca above)
     if(col.name==null||Object.keys(col).length<4)continue;
-    const out=[];
+    const out=[],rupOfCP=col.rup!=null&&/of\s*cp/i.test(String((rows[i+1]||[])[col.rup]??'')); // 양식 단위행이 % of CP면 크기로 추측하지 않음 (대두박 RUP 30 < CP 51)
     for(const r of rows.slice(i+1)){
       const name=String(r[col.name]??'').trim();if(!name||name.startsWith('예시)'))continue;
       const o={name,kind:String(r[col.kind]??'').trim(),src:src||''};
@@ -846,7 +846,7 @@ function parseFeeds(sheets,src){
       if(!isFinite(o.dm)||o.dm<=0)continue; // 건물이 없으면 계산 불가
       if(isFinite(o.cp)&&o.cp>0){
         for(const a of ['lys','met','his'])if(isFinite(o[a])&&ASFEED_AA.includes(how[a]))o[a]=100*o[a]/o.cp; // % of feed → % of CP
-        const sumDM=(o.rup||0)+(o.rdp||0),asDM=isFinite(o.rup)&&isFinite(o.rdp)?Math.abs(sumDM-o.cp)<Math.abs(sumDM-100):(isFinite(o.rup)?o.rup:o.rdp)<=o.cp;
+        const sumDM=(o.rup||0)+(o.rdp||0),asDM=!rupOfCP&&(isFinite(o.rup)&&isFinite(o.rdp)?Math.abs(sumDM-o.cp)<Math.abs(sumDM-100):(isFinite(o.rup)?o.rup:o.rdp)<=o.cp);
         if(isFinite(o.rup)||isFinite(o.rdp)){const rupPct=isFinite(o.rup)?o.rup:(asDM?o.cp-o.rdp:100-o.rdp);o.rup=asDM?100*rupPct/o.cp:rupPct}
       }
       delete o.rdp;delete o.moist;
