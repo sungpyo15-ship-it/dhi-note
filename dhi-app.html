@@ -215,6 +215,15 @@ function sample(){
   return {recs:out,ev};
 }
 
+// PC·휴대폰 앱으로 설치(PWA): GitHub Pages 주소에서만 켬. 설치 파일(manifest, 아이콘, sw.js)은 그 저장소에 있음.
+let INSTALL=null;
+if(/github\.io$/.test(location.hostname)){
+  const add=(tag,attrs)=>{const el=document.createElement(tag);Object.assign(el,attrs);document.head.append(el)};
+  add('link',{rel:'manifest',href:'manifest.webmanifest'});add('meta',{name:'theme-color',content:'#1B6A8A'});add('link',{rel:'apple-touch-icon',href:'icon-192.png'});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;if(V.tab==='data')render()});
+  addEventListener('appinstalled',()=>{INSTALL=null;if(V.tab==='data')render()});
+}
 const KEY='dhi-note-v1';
 const V={tab:'sum',date:null,cow:null,metric:'m',trend:'f',sort:'id',csort:'id',links:true,span:6,nfarm:0,ntpl:'daily',nday:null,ntext:null};
 // 목장별 저장: 목장 목록은 HKEY, 목장마다 자료는 KEY+':'+목장번호. 목장이 없으면 예시 목장(저장 안 함)을 보여 줌.
@@ -887,6 +896,7 @@ function vData(){
 1023,임신,2026-11-12</pre>
     <label class="field" for="csv">붙여넣기</label><textarea id="csv" rows="6" spellcheck="false"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn primary" id="add">붙여넣은 내용 추가</button></div></details></section>
+  ${INSTALL?`<section class="panel"><h2>PC에 앱으로 설치</h2><p class="hint" style="margin-top:0">설치하면 바탕화면·시작 메뉴에 아이콘이 생기고 브라우저 없이 창으로 열립니다. 인터넷이 없어도 열리며, 자료는 지금 브라우저와 같이 씁니다.</p><button class="btn primary" id="install">앱으로 설치</button></section>`:''}
   ${herdPanel()}${feedList()}
   <section class="panel"><h2>자료 파일 (다른 PC·브라우저로 옮기기)</h2>
     <p class="hint" style="margin-top:0">자료는 이 PC의 이 브라우저에만 저장됩니다. 다른 PC나 브라우저에서도 보려면 <b>자료 파일로 저장</b>해서 구글 드라이브, 네이버 MYBOX, USB, 카톡 '나에게 보내기' 등에 두고, 다른 곳에서 <b>자료 파일 불러오기</b>로 넣으세요. 모든 목장 자료가 파일 하나에 들어가고, 불러오면 지금 자료에 합쳐집니다(지워지지 않음).</p>
@@ -1261,6 +1271,7 @@ $('#view').addEventListener('click',async e=>{
   }
   if(t.dataset.ndel){if(armed(t,'한 번 더')){FARMS.splice(+t.dataset.ndel,1);saveFarms();V.ntext=null;render()}return}
   if(t.id==='ncopy'){const o=$('#ntext');try{await navigator.clipboard.writeText(o.value);t.textContent='복사했습니다'}catch(err){o.focus();o.select();t.textContent='선택했습니다. Ctrl+C로 복사하세요'}return}
+  if(t.id==='install'&&INSTALL){INSTALL.prompt();INSTALL.userChoice.finally(()=>{INSTALL=null;render()});return}
   if(t.id==='radd'){const r=getRation();r.rows.push({name:'',kg:0});saveRation(r);render();return}
   if(t.dataset.rdel){const r=getRation();r.rows.splice(+t.dataset.rdel,1);saveRation(r);render();return}
   if(t.id==='greset'){try{localStorage.removeItem(GKEY)}catch(err){}render();return}
