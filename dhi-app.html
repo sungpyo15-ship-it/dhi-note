@@ -909,6 +909,8 @@ function lpMin(c,rows){
   const c2=Array.from({length:N},(_,j)=>j<n?c[j]:0);if(!run(c2,j=>!art.has(j)))return null;
   const x=new Array(n).fill(0);basis.forEach((b,i)=>{if(b<n)x[b]=T[i][N]});return x;
 }
+// 가격은 배합비 줄(원/kg 원물)에 넣은 값, 없으면 원료 목록의 가격
+const rowPrice=(x,f)=>isFinite(x.price)?x.price:f?f.price:NaN;
 // Builds the LP from the ration rows (candidate feeds, min/max 원물 kg) and the guides; returns new 원물 kg per row + skipped guides.
 function optimizeRation(r,lib,G){
   const by=new Map(lib.map(f=>[f.name,f])),idx=r.rows.map((x,i)=>i).filter(i=>by.get(r.rows[i].name)),F=idx.map(i=>by.get(r.rows[i].name)),n=F.length;
@@ -939,12 +941,12 @@ function optimizeRation(r,lib,G){
   idx.forEach((ri,j)=>{const x=r.rows[ri],dm=F[j].dm/100;
     if(x.min>0)hard.push({a:F.map((_,k)=>k===j?1:0),op:'>=',b:x.min*dm});
     if(x.max>0)hard.push({a:F.map((_,k)=>k===j?1:0),op:'<=',b:x.max*dm})});
-  const S=nv.length,cost=[...F.map(f=>(isFinite(f.price)?f.price:0)*100/f.dm),...pen];
+  const S=nv.length,cost=[...F.map((f,j)=>(isFinite(rowPrice(r.rows[idx[j]],f))?rowPrice(r.rows[idx[j]],f):0)*100/f.dm),...pen];
   const all=[...hard.map(h=>({a:[...h.a,...new Array(S).fill(0)],op:h.op,b:h.b})),...rows.map(s=>({a:[...s.a,...Array.from({length:S},(_,k)=>k===s.soft?s.sign:0)],op:s.op,b:s.b}))];
   const sol=lpMin(cost,all);
   if(!sol)return{err:'최소·최대 급여량 조건을 동시에 맞출 수 없습니다. 원료별 최소·최대 값을 확인해 주세요.'};
   const missed=[...new Set(nv.filter((_,k)=>sol[n+k]>1e-4))];
-  return{kg:idx.map((ri,j)=>({ri,kg:Math.round(sol[j]*100/F[j].dm*10)/10})),missed,skipped:[...new Set(skipped)],noPrice:F.filter(f=>!isFinite(f.price)).map(f=>f.name),D};
+  return{kg:idx.map((ri,j)=>({ri,kg:Math.round(sol[j]*100/F[j].dm*10)/10})),missed,skipped:[...new Set(skipped)],noPrice:F.filter((f,j)=>!isFinite(rowPrice(r.rows[idx[j]],f))).map(f=>f.name),D};
 }
 // Ration math on a dry-matter basis. Returns nutrient values keyed like GDEF plus totals.
 function calcRation(r,lib){
@@ -962,7 +964,7 @@ function calcRation(r,lib){
   // NRC 2001: predicted DMI and NEl requirement (maintenance + milk; lactose 4.85%)
   const fcm=0.4*d.milk+15*d.milk*d.fat/100;c.pred=(0.372*fcm+0.0968*Math.pow(d.bw,0.75))*(1-Math.exp(-0.192*(d.dim/7+3.67)));
   c.need=0.08*Math.pow(d.bw,0.75)+d.milk*(0.0929*d.fat+0.0547*d.prot+0.0395*4.85);c.energy=100*DM*c.nel/c.need;
-  c.cost=items.reduce((s,x)=>s+x.kg*(x.f.price||0),0);c.costPriced=items.every(x=>isFinite(x.f.price));
+  c.cost=items.reduce((s,x)=>s+x.kg*(rowPrice(x,x.f)||0),0);c.costPriced=items.every(x=>isFinite(rowPrice(x,x.f)));
   const lw=w('lys',cpw),mw=w('met',cpw);cov.lysmet=Math.min(cov.lys,cov.met); // coverage of the CP-weighted amino acids
   const mn=(...k)=>Math.min(...k.map(x=>cov[x]??1));
   Object.assign(cov,{rdp:mn('cp','rup'),capr:mn('ca','p'),ns:mn('cp','s'),zncu:mn('zn','cu'),ndfbw:mn('ndf'),energy:mn('nel')});
@@ -981,7 +983,8 @@ function vRation(){
   const rows=r.rows.map((x,i)=>{const f=lib.find(y=>y.name===x.name),dm=f?x.kg*f.dm/100:NaN;
     return `<tr><td style="text-align:left;white-space:normal;max-width:460px"><input class="btn" style="cursor:text;min-width:200px" list="feednames" data-rname="${i}" value="${esc(x.name)}">${f?specHTML(f):(x.name?' <span class="chip hi">성분표에 없음</span>':'')}</td>
       <td class="num">${num('data-rkg',i,x.kg,80)}</td><td class="num">${num('data-rmin',i,x.min)}</td><td class="num">${num('data-rmax',i,x.max)}</td>
-      <td class="num">${f?f1(dm):'–'}</td><td class="num">${f&&c.dmi?f1(100*dm/c.dmi):'–'}</td><td class="num">${f&&isFinite(f.price)?Math.round(x.kg*f.price).toLocaleString():'<span class="na">가격 없음</span>'}</td>
+      <td class="num"><input class="btn" style="width:80px;text-align:right" type="number" min="0" step="1" data-rprice="${i}" value="${x.price??''}" placeholder="${f&&isFinite(f.price)?Math.round(f.price):'원/kg'}"></td>
+      <td class="num">${f?f1(dm):'–'}</td><td class="num">${f&&c.dmi?f1(100*dm/c.dmi):'–'}</td><td class="num">${f&&isFinite(rowPrice(x,f))?Math.round(x.kg*rowPrice(x,f)).toLocaleString():'<span class="na">가격 없음</span>'}</td>
       <td><button class="btn danger" data-rdel="${i}">빼기</button></td></tr>`}).join('');
   const ev=evalRation(c,G).map(({g,v,st,cv})=>{
     const gin=g.k==='dmi'?`예측 ${isFinite(c.pred)?f1(c.pred):'–'} 이상`:`<input class="btn" style="width:64px;text-align:right" type="number" step="any" data-glo="${g.k}" value="${g.lo??''}"> ~ <input class="btn" style="width:64px;text-align:right" type="number" step="any" data-ghi="${g.k}" value="${g.hi??''}">`;
@@ -990,19 +993,18 @@ function vRation(){
   const saved=isEx?[]:lib;
   const flist=saved.map((f,i)=>`<tr><td style="text-align:left">${esc(f.name)}</td><td><select data-fkind="${i}">${['배합사료','단미사료','조사료','첨가제'].map(k=>`<option${f.kind===k?' selected':''}>${k}</option>`).join('')}</select></td>
     <td style="text-align:left" class="na">${esc(f.src||'')}</td><td class="num">${isFinite(f.dm)?f1(f.dm):'–'}</td><td class="num">${isFinite(f.nel)?f2(f.nel):'–'}</td><td class="num">${isFinite(f.cp)?f1(f.cp):'–'}</td><td class="num">${isFinite(f.ndf)?f1(f.ndf):'–'}</td>
-    <td class="num">${num('data-fprice',i,f.price,80)}</td><td><button class="btn danger" data-fdel="${i}">삭제</button></td></tr>`).join('');
+    <td><button class="btn danger" data-fdel="${i}">삭제</button></td></tr>`).join('');
   return `<section class="panel"><h2>사료 성분표</h2>
     <p class="hint" style="margin-top:0">${isEx?'아직 성분표를 올리지 않아 <b>예시 원료(일반 문헌 근사값)</b>로 보여 줍니다. ':`원료 ${lib.length}개를 쓰고 있습니다. `}회사 배합사료는 '사료성분표_양식.xlsx'로, 건초·단미원료는 농사로 사료성분 엑셀로 올리면 <b>합쳐서</b> 저장됩니다(같은 이름은 새 값으로 바뀜). 성분은 건물 기준으로 읽고, NEl이 없으면 TDN으로 계산합니다. 성분표는 이 PC의 브라우저에만 저장됩니다.</p>
     <div class="row"><label class="field" for="ffile">사료 성분표 파일 고르기<input type="file" id="ffile" accept=".xlsx,.xls,.csv,.txt"></label>
       <button class="btn primary" id="fxlsx">엑셀 양식 받기 (조사료 14종 포함)</button>${isEx?'':'<button class="btn" id="fexp">지금 원료 목록 받기</button><button class="btn danger" id="fclear">성분표 모두 지우기</button>'}</div>
-    <p class="hint"><b>엑셀 양식</b>에는 정리된 조사료 14종(회사 분석 평균 + 문헌값, 출처는 비고)이 미리 들어 있습니다. 그 아래 빈 줄에 배합사료·단미원료와 가격을 넣어 올리세요. 원료를 고치려면 <b>지금 원료 목록 받기</b>로 받은 파일을 엑셀에서 고쳐 저장한 뒤 다시 올리세요. 같은 제품명은 새 값으로 바뀌고 나머지는 그대로 남습니다. 받는 파일은 엑셀에서 열리는 CSV이며, 엑셀(.xlsx)로 저장해 올려도 됩니다.</p>
+    <p class="hint"><b>엑셀 양식</b>에는 정리된 조사료 14종(회사 분석 평균 + 문헌값, 출처는 비고)이 미리 들어 있습니다. 그 아래 빈 줄에 배합사료·단미원료 성분을 넣어 올리세요. 가격은 배합비를 짤 때 급여량 표의 '가격 원/kg' 칸에 넣습니다(목장마다 따로 저장). 원료를 고치려면 <b>지금 원료 목록 받기</b>로 받은 파일을 엑셀에서 고쳐 저장한 뒤 다시 올리세요. 같은 제품명은 새 값으로 바뀌고 나머지는 그대로 남습니다. 받는 파일은 엑셀에서 열리는 CSV이며, 엑셀(.xlsx)로 저장해 올려도 됩니다.</p>
     <p id="fmsg" class="hint" role="status"></p>
-    ${saved.length?`<details><summary>원료 목록 ${saved.length}개 (구분·가격 고치기, 삭제)</summary><div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>구분</th><th style="text-align:left">출처</th><th>건물 %</th><th>NEl</th><th>CP %</th><th>NDF %</th><th>가격 원/kg</th><th></th></tr></thead><tbody>${flist}</tbody></table></div>
-      <p class="hint">농사로 자료에는 가격이 없으니 여기서 넣어 주세요. 최소비용 배합에 씁니다.</p></details>`:''}</section>
+    ${saved.length?`<details><summary>원료 목록 ${saved.length}개 (구분 고치기, 삭제)</summary><div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>구분</th><th style="text-align:left">출처</th><th>건물 %</th><th>NEl</th><th>CP %</th><th>NDF %</th><th></th></tr></thead><tbody>${flist}</tbody></table></div></details>`:''}</section>
   <section class="panel"><h2>급여량 <span class="hint">${S.sample?'예시 목장':esc(herdName())} · 두당 하루, 원물 kg</span></h2>
     <datalist id="feednames">${opts}</datalist>
-    <div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>원물 kg</th><th>최소 kg</th><th>최대 kg</th><th>건물 kg</th><th>건물 비율 %</th><th>사료비 원</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="8">원료를 추가하세요.</td></tr>'}</tbody>
-    <tfoot><tr><td><b>합계</b></td><td class="num"><b>${f1(c.AF)}</b></td><td></td><td></td><td class="num"><b>${f1(c.dmi)}</b></td><td class="num">100</td><td class="num"><b>${Math.round(c.cost).toLocaleString()}</b>${c.costPriced?'':' <span class="na">(가격 없는 원료 제외)</span>'}</td><td></td></tr></tfoot></table></div>
+    <div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>원물 kg</th><th>최소 kg</th><th>최대 kg</th><th>가격 원/kg</th><th>건물 kg</th><th>건물 비율 %</th><th>사료비 원</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="9">원료를 추가하세요.</td></tr>'}</tbody>
+    <tfoot><tr><td><b>합계</b></td><td class="num"><b>${f1(c.AF)}</b></td><td></td><td></td><td></td><td class="num"><b>${f1(c.dmi)}</b></td><td class="num">100</td><td class="num"><b>${Math.round(c.cost).toLocaleString()}</b>${c.costPriced?'':' <span class="na">(가격 없는 원료 제외)</span>'}</td><td></td></tr></tfoot></table></div>
     <div class="row" style="margin-top:8px"><button class="btn" id="radd">원료 추가</button><button class="btn primary" id="ropt">최소비용으로 맞추기</button>${r.prev?'<button class="btn" id="rundo">이전 급여량으로 되돌리기</button>':''}<button class="btn" id="rprint">평가표 인쇄·PDF</button></div>
     <p id="optmsg" class="hint" role="status" style="white-space:pre-line">${esc(V.optmsg||'')}</p>
     <p class="hint">최소비용 배합: 표에 넣은 원료만 써서, 예측 건물섭취량을 채우고 아래 가이드 범위에 맞추면서 사료비가 가장 낮은 급여량을 찾습니다. 원료마다 최소·최대 kg(원물)을 넣으면 그 안에서만 바꿉니다(예: 조사료 최소량). 빈칸은 제한 없음.</p></section>
@@ -1018,7 +1020,7 @@ function vRation(){
 // One-page evaluation sheet for the farm: printed (or saved as PDF) via the browser's print dialog.
 function printRation(){
   const lib=feedLib(),r=rationNow(),c=calcRation(r,lib),G=guides(),d=r.d,h=HERDS.find(x=>x.code===CUR),today=todayStr();
-  const feeds=c.items.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.f.kind||'')}</td><td class="n">${f1(x.kg)}</td><td class="n">${f1(x.kg*x.f.dm/100)}</td><td class="n">${f1(100*x.kg*x.f.dm/100/c.dmi)}</td><td class="n">${isFinite(x.f.price)?Math.round(x.kg*x.f.price).toLocaleString():'–'}</td></tr>`).join('');
+  const feeds=c.items.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.f.kind||'')}</td><td class="n">${f1(x.kg)}</td><td class="n">${f1(x.kg*x.f.dm/100)}</td><td class="n">${f1(100*x.kg*x.f.dm/100/c.dmi)}</td><td class="n">${isFinite(rowPrice(x,x.f))?Math.round(x.kg*rowPrice(x,x.f)).toLocaleString():'–'}</td></tr>`).join('');
   const ev=evalRation(c,G).map(({g,v,lo,hi,st})=>`<tr><td>${g.l}</td><td>${g.u}</td><td class="n">${g.k==='dmi'?`${isFinite(c.pred)?f1(c.pred):'–'} 이상`:`${lo??''}${hi!=null?` ~ ${hi}`:lo!=null?' 이상':''}`}</td><td class="n s-${st}"><b>${isFinite(v)?v.toFixed(g.dp):'–'}</b></td><td class="s-${st}">${ST_T[st]}</td></tr>`).join('');
   let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.append(pa)}
   pa.innerHTML=`<div class="ph"><div><h1>영양분석 균형 평가</h1><p>${S.sample?'예시 목장':esc(herdName())}${h&&herdInfo(h)?' · '+esc(herdInfo(h)):''}</p></div><p>작성일 ${today}</p></div>
@@ -1355,6 +1357,7 @@ $('#herd').addEventListener('change',e=>{if(HERDS.some(h=>h.code===e.target.valu
 $('#view').addEventListener('input',e=>{if(e.target.id==='ntext'){V.ntext=e.target.value;const b=bytes(V.ntext);$('#nbytes').textContent=`${b}바이트 · ${b<=90?'단문(SMS)':b<=2000?'장문(LMS)':'2,000바이트 초과'}`}});
 $('#view').addEventListener('change',e=>{
   const t=e.target;
+  if(t.dataset.rprice){const r=getRation(),v=parseFloat(t.value);r.rows[+t.dataset.rprice].price=v>=0?v:undefined;saveRation(r);render();return}
   if(t.dataset.rmin||t.dataset.rmax){const r=getRation(),i=+(t.dataset.rmin||t.dataset.rmax),v=parseFloat(t.value);r.rows[i][t.dataset.rmin?'min':'max']=v>0?v:undefined;saveRation(r);render();return}
   if(t.dataset.fkind||t.dataset.fprice){const all=loadJSON(FKEY,[]),i=+(t.dataset.fkind||t.dataset.fprice);if(all[i]){if(t.dataset.fkind)all[i].kind=t.value;else{const v=parseFloat(t.value);if(v>=0)all[i].price=v;else delete all[i].price}saveFeedList(all)}render();return}
   if(t.dataset.rname||t.dataset.rkg||t.dataset.ani){
@@ -1373,7 +1376,7 @@ $('#view').addEventListener('change',e=>{
       const feeds=parseFeeds(sheets,f.name.replace(/\.[^.]+$/,''));
       if(!feeds)throw new Error('"제품명" 머리글이 있는 줄을 찾지 못했습니다. 사료성분표_양식.xlsx 형식으로 올려 주세요.');
       if(!feeds.length)throw new Error('넣을 원료가 없습니다. 제품명과 건물(DM)이 채워진 줄이 있는지 확인해 주세요.');
-      const total=mergeFeeds(feeds);render();$('#fmsg').textContent=`원료 ${feeds.length}개를 불러왔습니다. 지금 원료는 모두 ${total}개입니다.`+(feeds.some(x=>!isFinite(x.price))?' 가격이 없는 원료는 원료 목록에서 넣어 주세요.':'');
+      const total=mergeFeeds(feeds);render();$('#fmsg').textContent=`원료 ${feeds.length}개를 불러왔습니다. 지금 원료는 모두 ${total}개입니다.`+' 가격은 아래 급여량 표의 "가격 원/kg" 칸에 넣으세요.';
     }).catch(err=>{$('#fmsg').textContent=err.message||String(err)});return}
   if(t.id==='jfile'){const f=t.files[0];if(f)f.text().then(txt=>{let o;try{o=JSON.parse(txt)}catch(err){throw new Error('파일을 읽지 못했습니다. "자료 파일로 저장"으로 만든 .json 파일인지 확인해 주세요.')}const r=importAll(o);V.imp=null;render();$('#jmsg').textContent=`목장 ${r.nh}곳, 검정 ${r.nr}행, 번식 기록 ${r.ne}건을 불러왔습니다.`}).catch(err=>{$('#jmsg').textContent=err.message||String(err)});return}
   if(t.id==='file'){const f=t.files[0];V.pend=null;if(f){$('#msg').textContent='읽는 중…';readUpload(f).catch(err=>{$('#msg').textContent=err.message||String(err)})}return}
