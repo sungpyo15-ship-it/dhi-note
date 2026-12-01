@@ -61,6 +61,9 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer} button.ti
   #printarea .s-ok{background:#E2F1E8} #printarea .s-lo{background:#FAEFD9} #printarea .s-hi{background:#FAE3DD} #printarea .s-part,#printarea .s-na{background:#EEEEEE}
   #printarea .pk{font-size:9.5pt;margin:6px 0} #printarea .pn{font-size:8.5pt;color:#555;margin-top:8px}
 }
+details.spec{margin-top:3px;font-size:.78rem;color:var(--muted)} details.spec summary{cursor:pointer;font-family:var(--mono)}
+.specgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:2px 10px;margin-top:4px;padding:6px 8px;background:var(--bg);border-radius:6px;font-family:var(--mono)}
+.specgrid b{font-family:var(--sans);font-weight:600;color:var(--ink)}
 .tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--surface);padding:5px 9px;border-radius:6px;font-size:.82rem;line-height:1.4;max-width:280px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .tip b{font-family:var(--mono);font-size:.95rem}
 .sparkbtn{cursor:pointer;border-radius:8px} .sparkbtn:hover .spark{border-color:var(--accent)}
@@ -859,6 +862,32 @@ function parseFeeds(sheets,src){
 // Adds/overwrites by name, keeps the rest (so 회사 배합사료 file + 농사로 file can live together).
 function mergeFeeds(feeds){const cur=loadJSON(FKEY,[]),m=new Map((Array.isArray(cur)?cur:[]).map(f=>[f.name,f]));for(const f of feeds)m.set(f.name,{...m.get(f.name),...f});const all=[...m.values()];localStorage.setItem(FKEY,JSON.stringify(all));return all.length}
 const saveFeedList=all=>{try{all.length?localStorage.setItem(FKEY,JSON.stringify(all)):localStorage.removeItem(FKEY)}catch(e){}};
+// Feed spec columns: [key, 양식 머리글, 단위]. The same names the upload reads, so a downloaded sheet can be edited and uploaded back.
+const SPEC=[['name','제품명',''],['kind','구분',''],['price','가격','원/kg (원물)'],['dm','건물 DM','%'],['nel','NEl','Mcal/kg DM'],['tdn','TDN','% DM'],['cp','CP','% DM'],['rup','RUP','% of CP'],['sip','SIP','% of CP'],
+  ['ndf','NDF','% DM'],['adf','ADF','% DM'],['lig','리그닌','% DM'],['ndfd','NDFd 30h','% of NDF'],['pendf','peNDF','% DM'],['nfc','NFC','% DM'],['starch','전분','% DM'],['sugar','당','% DM'],['ee','조지방 EE','% DM'],['ash','조회분','% DM'],
+  ['ca','Ca','% DM'],['p','P','% DM'],['mg','Mg','% DM'],['k','K','% DM'],['s','S','% DM'],['na','Na','% DM'],['cl','Cl','% DM'],['mn','Mn','mg/kg DM'],['zn','Zn','mg/kg DM'],['cu','Cu','mg/kg DM'],
+  ['lys','Lys','% of CP'],['met','Met','% of CP'],['his','His','% of CP'],['src','비고','']];
+// CSV that Excel opens (UTF-8 BOM). Commas inside text are replaced so the simple reader keeps the columns aligned.
+function feedsCSV(list,example){
+  const cell=v=>v==null||v===''||(typeof v==='number'&&!isFinite(v))?'':String(v).replace(/[,\r\n]/g,' ');
+  const rows=[SPEC.map(s=>s[1]),SPEC.map(s=>s[2])];
+  if(example)rows.push(SPEC.map(([k])=>cell(k==='name'?'예시) 옥수수 사일리지':k==='src'?'예시 줄은 올릴 때 무시됩니다':EXFEEDS[0][k])));
+  for(const f of list)rows.push(SPEC.map(([k])=>cell(f[k])));
+  return '﻿'+rows.map(r=>r.join(',')).join('\r\n');
+}
+// Saves a text file: the viewer's downloads capability inside claude.ai, a normal download link elsewhere.
+function saveText(filename,data,type){
+  if(DL)return DL.save({filename,data});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=filename;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return Promise.resolve();
+}
+const fmtSpec=(k,v)=>!isFinite(v)?'–':['mn','zn','cu','price'].includes(k)?Math.round(v).toLocaleString():['nel','ca','p','mg','k','s','na','cl'].includes(k)?(+v).toFixed(2):(+v).toFixed(1);
+// One-line summary + full list of a feed's spec, shown under the feed name in the ration table.
+function specHTML(f){
+  const line=[['dm','건물'],['nel','NEl'],['cp','CP'],['rup','RUP'],['ndf','NDF'],['nfc','NFC'],['ca','Ca'],['p','P']].map(([k,l])=>`${l} ${fmtSpec(k,f[k])}`).join(' · ')+(isFinite(f.price)?` · ${Math.round(f.price).toLocaleString()}원/kg`:'');
+  const all=SPEC.filter(([k])=>!['name','kind','price','src'].includes(k)).map(([k,l,u])=>`<span><b>${l}</b> ${fmtSpec(k,f[k])}${isFinite(f[k])&&u?` <small class="na">${u}</small>`:''}</span>`).join('');
+  return `<details class="spec"><summary>${esc(f.kind||'')} · ${line}</summary><div class="specgrid">${all}</div>${f.src?`<p class="hint" style="margin:4px 0 0">출처: ${esc(f.src)}</p>`:''}</details>`;
+}
 
 // ---- 최소비용 배합: 선형계획(two-phase simplex). 가이드는 '부드러운' 제약(넘치면 큰 벌점)이라 항상 답이 나오고, 못 맞춘 항목은 평가에 표시됨 ----
 function lpMin(c,rows){
@@ -949,7 +978,7 @@ function vRation(){
   const opts=lib.map(f=>`<option value="${esc(f.name)}">`).join('');
   const num=(attr,i,v,wd=70)=>`<input class="btn" style="width:${wd}px;text-align:right" type="number" min="0" step="0.1" ${attr}="${i}" value="${v??''}">`;
   const rows=r.rows.map((x,i)=>{const f=lib.find(y=>y.name===x.name),dm=f?x.kg*f.dm/100:NaN;
-    return `<tr><td style="text-align:left"><input class="btn" style="cursor:text;min-width:200px" list="feednames" data-rname="${i}" value="${esc(x.name)}">${f?'':' <span class="chip hi">성분표에 없음</span>'}</td>
+    return `<tr><td style="text-align:left;white-space:normal;max-width:460px"><input class="btn" style="cursor:text;min-width:200px" list="feednames" data-rname="${i}" value="${esc(x.name)}">${f?specHTML(f):(x.name?' <span class="chip hi">성분표에 없음</span>':'')}</td>
       <td class="num">${num('data-rkg',i,x.kg,80)}</td><td class="num">${num('data-rmin',i,x.min)}</td><td class="num">${num('data-rmax',i,x.max)}</td>
       <td class="num">${f?f1(dm):'–'}</td><td class="num">${f&&c.dmi?f1(100*dm/c.dmi):'–'}</td><td class="num">${f&&isFinite(f.price)?Math.round(x.kg*f.price).toLocaleString():'<span class="na">가격 없음</span>'}</td>
       <td><button class="btn danger" data-rdel="${i}">빼기</button></td></tr>`}).join('');
@@ -963,7 +992,9 @@ function vRation(){
     <td class="num">${num('data-fprice',i,f.price,80)}</td><td><button class="btn danger" data-fdel="${i}">삭제</button></td></tr>`).join('');
   return `<section class="panel"><h2>사료 성분표</h2>
     <p class="hint" style="margin-top:0">${isEx?'아직 성분표를 올리지 않아 <b>예시 원료(일반 문헌 근사값)</b>로 보여 줍니다. ':`원료 ${lib.length}개를 쓰고 있습니다. `}회사 배합사료는 '사료성분표_양식.xlsx'로, 건초·단미원료는 농사로 사료성분 엑셀로 올리면 <b>합쳐서</b> 저장됩니다(같은 이름은 새 값으로 바뀜). 성분은 건물 기준으로 읽고, NEl이 없으면 TDN으로 계산합니다. 성분표는 이 PC의 브라우저에만 저장됩니다.</p>
-    <div class="row"><label class="field" for="ffile">사료 성분표 파일 고르기<input type="file" id="ffile" accept=".xlsx,.xls,.csv,.txt"></label>${isEx?'':'<button class="btn danger" id="fclear">성분표 모두 지우기</button>'}</div>
+    <div class="row"><label class="field" for="ffile">사료 성분표 파일 고르기<input type="file" id="ffile" accept=".xlsx,.xls,.csv,.txt"></label>
+      <button class="btn" id="ftpl">빈 양식 받기</button>${isEx?'':'<button class="btn" id="fexp">지금 원료 목록 받기</button><button class="btn danger" id="fclear">성분표 모두 지우기</button>'}</div>
+    <p class="hint">원료를 고치려면 <b>지금 원료 목록 받기</b>로 받은 파일을 엑셀에서 고쳐 저장한 뒤 다시 올리세요. 같은 제품명은 새 값으로 바뀌고 나머지는 그대로 남습니다. 받는 파일은 엑셀에서 열리는 CSV이며, 엑셀(.xlsx)로 저장해 올려도 됩니다.</p>
     <p id="fmsg" class="hint" role="status"></p>
     ${saved.length?`<details><summary>원료 목록 ${saved.length}개 (구분·가격 고치기, 삭제)</summary><div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>구분</th><th style="text-align:left">출처</th><th>건물 %</th><th>NEl</th><th>CP %</th><th>NDF %</th><th>가격 원/kg</th><th></th></tr></thead><tbody>${flist}</tbody></table></div>
       <p class="hint">농사로 자료에는 가격이 없으니 여기서 넣어 주세요. 최소비용 배합에 씁니다.</p></details>`:''}</section>
@@ -1411,6 +1442,11 @@ $('#view').addEventListener('click',async e=>{
   }
   if(t.id==='rundo'){const r=getRation();if(r.prev){r.rows=r.prev;delete r.prev;saveRation(r)}V.optmsg='';render();return}
   if(t.id==='rprint'){printRation();return}
+  if(t.id==='ftpl'||t.id==='fexp'){
+    const tpl=t.id==='ftpl',list=tpl?[]:loadJSON(FKEY,[]),name=tpl?'사료성분표_양식.csv':`사료성분표_${todayStr()}.csv`;
+    saveText(name,feedsCSV(list,tpl),'text/csv').then(()=>{$('#fmsg').textContent=`"${name}"을 받았습니다. 다운로드 폴더를 확인하세요.`}).catch(err=>{$('#fmsg').textContent=err&&err.code==='declined'?'받기를 취소했습니다.':'이 화면에서는 파일을 받을 수 없습니다. GitHub 주소로 열어서 받아 주세요.'});
+    return;
+  }
   if(t.dataset.bsms){const h=HERDS.find(x=>x.code===t.dataset.bsms),ta=document.querySelector(`[data-btext="${CSS.escape(t.dataset.bsms)}"]`);if(h&&h.phone&&ta)location.href=`sms:${h.phone.replace(/\D/g,'')}?body=${encodeURIComponent(ta.value)}`;return}
   if(t.dataset.bcopy){const ta=document.querySelector(`[data-btext="${CSS.escape(t.dataset.bcopy)}"]`);try{await navigator.clipboard.writeText(ta.value);t.textContent='복사했습니다'}catch(err){ta.focus();ta.select();t.textContent='선택했습니다. Ctrl+C'}return}
   if(t.id==='nsms'){const f=FARMS[V.nfarm];if(f)location.href=`sms:${f.phone.replace(/\D/g,'')}?body=${encodeURIComponent($('#ntext').value)}`;return}
