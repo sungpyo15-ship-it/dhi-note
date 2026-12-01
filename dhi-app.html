@@ -876,10 +876,11 @@ function feedsCSV(list,example){
   return '﻿'+rows.map(r=>r.join(',')).join('\r\n');
 }
 // Saves a text file: the viewer's downloads capability inside claude.ai, a normal download link elsewhere.
-function saveText(filename,data,type){
-  if(DL)return DL.save({filename,data});
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=filename;
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return Promise.resolve();
+function saveText(filename,data,type){return saveBlob(filename,new Blob([data],{type}))}
+function saveBlob(filename,blob){
+  if(DL)return DL.save({filename,data:blob});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return Promise.resolve();
 }
 const fmtSpec=(k,v)=>!isFinite(v)?'–':['mn','zn','cu','price'].includes(k)?Math.round(v).toLocaleString():['nel','ca','p','mg','k','s','na','cl'].includes(k)?(+v).toFixed(2):(+v).toFixed(1);
 // One-line summary + full list of a feed's spec, shown under the feed name in the ration table.
@@ -993,8 +994,8 @@ function vRation(){
   return `<section class="panel"><h2>사료 성분표</h2>
     <p class="hint" style="margin-top:0">${isEx?'아직 성분표를 올리지 않아 <b>예시 원료(일반 문헌 근사값)</b>로 보여 줍니다. ':`원료 ${lib.length}개를 쓰고 있습니다. `}회사 배합사료는 '사료성분표_양식.xlsx'로, 건초·단미원료는 농사로 사료성분 엑셀로 올리면 <b>합쳐서</b> 저장됩니다(같은 이름은 새 값으로 바뀜). 성분은 건물 기준으로 읽고, NEl이 없으면 TDN으로 계산합니다. 성분표는 이 PC의 브라우저에만 저장됩니다.</p>
     <div class="row"><label class="field" for="ffile">사료 성분표 파일 고르기<input type="file" id="ffile" accept=".xlsx,.xls,.csv,.txt"></label>
-      ${/github\.io$/.test(location.hostname)?'<a class="btn primary" href="feed-template.xlsx" download="원료_업로드_양식.xlsx">엑셀 양식 받기 (조사료 14종 포함)</a>':'<button class="btn" id="ftpl">빈 양식 받기 (CSV)</button>'}${isEx?'':'<button class="btn" id="fexp">지금 원료 목록 받기</button><button class="btn danger" id="fclear">성분표 모두 지우기</button>'}</div>
-    <p class="hint"><b>엑셀 양식</b>에는 정리된 조사료 14종(회사 분석 평균 + 문헌값, 출처는 비고)이 미리 들어 있습니다. 그 아래 빈 줄에 배합사료·단미원료와 가격을 넣어 올리세요(GitHub 주소에서만 보임). 원료를 고치려면 <b>지금 원료 목록 받기</b>로 받은 파일을 엑셀에서 고쳐 저장한 뒤 다시 올리세요. 같은 제품명은 새 값으로 바뀌고 나머지는 그대로 남습니다. 받는 파일은 엑셀에서 열리는 CSV이며, 엑셀(.xlsx)로 저장해 올려도 됩니다.</p>
+      <button class="btn primary" id="fxlsx">엑셀 양식 받기 (조사료 14종 포함)</button>${isEx?'':'<button class="btn" id="fexp">지금 원료 목록 받기</button><button class="btn danger" id="fclear">성분표 모두 지우기</button>'}</div>
+    <p class="hint"><b>엑셀 양식</b>에는 정리된 조사료 14종(회사 분석 평균 + 문헌값, 출처는 비고)이 미리 들어 있습니다. 그 아래 빈 줄에 배합사료·단미원료와 가격을 넣어 올리세요. 원료를 고치려면 <b>지금 원료 목록 받기</b>로 받은 파일을 엑셀에서 고쳐 저장한 뒤 다시 올리세요. 같은 제품명은 새 값으로 바뀌고 나머지는 그대로 남습니다. 받는 파일은 엑셀에서 열리는 CSV이며, 엑셀(.xlsx)로 저장해 올려도 됩니다.</p>
     <p id="fmsg" class="hint" role="status"></p>
     ${saved.length?`<details><summary>원료 목록 ${saved.length}개 (구분·가격 고치기, 삭제)</summary><div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>구분</th><th style="text-align:left">출처</th><th>건물 %</th><th>NEl</th><th>CP %</th><th>NDF %</th><th>가격 원/kg</th><th></th></tr></thead><tbody>${flist}</tbody></table></div>
       <p class="hint">농사로 자료에는 가격이 없으니 여기서 넣어 주세요. 최소비용 배합에 씁니다.</p></details>`:''}</section>
@@ -1442,6 +1443,14 @@ $('#view').addEventListener('click',async e=>{
   }
   if(t.id==='rundo'){const r=getRation();if(r.prev){r.rows=r.prev;delete r.prev;saveRation(r)}V.optmsg='';render();return}
   if(t.id==='rprint'){printRation();return}
+  if(t.id==='fxlsx'){ // fetch the template file, then save it the same way as other downloads (works in the installed app and inside claude.ai)
+    const url=/github\.io$/.test(location.hostname)?'feed-template.xlsx':'https://sungpyo15-ship-it.github.io/dhi-note/feed-template.xlsx';
+    $('#fmsg').textContent='양식을 받는 중…';
+    fetch(url,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()})
+      .then(b=>saveBlob('원료_업로드_양식.xlsx',b)).then(()=>{$('#fmsg').textContent='"원료_업로드_양식.xlsx"를 받았습니다. 다운로드 폴더를 확인하세요.'})
+      .catch(err=>{$('#fmsg').textContent=err&&err.code==='declined'?'받기를 취소했습니다.':'양식을 받지 못했습니다. 인터넷 연결을 확인하거나 GitHub 주소(sungpyo15-ship-it.github.io/dhi-note/dhi-app.html)에서 다시 눌러 주세요.'});
+    return;
+  }
   if(t.id==='ftpl'||t.id==='fexp'){
     const tpl=t.id==='ftpl',list=tpl?[]:loadJSON(FKEY,[]),name=tpl?'사료성분표_양식.csv':`사료성분표_${todayStr()}.csv`;
     saveText(name,feedsCSV(list,tpl),'text/csv').then(()=>{$('#fmsg').textContent=`"${name}"을 받았습니다. 다운로드 폴더를 확인하세요.`}).catch(err=>{$('#fmsg').textContent=err&&err.code==='declined'?'받기를 취소했습니다.':'이 화면에서는 파일을 받을 수 없습니다. GitHub 주소로 열어서 받아 주세요.'});
