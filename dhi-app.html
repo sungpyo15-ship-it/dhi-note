@@ -862,8 +862,12 @@ function parseFeeds(sheets,src){
         if(isFinite(o.rup)||isFinite(o.rdp)){const rupPct=isFinite(o.rup)?o.rup:(asDM?o.cp-o.rdp:100-o.rdp);o.rup=asDM?100*rupPct/o.cp:rupPct}
       }
       delete o.rdp;delete o.moist;
-      if(!isFinite(o.nel)&&isFinite(o.tdn))o.nel=+(0.0245*o.tdn-0.12).toFixed(3); // NRC: NEl from TDN
       if(!isFinite(o.nfc)&&[o.ndf,o.cp,o.ee,o.ash].every(isFinite))o.nfc=100-o.ndf-o.cp-o.ee-o.ash;
+      // TDN·NEl 둘 다 없으면 NRC 2001 합산식으로 TDN 계산 (ADICP 0 가정). 소화 NDF = 리그닌식, 리그닌이 없으면 NDF×NDFd
+      if(!isFinite(o.tdn)&&!isFinite(o.nel)&&[o.nfc,o.cp,o.ee,o.ndf].every(isFinite)){
+        const td=isFinite(o.lig)&&o.lig>0.1&&o.ndf>0?0.75*(o.ndf-o.lig)*(1-Math.pow(o.lig/o.ndf,0.667)):isFinite(o.ndfd)?o.ndf*o.ndfd/100:NaN;
+        if(isFinite(td)){o.tdn=+(0.98*o.nfc+o.cp+2.25*Math.max(o.ee-1,0)+td-7).toFixed(1);o.src=(o.src?o.src+' · ':'')+'TDN·NEl 계산'}}
+      if(!isFinite(o.nel)&&isFinite(o.tdn))o.nel=+(0.0245*o.tdn-0.12).toFixed(3); // NRC: NEl from TDN
       if(!['배합사료','단미사료','조사료','첨가제'].includes(o.kind))o.kind=ROUGH.test(name)?'조사료':'단미사료';
       out.push(o);
     }
