@@ -1581,7 +1581,39 @@ console.assert(RULES.find(x=>x.tag==='keto').test({f:4.8,pr:3.1},40,null)&&!RULE
  const c=rep('x','2026-06-01');console.assert(c.status==='임신'&&c.nServ===2&&c.open===99&&c.due==='2027-01-15'&&c.dryDue==='2026-11-16','repro: status, services, open days, due');
  console.assert(parseCSV('개체번호,구분,일자\n7,수정,2026-10-05').ev.length===1,'parse breeding row');S=keep}
 console.assert(RULES.find(x=>x.tag==='sccchr').test({scc:350},150,{scc:300})&&!RULES.find(x=>x.tag==='sccnew').test({scc:350},150,{scc:300}),'scc chronic vs new');
-render();
+// ---- 사용 승인: 관리자가 구글 시트(승인_AppsScript.gs)에서 '승인'한 기기만 앱을 씀. APPROVE_URL이 비면 꺼짐 ----
+// shortcut: 화면 잠금일 뿐 공개 코드라 개발자 도구로 우회 가능(자료는 각자 브라우저에만 있음). 진짜 보안이 필요하면 로그인 서버로 바꿀 것.
+const APPROVE_URL=localStorage.getItem('dhi-note-approve-url')||'';
+const AKEY='dhi-note-approval',AOK_DAYS=7;
+function approval(){const a=loadJSON(AKEY,{});if(!a.id){a.id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,14);localStorage.setItem(AKEY,JSON.stringify(a))}return a}
+const saveApproval=a=>localStorage.setItem(AKEY,JSON.stringify(a));
+async function askApprove(body){const r=await fetch(APPROVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()}
+async function gate(){
+  if(!APPROVE_URL)return true;
+  const a=approval();
+  if(a.ok&&Date.now()-(a.at||0)<AOK_DAYS*864e5){ // 최근 승인 확인됨 → 바로 열고 뒤에서 취소 여부만 확인
+    askApprove({action:'status',id:a.id}).then(x=>{if(x&&x.status==='승인'){a.at=Date.now();saveApproval(a)}else if(x&&x.ok){a.ok=false;saveApproval(a);location.reload()}}).catch(()=>{});
+    return true}
+  try{const x=await askApprove({action:'status',id:a.id});if(x.status==='승인'){a.ok=true;a.at=Date.now();saveApproval(a);return true}a.ok=false;saveApproval(a);showGate(x.status)}
+  catch(e){if(a.ok)return true;showGate('offline')} // 전에 승인받은 기기는 인터넷이 끊겨도 열림
+  return false}
+function showGate(st,msg){
+  const box=(body)=>{$('#view').innerHTML=`<section class="panel" style="max-width:460px;margin:40px auto"><h2>사용 승인</h2>${body}<p id="gmsg" class="hint" role="status">${esc(msg||'')}</p></section>`};
+  if(st==='대기')box(`<p>승인 요청을 보냈습니다. 관리자가 승인하면 열립니다.</p><div class="row"><button class="btn primary" id="grecheck">승인됐는지 다시 확인</button></div>`);
+  else if(st==='거절')box(`<p>사용이 승인되지 않았습니다. 관리자에게 문의하세요.</p>`);
+  else if(st==='offline')box(`<p>승인 여부를 확인하려면 인터넷 연결이 필요합니다. 연결한 뒤 다시 열어 주세요.</p><div class="row"><button class="btn primary" id="grecheck">다시 확인</button></div>`);
+  else box(`<p>이 앱은 승인받은 사람만 쓸 수 있습니다. 이름과 소속을 넣고 승인을 요청하세요.</p>
+    <div class="row"><label class="field" for="gname">이름<input id="gname" class="btn" style="cursor:text" maxlength="40" autocomplete="name"></label>
+    <label class="field" for="gorg">소속 (특약점·지역)<input id="gorg" class="btn" style="cursor:text" maxlength="60"></label>
+    <label class="field" for="gtel">연락처 (선택)<input id="gtel" class="btn" style="cursor:text" maxlength="20" inputmode="tel" autocomplete="tel"></label></div>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="greq">승인 요청</button></div>`);
+  const rc=$('#grecheck');if(rc)rc.onclick=()=>{$('#gmsg').textContent='확인 중…';gate().then(ok=>{if(ok)render()})};
+  const rq=$('#greq');if(rq)rq.onclick=()=>{const name=$('#gname').value.trim();if(!name){$('#gmsg').textContent='이름을 넣어 주세요.';return}
+    rq.disabled=true;$('#gmsg').textContent='보내는 중…';
+    askApprove({action:'request',id:approval().id,name,org:$('#gorg').value.trim(),tel:$('#gtel').value.trim()})
+      .then(x=>{if(!x.ok)throw new Error(x.error);showGate(x.status==='승인'?'대기':x.status)}).catch(()=>{rq.disabled=false;$('#gmsg').textContent='보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'})};
+}
+gate().then(ok=>{if(ok)render()});
 </script>
 
 </body></html>
