@@ -801,7 +801,7 @@ function importAll(o){
 }
 // ---- 배합비: 사료 성분표(엑셀)를 올리고 두당 하루 급여량(원물 kg)을 넣으면 건물 기준 영양 농도와 가이드 대비 평가를 냄 ----
 // Feed specs live only in this browser (FKEY); they are never part of the app's code. Guides are public textbook ranges, editable.
-const FKEY='dhi-note-feeds',GKEY='dhi-note-guides',RKEY='dhi-note-ration:';
+const FKEY='dhi-note-feeds',GKEY='dhi-note-guides2',RKEY='dhi-note-ration:';
 const FCOL={name:'제품명',kind:'구분',price:'가격',dm:'건물dm',nel:'nel',tdn:'tdn',cp:'cp',rup:'rup',sip:'sip',ndf:'ndf',adf:'adf',lig:'리그닌',ndfd:'ndfd30h',pendf:'pendf',nfc:'nfc',starch:'전분',sugar:'당',ee:'조지방ee',ash:'조회분',ca:'ca',p:'p',mg:'mg',k:'k',s:'s',na:'na',cl:'cl',mn:'mn',zn:'zn',cu:'cu',lys:'lys',met:'met',his:'his'};
 // 예시 원료: 일반 사료성분표 수준의 근사값(회사 제품 아님). 성분표를 올리면 대신 그걸 씀.
 const EXFEEDS=[
@@ -812,11 +812,13 @@ const EXFEEDS=[
   {name:'예시) 착유우 배합사료',kind:'배합사료',price:520,dm:88,nel:1.85,tdn:80,cp:20,rup:35,sip:25,ndf:20,adf:9,lig:2,pendf:0,nfc:45,starch:30,sugar:6,ee:4,ash:8,ca:1.0,p:.6,mg:.35,k:1.0,s:.3,mn:60,zn:80,cu:20,lys:5.5,met:1.7,his:2.3},
 ];
 // [key, 항목, 단위, 하한, 상한, 소수] — public general ranges (NRC 2001 / extension guides). Editable on screen.
-const GDEF=[['dmi','건물섭취량','kg/일',null,null,1],['dmibw','건물섭취/체중','%',3.5,4.2,2],['moist','수분 (TMR)','%',40,50,1],['energy','에너지 공급/요구','%',95,110,0],
-  ['nel','정미에너지 NEl','Mcal/kg',1.6,1.75,2],['cp','조단백 CP','%',16,18,1],['rup','우회단백 RUP','% of CP',35,40,1],['rdp','분해단백 RDP','% DM',9.5,11,1],['sip','수용성단백 SIP','% of CP',30,35,1],
-  ['ndf','총섬유 NDF','%',28,35,1],['fndf','조사료 NDF','%',19,24,1],['ndfbw','NDF 섭취/체중','%',1.1,1.3,2],['adf','ADF','%',19,23,1],['pendf','유효섬유 peNDF','%',21,null,1],
-  ['nfc','NFC','%',35,42,1],['starch','전분','%',24,28,1],['ee','조지방','%',3,6,1],
-  ['ca','Ca','%',.6,1.0,2],['p','P','%',.35,.42,2],['capr','Ca : P','비율',1.5,2.0,2],['mg','Mg','%',.25,.35,2],['k','K','%',1.0,1.5,2],['s','S','%',.2,.25,2],['ns','N : S','비율',10,12,1],['zncu','Zn : Cu','비율',3,5,1],['lysmet','Lys : Met','비율',2.8,3.2,2]];
+const GDEF=[['dmi','건물섭취량','kg/일',null,null,1],['dmibw','건물섭취/체중','%',4.0,null,2],['moist','수분 (TMR)','%',35,38,1],['energy','에너지 공급/요구','%',95,110,0],
+  ['nel','정미에너지 NEl','Mcal/kg',1.63,1.70,2],['nfc','NFC','%',35,40,1],['cp','조단백 CP','%',16.5,null,1],['necp','에너지/단백질 NEl/CP','비율',10.1,10.3,1],
+  ['rup','우회단백 RUP','% of CP',35,40,1],['rdp','분해단백 RDP','% of CP',60,65,1],['sip','수용성단백 SIP','% of CP',30,33,1],
+  ['ndf','총섬유 NDF','%',35,42,1],['fndf','조사료 NDF','%',22,25,1],['fndfr','조사료 NDF/NDF','%',65,75,1],['ndfbw','NDF 섭취/체중','%',1.3,1.5,2],['dndf','소화 NDF','%',15,20,1],
+  ['pendf','유효섬유 peNDF','%',22,null,1],['adf','ADF','%',19,21,1],['nfcndf','NFC/NDF','비율',0.9,1.2,2],['nfcdndf','NFC+소화NDF','%',50,null,1],
+  ['starch','전분','%',24,28,1],['ee','조지방','%',3,5,1],
+  ['ca','Ca','%',.6,1.0,2],['p','P','%',.35,.42,2],['capr','Ca : P','비율',1.5,2.0,2],['mg','Mg','%',.25,.35,2],['k','K','%',1.0,1.5,2],['kcamg','K : (Ca+Mg)','비율',1.0,1.5,2],['s','S','%',.2,.25,2],['ns','N : S','비율',10,12,1],['zncu','Zn : Cu','비율',3,5,1],['lysmet','Lys : Met','비율',2.8,3.2,2]];
 function loadJSON(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}}
 const feedBase=()=>{const f=loadJSON(FKEY,null);return Array.isArray(f)&&f.length?f:EXFEEDS};
 // 물: 건물 0이라 성분표 파일로는 못 올림 → 항상 원료에 넣음. 최소비용 계산에선 급여량을 그대로 두고 수분에만 반영
@@ -964,7 +966,13 @@ function optimizeRation(r,lib,G){
     if(conc[g.k]){if(!has(g.k)){skipped.push(g.l);continue}coef=b=>F.map(f=>f[g.k]-b)}
     else if(g.k==='fndf'){if(!has('ndf')){skipped.push(g.l);continue}coef=b=>F.map(f=>(f.kind==='조사료'?f.ndf:0)-b)}
     else if(g.k==='rup'||g.k==='sip'){if(!has('cp',g.k)){skipped.push(g.l);continue}coef=b=>F.map(f=>f.cp*(f[g.k]-b))}
-    else if(g.k==='rdp'){if(!has('cp','rup')){skipped.push(g.l);continue}coef=b=>F.map(f=>f.cp*(100-f.rup)/100-b)}
+    else if(g.k==='rdp'){if(!has('cp','rup')){skipped.push(g.l);continue}coef=b=>F.map(f=>f.cp*((100-f.rup)-b))}
+    else if(g.k==='necp'){if(!has('nel','cp')){skipped.push(g.l);continue}coef=b=>F.map(f=>100*f.nel-b*f.cp)}
+    else if(g.k==='fndfr'){if(!has('ndf')){skipped.push(g.l);continue}coef=b=>F.map(f=>(f.kind==='조사료'?f.ndf:0)-b/100*f.ndf)}
+    else if(g.k==='dndf'){if(!has('ndf','ndfd')){skipped.push(g.l);continue}coef=b=>F.map(f=>f.ndf*f.ndfd/100-b)}
+    else if(g.k==='nfcndf'){if(!has('nfc','ndf')){skipped.push(g.l);continue}coef=b=>F.map(f=>f.nfc-b*f.ndf)}
+    else if(g.k==='nfcdndf'){if(!has('nfc','ndf','ndfd')){skipped.push(g.l);continue}coef=b=>F.map(f=>f.nfc+f.ndf*f.ndfd/100-b)}
+    else if(g.k==='kcamg'){if(!has('k','ca','mg')){skipped.push(g.l);continue}coef=b=>F.map(f=>f.k-b*(f.ca+f.mg))}
     else if(g.k==='capr'){if(!has('ca','p')){skipped.push(g.l);continue}coef=b=>F.map(f=>f.ca-b*f.p)}
     else if(g.k==='ns'){if(!has('cp','s')){skipped.push(g.l);continue}coef=b=>F.map(f=>f.cp/6.25-b*f.s)}
     else if(g.k==='zncu'){if(!has('zn','cu')){skipped.push(g.l);continue}coef=b=>F.map(f=>f.zn-b*f.cu)}
@@ -997,7 +1005,7 @@ function calcRation(r,lib){
   const cpw=x=>x.kg*x.f.dm/100*(x.f.cp||0),c={};
   for(const k of ['nel','tdn','cp','ndf','adf','lig','pendf','nfc','starch','sugar','ee','ash','ca','p','mg','k','s','na','cl','mn','zn','cu'])c[k]=w(k);
   c.rup=w('rup',cpw);c.sip=w('sip',cpw);const lys=w('lys',cpw),met=w('met',cpw);
-  c.rdp=c.cp*(100-c.rup)/100;c.lysmet=lys/met;c.capr=c.ca/c.p;c.ns=(c.cp/6.25)/c.s;c.zncu=c.zn/c.cu;
+  c.rdp=100-c.rup;c.necp=100*c.nel/c.cp;c.nfcndf=c.nfc/c.ndf;c.kcamg=c.k/(c.ca+c.mg);c.lysmet=lys/met;c.capr=c.ca/c.p;c.ns=(c.cp/6.25)/c.s;c.zncu=c.zn/c.cu;
   c.fndf=DM?items.filter(x=>x.f.kind==='조사료').reduce((s,x)=>s+x.kg*x.f.dm/100*(x.f.ndf||0),0)/DM:NaN;
   const d=r.d;c.dmi=DM;c.moist=AF?100*(1-DM/AF):NaN;c.dmibw=100*DM/d.bw;c.ndfbw=DM*c.ndf/d.bw;
   // NRC 2001: predicted DMI and NEl requirement (maintenance + milk; lactose 4.85%)
@@ -1006,7 +1014,9 @@ function calcRation(r,lib){
   c.cost=items.reduce((s,x)=>s+x.kg*(rowPrice(x,x.f)||0),0);c.costPriced=items.every(x=>isFinite(rowPrice(x,x.f)));
   const lw=w('lys',cpw),mw=w('met',cpw);cov.lysmet=Math.min(cov.lys,cov.met); // coverage of the CP-weighted amino acids
   const mn=(...k)=>Math.min(...k.map(x=>cov[x]??1));
-  Object.assign(cov,{rdp:mn('cp','rup'),capr:mn('ca','p'),ns:mn('cp','s'),zncu:mn('zn','cu'),ndfbw:mn('ndf'),energy:mn('nel')});
+  {let a=0,b=0,t=0;for(const x of items){const wt=x.kg*x.f.dm/100;t+=wt;if(isFinite(x.f.ndf)&&isFinite(x.f.ndfd)){a+=wt*x.f.ndf*x.f.ndfd/100;b+=wt}}c.dndf=b?a/b:NaN;cov.dndf=t?b/t:1}
+  c.fndfr=100*c.fndf/c.ndf;c.nfcdndf=c.nfc+c.dndf;
+  Object.assign(cov,{necp:mn('nel','cp'),nfcndf:mn('nfc','ndf'),kcamg:mn('k','ca','mg'),fndfr:mn('ndf'),nfcdndf:Math.min(cov.nfc??1,cov.dndf),rdp:mn('cp','rup'),capr:mn('ca','p'),ns:mn('cp','s'),zncu:mn('zn','cu'),ndfbw:mn('ndf'),energy:mn('nel')});
   c.items=items;c.miss=miss;c.AF=AF;c.cov=cov;
   return c;
 }
@@ -1027,12 +1037,12 @@ function autoGuides(r,c){
   set('cp',...[[15,16.5],[16,17.5],[16.5,18],[17,18.5]][b]);set('rup',...[[30,36],[33,38],[35,40],[37,42]][b]);
   set('ca',...[[.55,.8],[.6,.9],[.65,1.0],[.7,1.0]][b]);set('p',...[[.32,.38],[.34,.4],[.36,.42],[.38,.44]][b]);
   notes.push(`CP·RUP·Ca·P: 평균 유량 ${f1(d.milk)} kg 구간(${['25 미만','25~35','35~45','45 이상'][b]})`);
-  if(d.dim<100){set('starch',25,29);set('nfc',38,42);set('ndf',28,32);set('fndf',19,22);notes.push(`전분·NFC·NDF: 평균 비유일 ${d.dim}일 (비유 초기)`)}
-  else if(d.dim>200){set('starch',20,25);set('nfc',34,40);set('ndf',32,38);set('fndf',21,26);notes.push(`전분·NFC·NDF: 평균 비유일 ${d.dim}일 (비유 후기)`)}
+  if(d.dim<100){add('starch',1,1);add('nfc',2,2);add('ndf',-2,-2);add('fndf',-1,-1);notes.push(`전분·NFC·NDF: 평균 비유일 ${d.dim}일 (비유 초기)`)}
+  else if(d.dim>200){add('starch',-4,-3);add('nfc',-2,-2);add('ndf',2,2);add('fndf',1,1);notes.push(`전분·NFC·NDF: 평균 비유일 ${d.dim}일 (비유 후기)`)}
   else notes.push(`전분·NFC·NDF: 평균 비유일 ${d.dim}일 (비유 중기, 고정 기준 그대로)`);
   const mun=avg(rs,x=>x.mun);
-  if(mun>16){add('cp',-.5,-.5);add('rdp',-.5,-.5);notes.push(`MUN 평균 ${f1(mun)} (높음) → CP·RDP 0.5 낮춤`)}
-  else if(mun<10){add('cp',.5,.5);add('rdp',.5,.5);notes.push(`MUN 평균 ${f1(mun)} (낮음) → CP·RDP 0.5 올림`)}
+  if(mun>16){add('cp',-.5,-.5);add('rdp',-2,-2);notes.push(`MUN 평균 ${f1(mun)} (높음) → CP 0.5, RDP(% of CP) 2 낮춤`)}
+  else if(mun<10){add('cp',.5,.5);add('rdp',2,2);notes.push(`MUN 평균 ${f1(mun)} (낮음) → CP 0.5, RDP(% of CP) 2 올림`)}
   const fp=rs.filter(x=>x.pr>0),n=fp.length||1,low=fp.filter(x=>x.f/x.pr<1).length/n,high=fp.filter(x=>x.f/x.pr>1.4).length/n;
   if(low>.25){add('pendf',2,0);add('fndf',1,1);add('starch',0,-2);add('nfc',0,-2);notes.push(`유지방/유단백 1.0 미만 ${Math.round(low*100)}% (산독증 신호) → 유효섬유·조사료 NDF 올리고 전분·NFC 상한 2 낮춤`)}
   if(high>.2&&d.dim<120){add('nel',.03,.03);notes.push(`유지방/유단백 1.4 초과 ${Math.round(high*100)}% (초기 에너지 부족 신호) → NEl 0.03 올림`)}
