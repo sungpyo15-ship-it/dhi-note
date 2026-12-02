@@ -64,6 +64,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer} button.ti
 details.spec{margin-top:3px;font-size:.78rem;color:var(--muted)} details.spec summary{cursor:pointer;font-family:var(--mono)}
 .specgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:2px 10px;margin-top:4px;padding:6px 8px;background:var(--bg);border-radius:6px;font-family:var(--mono)}
 .specgrid b{font-family:var(--sans);font-weight:600;color:var(--ink)}
+.rtbl th,.rtbl td.num{white-space:normal;padding-left:4px;padding-right:4px} /* 배합비 급여량 표: 좁은 화면에서도 한 화면에 */
 .tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--surface);padding:5px 9px;border-radius:6px;font-size:.82rem;line-height:1.4;max-width:280px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .tip b{font-family:var(--mono);font-size:.95rem}
 .sparkbtn{cursor:pointer;border-radius:8px} .sparkbtn:hover .spark{border-color:var(--accent)}
@@ -1132,12 +1133,11 @@ function vRation(){
   const opts=lib.map(f=>`<option value="${esc(f.name)}">`).join('');
   const num=(attr,i,v,wd=70)=>`<input class="btn" style="width:${wd}px;text-align:right" type="number" min="0" step="0.1" ${attr}="${i}" value="${v??''}">`;
   const rows=r.rows.map((x,i)=>{const f=lib.find(y=>y.name===x.name),dm=f?x.kg*f.dm/100:NaN;
-    return `<tr><td style="text-align:left;white-space:normal;max-width:460px"><input class="btn" style="cursor:text;min-width:200px" list="feednames" data-rname="${i}" value="${esc(x.name)}">${f?specHTML(f):(x.name?' <span class="chip hi">성분표에 없음</span>':'')}</td>
+    return `<tr><td style="text-align:left;white-space:normal;min-width:190px;max-width:380px"><div style="display:flex;gap:6px;align-items:center"><input class="btn" style="cursor:text;flex:1;min-width:120px" list="feednames" data-rname="${i}" value="${esc(x.name)}" aria-label="원료 이름"><button class="btn danger" style="padding:5px 9px;font-size:.8rem" data-rdel="${i}" aria-label="${esc(x.name||'이 원료')} 빼기">빼기</button></div>${f?specHTML(f):(x.name?' <span class="chip hi">성분표에 없음</span>':'')}</td>
       <td class="num">${(()=>{const out=x.min>0&&x.kg<x.min?'최소 미달':x.max>0&&x.kg>x.max?'최대 초과':'';
-        return out?num('data-rkg',i,x.kg,80).replace('style="','style="border-color:var(--hi,#c0392b);color:var(--hi,#c0392b);')+`<br><span class="chip hi">${out}</span>`:num('data-rkg',i,x.kg,80)})()}</td><td class="num">${num('data-rmin',i,x.min)}</td><td class="num">${num('data-rmax',i,x.max)}</td>
-      <td class="num"><input class="btn" style="width:80px;text-align:right" type="number" min="0" step="1" data-rprice="${i}" value="${x.price??''}" placeholder="${f&&isFinite(f.price)?Math.round(f.price):'원/kg'}"></td>
-      <td class="num">${f?f1(dm):'–'}</td><td class="num">${f&&c.dmi?f1(100*dm/c.dmi):'–'}</td><td class="num">${f&&isFinite(rowPrice(x,f))?Math.round(x.kg*rowPrice(x,f)).toLocaleString():'<span class="na">가격 없음</span>'}</td>
-      <td><button class="btn danger" data-rdel="${i}">빼기</button></td></tr>`}).join('');
+        return out?num('data-rkg',i,x.kg,66).replace('style="','style="border-color:var(--hi,#c0392b);color:var(--hi,#c0392b);')+`<br><span class="chip hi">${out}</span>`:num('data-rkg',i,x.kg,66)})()}</td><td class="num">${num('data-rmin',i,x.min,58)}</td><td class="num">${num('data-rmax',i,x.max,58)}</td>
+      <td class="num"><input class="btn" style="width:66px;text-align:right" type="number" min="0" step="1" data-rprice="${i}" value="${x.price??''}" placeholder="${f&&isFinite(f.price)?Math.round(f.price):'원/kg'}"></td>
+      <td class="num">${f?`${f1(dm)}${c.dmi?` <small class="na">${f1(100*dm/c.dmi)}%</small>`:''}`:'–'}</td><td class="num">${f&&isFinite(rowPrice(x,f))?Math.round(x.kg*rowPrice(x,f)).toLocaleString():'<span class="na">가격 없음</span>'}</td></tr>`}).join('');
   const evAll=evalRation(c,G),hid=evAll.filter(e=>e.st==='part'||e.st==='na').map(e=>e.g.l); // 자료 부족·없음 항목은 표에서 숨김
   const ev=evAll.filter(e=>e.st!=='part'&&e.st!=='na').map(({g,v,st,cv})=>{
     const gin=g.k==='dmi'?`예측 ${isFinite(c.pred)?f1(c.pred):'–'} 이상`:AG?`${g.lo??''} ~ ${g.hi??''}`:`<input class="btn" style="width:64px;text-align:right" type="number" step="any" data-glo="${g.k}" value="${g.lo??''}"> ~ <input class="btn" style="width:64px;text-align:right" type="number" step="any" data-ghi="${g.k}" value="${g.hi??''}">`;
@@ -1156,8 +1156,8 @@ function vRation(){
     ${saved.length?`<details><summary>원료 목록 ${saved.length}개 (구분 고치기, 삭제)</summary><div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>구분</th><th style="text-align:left">출처</th><th>건물 %</th><th>NEl</th><th>CP %</th><th>NDF %</th><th></th></tr></thead><tbody>${flist}</tbody></table></div></details>`:''}</section>
   <section class="panel"><h2>급여량 <span class="hint">${S.sample?'예시 목장':esc(herdName())} · 두당 하루, 원물 kg</span></h2>
     <datalist id="feednames">${opts}</datalist>
-    <div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>원물 kg</th><th>최소 kg</th><th>최대 kg</th><th>가격 원/kg</th><th>건물 kg</th><th>건물 비율 %</th><th>사료비 원</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="9">원료를 추가하세요.</td></tr>'}</tbody>
-    <tfoot><tr><td><b>합계</b></td><td class="num"><b>${f1(c.AF)}</b></td><td></td><td></td><td></td><td class="num"><b>${f1(c.dmi)}</b></td><td class="num">100</td><td class="num"><b>${Math.round(c.cost).toLocaleString()}</b>${c.costPriced?'':' <span class="na">(가격 없는 원료 제외)</span>'}</td><td></td></tr></tfoot></table></div>
+    <div class="tbl"><table class="rtbl"><thead><tr><th style="text-align:left">원료</th><th>원물 kg</th><th>최소 kg</th><th>최대 kg</th><th>가격 원/kg</th><th>건물 kg (비율)</th><th>사료비 원</th></tr></thead><tbody>${rows||'<tr><td colspan="7">원료를 추가하세요.</td></tr>'}</tbody>
+    <tfoot><tr><td><b>합계</b></td><td class="num"><b>${f1(c.AF)}</b></td><td></td><td></td><td></td><td class="num"><b>${f1(c.dmi)}</b> <small class="na">100%</small></td><td class="num"><b>${Math.round(c.cost).toLocaleString()}</b>${c.costPriced?'':' <span class="na">(가격 없는 원료 제외)</span>'}</td></tr></tfoot></table></div>
     <div class="row" style="margin-top:8px"><button class="btn" id="radd">원료 추가</button><button class="btn primary" id="ropt">최소비용으로 맞추기</button>${r.prev?'<button class="btn" id="rundo">이전 급여량으로 되돌리기</button>':''}<button class="btn" id="rprint">평가표 인쇄·PDF</button></div>
     <p id="optmsg" class="hint" role="status" style="white-space:pre-line">${esc(V.optmsg||'')}</p>
     ${S.sample?'':`<div class="row" style="margin-top:8px"><label class="field" for="rsdate">저장 날짜<input id="rsdate" class="btn" type="date" value="${todayStr()}"></label><button class="btn primary" id="rsave">이 배합 저장</button></div>
