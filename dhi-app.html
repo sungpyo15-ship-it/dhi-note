@@ -822,7 +822,7 @@ const feedBase=()=>{const f=loadJSON(FKEY,null);return Array.isArray(f)&&f.lengt
 // 물: 건물 0이라 성분표 파일로는 못 올림 → 항상 원료에 넣음. 최소비용 계산에선 급여량을 그대로 두고 수분에만 반영
 const WATER={name:'물',kind:'첨가제',dm:0,price:1,src:'기본 원료'};
 const feedLib=()=>{const b=feedBase();return b.some(f=>f.name===WATER.name)?b:[...b,WATER]};
-const guides=()=>{const g=loadJSON(GKEY,{});return GDEF.map(([k,l,u,lo,hi,dp])=>({k,l,u,lo:g[k]&&'lo' in g[k]?g[k].lo:lo,hi:g[k]&&'hi' in g[k]?g[k].hi:hi,dp}))};
+const guides=()=>{const g=loadJSON(GKEY,{});return GDEF.filter(([k])=>!['zncu','lysmet'].includes(k)).map(([k,l,u,lo,hi,dp])=>({k,l,u,lo:g[k]&&'lo' in g[k]?g[k].lo:lo,hi:g[k]&&'hi' in g[k]?g[k].hi:hi,dp}))}; // Zn:Cu, Lys:Met 숨김
 const rKey=()=>RKEY+(S.sample?'sample':CUR);
 function getRation(){
   const r=loadJSON(rKey(),null)||{rows:EXFEEDS===feedBase()?[{name:EXFEEDS[0].name,kg:22},{name:EXFEEDS[1].name,kg:3},{name:EXFEEDS[4].name,kg:10},{name:EXFEEDS[2].name,kg:2}]:[]};
@@ -902,7 +902,7 @@ function feedsXlsx(list){
     {name:'xl/workbook.xml',text:`${X}<workbook xmlns="${M}spreadsheetml/2006/main" xmlns:r="${R}"><sheets><sheet name="사료성분" sheetId="1" r:id="rId1"/></sheets></workbook>`},
     {name:'xl/_rels/workbook.xml.rels',text:`${X}<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`},
     {name:'xl/styles.xml',text:`${X}<styleSheet xmlns="${M}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFCE4D6"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
-    {name:'xl/worksheets/sheet1.xml',text:`${X}<worksheet xmlns="${M}spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="3" topLeftCell="B4" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="${SPEC.length-1}" width="11" customWidth="1"/><col min="${SPEC.length}" max="${SPEC.length}" width="60" customWidth="1"/></cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,i)=>cell(v,ri+1,i,ri===1?1:0)).join('')}</row>`).join('')}</sheetData></worksheet>`}]);
+    {name:'xl/worksheets/sheet1.xml',text:`${X}<worksheet xmlns="${M}spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="3" topLeftCell="B4" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>${SPEC.map((q,i)=>`<col min="${i+1}" max="${i+1}" width="${i===0?26:i===SPEC.length-1?60:11}" customWidth="1"${HIDEK.includes(q[0])?' hidden="1"':''}/>`).join('')}</cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,i)=>cell(v,ri+1,i,ri===1?1:0)).join('')}</row>`).join('')}</sheetData></worksheet>`}]);
 }
 // CSV that Excel opens (UTF-8 BOM). Commas inside text are replaced so the simple reader keeps the columns aligned.
 function feedsCSV(list,example){
@@ -921,9 +921,11 @@ function saveBlob(filename,blob){
 }
 const fmtSpec=(k,v)=>!isFinite(v)?'–':['mn','zn','cu','price'].includes(k)?Math.round(v).toLocaleString():['nel','ca','p','mg','k','s','na','cl'].includes(k)?(+v).toFixed(2):(+v).toFixed(1);
 // One-line summary + full list of a feed's spec, shown under the feed name in the ration table.
+// 화면·엑셀에서 숨기는 항목 (값은 지우지 않고 그대로 저장·읽기)
+const HIDEK=['cl','mn','zn','cu','lys','met','his'];
 function specHTML(f){
   const line=[['dm','건물'],['nel','NEl'],['cp','CP'],['rup','RUP'],['ndf','NDF'],['nfc','NFC'],['ca','Ca'],['p','P']].map(([k,l])=>`${l} ${fmtSpec(k,f[k])}`).join(' · ')+(isFinite(f.price)?` · ${Math.round(f.price).toLocaleString()}원/kg`:'');
-  const all=SPEC.filter(([k])=>!['name','kind','price','src'].includes(k)).map(([k,l,u])=>`<span><b>${l}</b> ${fmtSpec(k,f[k])}${isFinite(f[k])&&u?` <small class="na">${u}</small>`:''}</span>`).join('');
+  const all=SPEC.filter(([k])=>!['name','kind','price','src',...HIDEK].includes(k)).map(([k,l,u])=>`<span><b>${l}</b> ${fmtSpec(k,f[k])}${isFinite(f[k])&&u?` <small class="na">${u}</small>`:''}</span>`).join('');
   return `<details class="spec"><summary>${esc(f.kind||'')} · ${line}</summary><div class="specgrid">${all}</div>${f.src?`<p class="hint" style="margin:4px 0 0">출처: ${esc(f.src)}</p>`:''}</details>`;
 }
 
