@@ -824,7 +824,7 @@ const feedBase=()=>{const f=loadJSON(FKEY,null);return Array.isArray(f)&&f.lengt
 // 물: 건물 0이라 성분표 파일로는 못 올림 → 항상 원료에 넣음. 최소비용 계산에선 급여량을 그대로 두고 수분에만 반영
 const WATER={name:'물',kind:'첨가제',dm:0,price:1,src:'기본 원료'};
 const feedLib=()=>{const b=feedBase();return b.some(f=>f.name===WATER.name)?b:[...b,WATER]};
-const guides=()=>{const g=loadJSON(GKEY,{});return GDEF.filter(([k])=>!['zncu','lysmet'].includes(k)).map(([k,l,u,lo,hi,dp])=>({k,l,u,lo:g[k]&&'lo' in g[k]?g[k].lo:lo,hi:g[k]&&'hi' in g[k]?g[k].hi:hi,dp}))}; // Zn:Cu, Lys:Met 숨김
+const guides=()=>{const g=loadJSON(GKEY,{});return GDEF.filter(([k])=>!['zncu','lysmet','s','ns'].includes(k)).map(([k,l,u,lo,hi,dp])=>({k,l,u,lo:g[k]&&'lo' in g[k]?g[k].lo:lo,hi:g[k]&&'hi' in g[k]?g[k].hi:hi,dp}))}; // Zn:Cu, Lys:Met, S, N:S 숨김
 const rKey=()=>RKEY+(S.sample?'sample':CUR);
 function getRation(){
   const r=loadJSON(rKey(),null)||{rows:EXFEEDS===feedBase()?[{name:EXFEEDS[0].name,kg:22},{name:EXFEEDS[1].name,kg:3},{name:EXFEEDS[4].name,kg:10},{name:EXFEEDS[2].name,kg:2}]:[]};
@@ -1067,7 +1067,8 @@ function vRation(){
       <td class="num"><input class="btn" style="width:80px;text-align:right" type="number" min="0" step="1" data-rprice="${i}" value="${x.price??''}" placeholder="${f&&isFinite(f.price)?Math.round(f.price):'원/kg'}"></td>
       <td class="num">${f?f1(dm):'–'}</td><td class="num">${f&&c.dmi?f1(100*dm/c.dmi):'–'}</td><td class="num">${f&&isFinite(rowPrice(x,f))?Math.round(x.kg*rowPrice(x,f)).toLocaleString():'<span class="na">가격 없음</span>'}</td>
       <td><button class="btn danger" data-rdel="${i}">빼기</button></td></tr>`}).join('');
-  const ev=evalRation(c,G).map(({g,v,st,cv})=>{
+  const evAll=evalRation(c,G),hid=evAll.filter(e=>e.st==='part'||e.st==='na').map(e=>e.g.l); // 자료 부족·없음 항목은 표에서 숨김
+  const ev=evAll.filter(e=>e.st!=='part'&&e.st!=='na').map(({g,v,st,cv})=>{
     const gin=g.k==='dmi'?`예측 ${isFinite(c.pred)?f1(c.pred):'–'} 이상`:AG?`${g.lo??''} ~ ${g.hi??''}`:`<input class="btn" style="width:64px;text-align:right" type="number" step="any" data-glo="${g.k}" value="${g.lo??''}"> ~ <input class="btn" style="width:64px;text-align:right" type="number" step="any" data-ghi="${g.k}" value="${g.hi??''}">`;
     return `<tr><td>${g.l}</td><td style="text-align:left">${g.u}</td><td class="num">${gin}</td><td class="num"><b>${isFinite(v)?v.toFixed(g.dp):'–'}</b>${covNote(cv)}</td><td>${chip(ST_T[st],ST_C[st])}</td></tr>`}).join('');
   const miss=[...c.miss].filter(k=>k!=='price');
@@ -1099,7 +1100,7 @@ function vRation(){
     <div class="row" role="group" aria-label="가이드 기준 고르기"><span class="hint" style="margin:0">가이드 기준</span><button class="btn${AG?'':' primary'}" data-gmode="fixed" aria-pressed="${!AG}">고정 기준</button><button class="btn${AG?' primary':''}" data-gmode="auto" aria-pressed="${!!AG}">검정성적 자동 기준</button></div>
     ${AG?`<ul class="hint" style="margin:6px 0 10px 18px;padding:0">${AG.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     <div class="tbl"><table><thead><tr><th>항목</th><th style="text-align:left">단위</th><th>가이드</th><th>배합 결과</th><th style="text-align:left">평가</th></tr></thead><tbody>${ev}</tbody></table></div>
-    ${miss.length?`<p class="hint">일부 원료에 값이 없는 항목은 값이 있는 원료만으로 계산하고, 값이 있는 원료가 배합(건물)의 90%가 안 되면 <b>자료 부족</b>으로 표시합니다. 이런 항목은 최소비용 배합에서도 맞추지 않습니다.</p>`:''}
+    ${hid.length?`<p class="hint">원료 성분 값이 부족해 표에서 숨긴 항목: ${esc(hid.join(', '))} (값이 있는 원료가 배합 건물의 90%가 안 됨). 이런 항목은 최소비용 배합에서도 맞추지 않습니다.</p>`:''}
     ${AG?'<p class="hint">자동 기준은 목장마다 저장되는 선택이며, 값은 검정성적이 바뀌면 다시 계산됩니다. 직접 고치려면 <b>고정 기준</b>으로 바꾸세요.</p>':'<div class="row"><button class="btn" id="greset">가이드 기본값으로</button></div>'}
     <p class="note">가이드 기본값은 공개된 일반 기준(NRC 2001 등)입니다. 목장이나 회사 기준에 맞게 칸을 고치면 이 브라우저에 저장됩니다. 예측 섭취량과 에너지 요구량은 NRC 2001 식으로 계산한 근사값입니다.</p></section>`;
 }
@@ -1107,7 +1108,7 @@ function vRation(){
 function printRation(){
   const lib=feedLib(),r=rationNow(),c=calcRation(r,lib),G=curGuides(r,c),d=r.d,h=HERDS.find(x=>x.code===CUR),today=todayStr();
   const feeds=c.items.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.f.kind||'')}</td><td class="n">${f1(x.kg)}</td><td class="n">${f1(x.kg*x.f.dm/100)}</td><td class="n">${f1(100*x.kg*x.f.dm/100/c.dmi)}</td><td class="n">${isFinite(rowPrice(x,x.f))?Math.round(x.kg*rowPrice(x,x.f)).toLocaleString():'–'}</td></tr>`).join('');
-  const ev=evalRation(c,G).map(({g,v,lo,hi,st})=>`<tr><td>${g.l}</td><td>${g.u}</td><td class="n">${g.k==='dmi'?`${isFinite(c.pred)?f1(c.pred):'–'} 이상`:`${lo??''}${hi!=null?` ~ ${hi}`:lo!=null?' 이상':''}`}</td><td class="n s-${st}"><b>${isFinite(v)?v.toFixed(g.dp):'–'}</b></td><td class="s-${st}">${ST_T[st]}</td></tr>`).join('');
+  const ev=evalRation(c,G).filter(e=>e.st!=='part'&&e.st!=='na').map(({g,v,lo,hi,st})=>`<tr><td>${g.l}</td><td>${g.u}</td><td class="n">${g.k==='dmi'?`${isFinite(c.pred)?f1(c.pred):'–'} 이상`:`${lo??''}${hi!=null?` ~ ${hi}`:lo!=null?' 이상':''}`}</td><td class="n s-${st}"><b>${isFinite(v)?v.toFixed(g.dp):'–'}</b></td><td class="s-${st}">${ST_T[st]}</td></tr>`).join('');
   let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.append(pa)}
   pa.innerHTML=`<div class="ph"><div><h1>영양분석 균형 평가</h1><p>${S.sample?'예시 목장':esc(herdName())}${h&&herdInfo(h)?' · '+esc(herdInfo(h)):''}</p></div><p>작성일 ${today}</p></div>
     <p class="pk">체중 ${d.bw}kg · 유량 ${d.milk}kg · 유지방 ${d.fat}% · 유단백 ${d.prot}% · 비유일 ${d.dim}일 &nbsp;|&nbsp; 예측 건물섭취 ${f1(c.pred)}kg · 에너지 요구 ${f1(c.need)} / 공급 ${f1(c.dmi*c.nel)} Mcal · 사료비 ${Math.round(c.cost).toLocaleString()}원/두·일 (유량 kg당 ${d.milk?Math.round(c.cost/d.milk).toLocaleString():'–'}원)</p>
