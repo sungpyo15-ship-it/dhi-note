@@ -877,6 +877,33 @@ const SPEC=[['name','제품명',''],['kind','구분',''],['price','가격','원/
   ['ndf','NDF','% DM'],['adf','ADF','% DM'],['lig','리그닌','% DM'],['ndfd','NDFd 30h','% of NDF'],['pendf','peNDF','% DM'],['nfc','NFC','% DM'],['starch','전분','% DM'],['sugar','당','% DM'],['ee','조지방 EE','% DM'],['ash','조회분','% DM'],
   ['ca','Ca','% DM'],['p','P','% DM'],['mg','Mg','% DM'],['k','K','% DM'],['s','S','% DM'],['na','Na','% DM'],['cl','Cl','% DM'],['mn','Mn','mg/kg DM'],['zn','Zn','mg/kg DM'],['cu','Cu','mg/kg DM'],
   ['lys','Lys','% of CP'],['met','Met','% of CP'],['his','His','% of CP'],['src','비고','']];
+// 지금 원료 목록을 엑셀(.xlsx) 양식 그대로 만들기: 압축 없는 zip + 최소 OOXML, 외부 라이브러리 없음. 머리글 2행·단위 3행·값 4행부터 → 다시 올리면 그대로 읽힘.
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=~0;for(const x of b)c=CRCT[(c^x)&255]^(c>>>8);return ~c>>>0};
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  for(const f of files){const n=enc.encode(f.name),d=enc.encode(f.text),crc=crc32(d),h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,n.length,true);
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,n.length,true);c.setUint32(42,off,true);
+    parts.push(h,n,d);cd.push(c,n);off+=30+n.length+d.length}
+  const e=new DataView(new ArrayBuffer(22)),cdLen=cd.reduce((s,x)=>s+x.byteLength,0);
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdLen,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cd,e],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function feedsXlsx(list){
+  const x=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const col=i=>{let s='';for(let n=i+1;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s};
+  const cell=(v,r,i,st)=>{if(v==null||v===''||(typeof v==='number'&&!isFinite(v)))return'';const a=`r="${col(i)}${r}"${st?` s="${st}"`:''}`;return typeof v==='number'?`<c ${a}><v>${v}</v></c>`:`<c ${a} t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`};
+  const rows=[[`사료 성분표 (원료 업로드용) · ${todayStr()} 현재 원료 ${list.length}종 · 고친 뒤 앱 배합비 → 사료 성분표 파일 고르기로 다시 올리세요 (같은 제품명은 새 값으로 바뀜)`],SPEC.map(q=>q[1]),SPEC.map(q=>q[2]),...list.map(f=>SPEC.map(([k])=>f[k]))];
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',M='http://schemas.openxmlformats.org/',R=M+'officeDocument/2006/relationships';
+  return zipStore([
+    {name:'[Content_Types].xml',text:`${X}<Types xmlns="${M}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
+    {name:'_rels/.rels',text:`${X}<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',text:`${X}<workbook xmlns="${M}spreadsheetml/2006/main" xmlns:r="${R}"><sheets><sheet name="사료성분" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',text:`${X}<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',text:`${X}<styleSheet xmlns="${M}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFCE4D6"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+    {name:'xl/worksheets/sheet1.xml',text:`${X}<worksheet xmlns="${M}spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="3" topLeftCell="B4" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="${SPEC.length-1}" width="11" customWidth="1"/><col min="${SPEC.length}" max="${SPEC.length}" width="60" customWidth="1"/></cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,i)=>cell(v,ri+1,i,ri===1?1:0)).join('')}</row>`).join('')}</sheetData></worksheet>`}]);
+}
 // CSV that Excel opens (UTF-8 BOM). Commas inside text are replaced so the simple reader keeps the columns aligned.
 function feedsCSV(list,example){
   const cell=v=>v==null||v===''||(typeof v==='number'&&!isFinite(v))?'':String(v).replace(/[,\r\n]/g,' ');
@@ -1032,8 +1059,8 @@ function vRation(){
   return `<section class="panel"><h2>사료 성분표</h2>
     <p class="hint" style="margin-top:0">${isEx?'아직 성분표를 올리지 않아 <b>예시 원료(일반 문헌 근사값)</b>로 보여 줍니다. ':`원료 ${lib.length}개를 쓰고 있습니다. `}회사 배합사료는 '사료성분표_양식.xlsx'로, 건초·단미원료는 농사로 사료성분 엑셀로 올리면 <b>합쳐서</b> 저장됩니다(같은 이름은 새 값으로 바뀜). 성분은 건물 기준으로 읽고, NEl이 없으면 TDN으로 계산합니다. 성분표는 이 PC의 브라우저에만 저장됩니다.</p>
     <div class="row"><label class="field" for="ffile">사료 성분표 파일 고르기<input type="file" id="ffile" accept=".xlsx,.xls,.csv,.txt"></label>
-      <button class="btn primary" id="fxlsx">엑셀 양식 받기 (조사료 14종 포함)</button>${isEx?'':'<button class="btn" id="fexp">지금 원료 목록 받기</button><button class="btn danger" id="fclear">성분표 모두 지우기</button>'}</div>
-    <p class="hint"><b>엑셀 양식</b>에는 정리된 조사료 14종(회사 분석 평균 + 문헌값, 출처는 비고)이 미리 들어 있습니다. 그 아래 빈 줄에 배합사료·단미원료 성분을 넣어 올리세요. 가격은 배합비를 짤 때 급여량 표의 '가격 원/kg' 칸에 넣습니다(목장마다 따로 저장). 원료를 고치려면 <b>지금 원료 목록 받기</b>로 받은 파일을 엑셀에서 고쳐 저장한 뒤 다시 올리세요. 같은 제품명은 새 값으로 바뀌고 나머지는 그대로 남습니다. 받는 파일은 엑셀에서 열리는 CSV이며, 엑셀(.xlsx)로 저장해 올려도 됩니다.</p>
+      <button class="btn primary" id="fxlsx">${isEx?'엑셀 양식 받기 (조사료 14종 포함)':`엑셀 양식 받기 (지금 원료 ${feedBase().length}종 포함)`}</button>${isEx?'':'<button class="btn danger" id="fclear">성분표 모두 지우기</button>'}</div>
+    <p class="hint">${isEx?'<b>엑셀 양식</b>에는 정리된 조사료 14종(회사 분석 평균 + 문헌값, 출처는 비고)이 미리 들어 있습니다. 그 아래 빈 줄에 배합사료·단미원료 성분을 넣어 올리세요.':'<b>엑셀 양식 받기</b>를 누르면 지금 올라가 있는 원료 전부가 든 엑셀(.xlsx)을 받습니다. 원료를 더하거나 고친 뒤 다시 올리면 같은 제품명은 새 값으로 바뀌고 나머지는 그대로 남습니다.'} 가격은 배합비를 짤 때 급여량 표의 '가격 원/kg' 칸에 넣습니다(목장마다 따로 저장).</p>
     <p id="fmsg" class="hint" role="status"></p>
     ${saved.length?`<details><summary>원료 목록 ${saved.length}개 (구분 고치기, 삭제)</summary><div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>구분</th><th style="text-align:left">출처</th><th>건물 %</th><th>NEl</th><th>CP %</th><th>NDF %</th><th></th></tr></thead><tbody>${flist}</tbody></table></div></details>`:''}</section>
   <section class="panel"><h2>급여량 <span class="hint">${S.sample?'예시 목장':esc(herdName())} · 두당 하루, 원물 kg</span></h2>
@@ -1493,6 +1520,8 @@ $('#view').addEventListener('click',async e=>{
   if(t.dataset.gmode){const r=getRation();if(t.dataset.gmode==='auto')r.gmode='auto';else delete r.gmode;saveRation(r);render();return}
   if(t.id==='rundo'){const r=getRation();if(r.prev){r.rows=r.prev;delete r.prev;saveRation(r)}V.optmsg='';render();return}
   if(t.id==='rprint'){printRation();return}
+  if(t.id==='fxlsx'&&feedBase()!==EXFEEDS){const list=feedBase(),name=`원료_업로드_${todayStr()}.xlsx`;
+    saveBlob(name,feedsXlsx(list)).then(()=>{$('#fmsg').textContent=`"${name}"(원료 ${list.length}종)을 받았습니다. 다운로드 폴더를 확인하세요.`}).catch(err=>{$('#fmsg').textContent=err&&err.code==='declined'?'받기를 취소했습니다.':'이 화면에서는 파일을 받을 수 없습니다. GitHub 주소로 열어서 받아 주세요.'});return}
   if(t.id==='fxlsx'){ // fetch the template file, then save it the same way as other downloads (works in the installed app and inside claude.ai)
     const url=/github\.io$/.test(location.hostname)?'feed-template.xlsx':'https://sungpyo15-ship-it.github.io/dhi-note/feed-template.xlsx';
     $('#fmsg').textContent='양식을 받는 중…';
