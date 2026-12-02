@@ -1587,7 +1587,7 @@ console.assert(RULES.find(x=>x.tag==='keto').test({f:4.8,pr:3.1},40,null)&&!RULE
 console.assert(RULES.find(x=>x.tag==='sccchr').test({scc:350},150,{scc:300})&&!RULES.find(x=>x.tag==='sccnew').test({scc:350},150,{scc:300}),'scc chronic vs new');
 // ---- 사용 승인: 관리자가 구글 시트(승인_AppsScript.gs)에서 '승인'한 기기만 앱을 씀. APPROVE_URL이 비면 꺼짐 ----
 // shortcut: 화면 잠금일 뿐 공개 코드라 개발자 도구로 우회 가능(자료는 각자 브라우저에만 있음). 진짜 보안이 필요하면 로그인 서버로 바꿀 것.
-const APPROVE_URL=localStorage.getItem('dhi-note-approve-url')||'';
+const APPROVE_URL=localStorage.getItem('dhi-note-approve-url')||'https://script.google.com/macros/s/AKfycbwPk2IaISx-Nmd0hAht3CTJ4XzgERWEfHhwOuynUipglwpIFLUEv6ATaXKv_FomN9kj/exec';
 const AKEY='dhi-note-approval',AOK_DAYS=7;
 function approval(){const a=loadJSON(AKEY,{});if(!a.id){a.id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,14);localStorage.setItem(AKEY,JSON.stringify(a))}return a}
 const saveApproval=a=>localStorage.setItem(AKEY,JSON.stringify(a));
