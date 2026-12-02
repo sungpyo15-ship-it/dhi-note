@@ -148,6 +148,7 @@ td.cell .cows{gap:4px}
     <button data-tab="notice">농가 알림</button>
     <button data-tab="ration">배합비</button>
     <button data-tab="data">데이터</button>
+    <button data-tab="help">사용법</button>
   </nav>
 </header>
 <main class="wrap" id="view"></main>
@@ -342,8 +343,8 @@ function vDiag(){
   return `<section class="panel"><h2>${V.date} 검정 진단 <span class="hint">개체를 누르면 비유곡선으로 이동합니다</span></h2>
     ${cards?`<div class="rules">${cards}</div>`:'<p>이번 검정에서 기준을 벗어난 개체가 없습니다.</p>'}</section>
   <section class="panel"><h2>판정 기준</h2><ul class="crit">
-    <li>비유 110일 이내 유지방 ${T.fatHi}% 이상 또는 F/P ${T.fpHi} 초과: 케토시스·지방간 의심</li>
-    <li>비유 100일 이내 유지방 ${T.fatLo}% 미만 또는 F/P ${T.fpLo} 미만: 산독증 의심</li>
+    <li>비유 110일 이내 유지방 ${T.fatHi}% 이상 또는 F/P ${T.fpHi.toFixed(1)} 초과: 케토시스·지방간 의심</li>
+    <li>비유 100일 이내 유지방 ${T.fatLo}% 미만 또는 F/P ${T.fpLo.toFixed(1)} 미만: 산독증 의심</li>
     <li>유지방+유단백 ${T.sumLo}% 이하: 건물섭취 부족 의심 / 유단백 ${T.protLo}% 미만: 에너지 부족 의심</li>
     <li>MUN ${T.munLo} 미만 또는 ${T.munHi} 초과 (mg/dL)</li>
     <li>체세포 ${T.scc}천/mL 초과: 전월 정상이면 신규, 전월도 초과면 만성</li>
@@ -554,7 +555,7 @@ function vCmp(){
     <label class="field" for="csort">정렬<select id="csort">${[['id','개체번호'],['m','유량 높은 순'],['scc','체세포 높은 순'],['bad','주의 많은 순'],['dim','비유일 짧은 순']].map(([v,l])=>`<option value="${v}"${V.csort===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
     ${pd?'':'<p class="hint">이전 검정 기록이 없어 전월 대비 변화는 비어 있습니다.</p>'}
     <div class="tbl"><table><thead><tr><th>개체</th><th>산차</th><th>비유일</th><th>유량</th><th>전월</th><th>유지방</th><th>전월</th><th>유단백</th><th>전월</th><th>F/P</th><th>MUN</th><th>체세포</th><th>전월 체세포</th><th>에너지</th><th>단백(MUN)</th><th>건물섭취</th><th>주의</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="note">에너지: 유단백 ${T.protLo}% 미만이거나 비유 초기 F/P ${T.fpHi} 초과면 부족. 단백: MUN ${T.munLo}~${T.munHi} 밖이면 부족·과다. 건물섭취: 지방+단백 ${T.sumLo}% 이하면 부족.</p></section>`;
+    <p class="note">에너지: 유단백 ${T.protLo}% 미만이거나 비유 초기 F/P ${T.fpHi.toFixed(1)} 초과면 부족. 단백: MUN ${T.munLo}~${T.munHi} 밖이면 부족·과다. 건물섭취: 지방+단백 ${T.sumLo}% 이하면 부족.</p></section>`;
 }
 
 // ---- 번식 분석 (public reproduction KPIs; due = service + 280d, dry-off = due - 60d) ----
@@ -1056,6 +1057,76 @@ function autoGuides(r,c){
   return{G,notes};
 }
 const curGuides=(r,c)=>r.gmode==='auto'?autoGuides(r,c).G:guides();
+// ---- 사용법: 사용 설명서(클로드 문서)와 같은 내용. 고정 글이라 화면 상태와 무관 ----
+function vHelp(){
+  const sec=(id,t,b)=>`<section class="panel help" id="${id}"><h2>${t}</h2>${b}</section>`;
+  return `<style>.help h3{font-size:.98rem;margin:16px 0 6px}.help ol,.help ul{margin:6px 0 10px 20px;padding:0}.help li{margin:3px 0}.help p{margin:6px 0}.help .tbl table td,.help .tbl table th{text-align:left;white-space:normal;vertical-align:top}.help blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--bad);background:var(--bg)}</style>
+  <nav class="panel" aria-label="사용법 목차" style="padding:12px 18px"><b>목차</b> · <a href="#h-start">시작하기</a> · <a href="#h-ready">처음 준비</a> · <a href="#h-upload">검정 엑셀 올리기</a> · <a href="#h-herd">목장 등록</a> · <a href="#h-tabs">탭별 보는 법</a> · <a href="#h-ration">배합비</a> · <a href="#h-crit">판정 기준</a> · <a href="#h-note">꼭 알아 둘 점</a></nav>
+  ${sec('h-start','시작하기',`
+    <p>젖소개량사업소에서 받은 검정성적 엑셀을 올리면 우군 상태, 확인할 소, 번식 일정을 한 화면에서 볼 수 있습니다.</p>
+    <p><b>앱 주소:</b> https://sungpyo15-ship-it.github.io/dhi-note/dhi-app.html (처음 한 번 사용 승인 필요)</p>
+    <ul><li><b>링크로 받은 경우:</b> 링크를 누르면 바로 열립니다. 앱이 고쳐지면 같은 주소에서 새 버전이 보입니다.</li>
+    <li><b>PC에 앱으로 설치:</b> Chrome 주소창 오른쪽 설치 아이콘(또는 ⋮ → 앱 설치)을 누르면 바탕화면 아이콘으로 열 수 있습니다.</li></ul>
+    <p>처음 열면 <b>예시 목장</b> 데이터가 보입니다. 우리 목장 엑셀을 올리면 예시는 지워집니다.</p>`)}
+  ${sec('h-ready','처음 준비: 사용 승인과 원료 파일',`
+    <h3>사용 승인 받기 (기기마다 한 번)</h3>
+    <ol><li>앱을 열면 <b>사용 승인</b> 화면이 나옵니다.</li><li><b>이름</b>, <b>소속</b>(특약점·지역), <b>연락처</b>(선택)를 넣고 <b>승인 요청</b>을 누릅니다.</li>
+    <li>관리자에게 승인 요청을 보냈다고 알립니다.</li><li>승인되면 <b>승인됐는지 다시 확인</b>을 누르거나 앱을 새로 엽니다. 확인에 3~5초 걸릴 수 있습니다.</li></ol>
+    <ul><li>휴대폰과 PC처럼 기기나 브라우저가 다르면 각각 승인을 받아야 합니다.</li><li>한 번 승인된 기기는 인터넷이 끊겨도 열리고, 승인 여부는 7일마다 다시 확인합니다.</li></ul>
+    <h3>관리자: 승인하는 법</h3>
+    <ol><li>구글 드라이브에서 승인 시트(<b>DHI NOTE</b>)를 엽니다.</li><li>화면 맨 아래 <b>사용자</b> 탭을 누릅니다.</li>
+    <li>요청한 사람 줄의 <b>상태</b> 칸(F열)을 <code>대기</code>에서 <code>승인</code>으로 바꾸고 Enter를 누릅니다.</li><li>사용을 막으려면 <code>거절</code>로 바꿉니다.</li></ol>
+    <h3>원료 성분표 받아 올리기 (처음 한 번)</h3>
+    <ol><li>관리자에게 <b>원료_업로드.xlsx</b>를 받습니다.</li><li><b>배합비</b> 탭 → <b>사료 성분표 파일 고르기</b>에서 그 파일을 고릅니다.</li><li>"원료 ○○개를 불러왔습니다"가 나오면 끝입니다.</li></ol>
+    <blockquote>원료 성분표와 자료 파일(.json)에는 회사 제품 성분이 들어 있습니다. 팀 안에서만 주고받고 회사 밖으로 보내지 마세요.</blockquote>`)}
+  ${sec('h-upload','개량사업소 엑셀 올리기',`
+    <ol><li><b>데이터</b> 탭을 엽니다.</li><li><b>검정 엑셀 파일 고르기</b>를 눌러 개량사업소 파일(.xls)을 고치지 말고 그대로 고릅니다.</li><li>다음 달에도 같은 방법으로 올리면 달마다 기록이 쌓입니다(최대 26회).</li></ol>
+    <ul><li>유량 0인 소(건유·미검정)는 빼고 넣습니다. 분만·수정 기록도 함께 들어갑니다.</li><li>같은 달을 다시 올리면 새 값으로 바뀝니다.</li><li>잘못 올렸다면 <b>데이터 → 저장된 검정</b>에서 그 달의 <b>이 달 삭제</b>를 두 번 누릅니다.</li></ul>`)}
+  ${sec('h-herd','목장 등록하기',`
+    <p>목장은 따로 등록하지 않습니다. 처음 보는 목장의 파일을 올리면 <b>목장 이름</b>을 묻고, 파일 이름의 목장 번호로 다음 달부터는 알아서 그 목장에 넣습니다.</p>
+    <ul><li>파일 이름(예: <code>NewEX11590071202610.xls</code>)은 바꾸지 말고 그대로 올리세요.</li><li>화면 위 <b>목장</b> 칸에서 볼 목장을 고르고, <b>데이터 → 목장</b>에서 이름·사양가 구분·사료회사를 고치거나 목장을 지웁니다.</li>
+    <li><b>다른 PC로 옮기기:</b> 데이터 → <b>자료 파일로 저장</b>으로 만든 .json 파일을 다른 PC에서 <b>자료 파일 불러오기</b>로 넣으면 목장·검정·배합비·원료가 합쳐집니다.</li></ul>`)}
+  ${sec('h-tabs','탭별 보는 법',`
+    <p>화면 위 <b>검정일</b>을 바꾸면 모든 탭이 그 달 기준으로 바뀝니다. 그래프의 점에 마우스를 올리면 개체번호가 나오고, 점을 누르면 그 소의 비유곡선으로 갑니다.</p>
+    <div class="tbl"><table><thead><tr><th>탭</th><th>보여 주는 것</th></tr></thead><tbody>
+    <tr><td>목장 요약</td><td>평균 유량·유지방·유단백·MUN, 체세포 20만 초과 두수, 주의 개체, 월별 흐름(그래프를 누르면 크게)</td></tr>
+    <tr><td>우군 분석</td><td>산차·비유단계 분포, 유량 분포, 지방/단백 비율, 305일 추정 유량</td></tr>
+    <tr><td>진단</td><td>아래 판정 기준을 벗어난 소를 항목별로 묶음</td></tr>
+    <tr><td>번식 분석</td><td>공태일수·수태 당 수정 횟수, 분만·건유 예정, 임신 감정이 필요한 소</td></tr>
+    <tr><td>개체 비유곡선</td><td>한 마리의 산차별 비유곡선과 검정 기록</td></tr>
+    <tr><td>월별 추이</td><td>최근 6·12·26개월 항목별 추이</td></tr>
+    <tr><td>우군 유량·전월 비교</td><td>비유일별 유량 분포와 전월 대비 변화(▲▼)</td></tr>
+    <tr><td>농가 알림</td><td>목장에 보낼 일일 업무 문자 만들기(준비 중)</td></tr>
+    <tr><td>배합비</td><td>TMR 급여량 영양 평가, 최소비용 배합, 날짜별 저장</td></tr>
+    <tr><td>데이터</td><td>엑셀 올리기, 저장된 검정, 목장 관리, 자료 파일 저장·불러오기</td></tr></tbody></table></div>`)}
+  ${sec('h-ration','배합비 짜기',`
+    <h3>1. 원료 성분표</h3><p>처음 한 번 <b>원료_업로드.xlsx</b>를 올립니다(위 '처음 준비' 참고). 원료를 더하거나 고치려면 <b>엑셀 양식 받기</b>로 받은 파일을 고쳐 다시 올립니다. <b>물</b>은 항상 들어 있습니다(수분 100%, 1원/kg).</p>
+    <h3>2. 급여량 넣기</h3>
+    <ol><li>위 <b>목장</b> 칸에서 목장을 고릅니다. 배합비는 목장마다 따로 저장됩니다.</li><li><b>원료 추가</b> → 원료 이름을 고르고 <b>원물 kg</b>(두당 하루)을 넣습니다. 원료를 빼려면 그 줄의 <b>빼기</b>.</li>
+    <li><b>가격 원/kg</b>(원물)을 넣으면 사료비가 계산됩니다.</li><li><b>최소·최대 kg</b>을 넣으면 그 범위 안에서만 바꿉니다. 직접 넣은 양이 벗어나면 빨갛게 표시됩니다.</li>
+    <li><b>소 정보</b>(체중·유량·유지방·유단백·비유일)는 검정 평균이 자동으로 들어갑니다. 고칠 수 있습니다.</li></ol>
+    <h3>3. 영양 평가와 기준 고르기</h3><p>항목마다 배합 결과를 기준과 비교해 적정·낮음·높음으로 보여 줍니다. 원료 값이 부족한 항목은 표에서 숨기고 아래에 이름만 보여 줍니다.</p>
+    <ul><li><b>고정 기준:</b> 파워밀텍 영양균형 평가 기준값. 칸을 직접 고칠 수 있습니다.</li><li><b>검정성적 자동 기준:</b> 평균 유량·비유일·MUN·지방/단백 비로 기준을 자동으로 정하고 이유를 보여 줍니다.</li></ul>
+    <h3>4. 최소비용으로 맞추기</h3><p>표에 넣은 원료만 써서 예측 섭취량을 채우고 기준에 맞추면서 사료비가 가장 낮은 급여량을 찾습니다. 최소·최대 kg은 반드시 지키고, 못 맞춘 기준은 안내합니다. 가격이 없는 원료는 0원으로 보니 먼저 가격을 넣으세요. 마음에 들지 않으면 <b>이전 급여량으로 되돌리기</b>.</p>
+    <h3>5. 날짜별로 저장하기</h3><p>급여량 표 아래 <b>저장 날짜</b>를 고르고 <b>이 배합 저장</b>. 목록에서 불러오기·삭제(두 번 누름)할 수 있고, <b>평가표 인쇄·PDF</b>로 목장에 보여 줄 수 있습니다.</p>
+    <p class="hint">기준값과 예측 섭취량은 우군 평균 한 마리 기준의 근사값입니다. 개체 차이는 자동급이기 사료량으로 맞추세요.</p>`)}
+  ${sec('h-crit','판정 기준',`
+    <p>진단은 널리 공개된 일반 기준을 씁니다. 회사 고유 기준과는 다를 수 있습니다.</p>
+    <div class="tbl"><table><thead><tr><th>항목</th><th>기준</th><th>의심</th></tr></thead><tbody>
+    <tr><td>유지방 또는 F/P (비유 110일 이내)</td><td>유지방 ${T.fatHi}% 이상 또는 F/P ${T.fpHi.toFixed(1)} 초과</td><td>케토시스·지방간</td></tr>
+    <tr><td>유지방 또는 F/P (비유 100일 이내)</td><td>유지방 ${T.fatLo}% 미만 또는 F/P ${T.fpLo.toFixed(1)} 미만</td><td>산독증(SARA)</td></tr>
+    <tr><td>유지방 + 유단백</td><td>${T.sumLo}% 이하</td><td>건물섭취 부족</td></tr>
+    <tr><td>유단백</td><td>${T.protLo}% 미만</td><td>에너지 부족</td></tr>
+    <tr><td>MUN (mg/dL)</td><td>${T.munLo} 미만 / ${T.munHi} 초과</td><td>단백 부족 / 단백 과다</td></tr>
+    <tr><td>체세포 (천/mL)</td><td>${T.scc} 초과: 전월 정상이면 신규, 전월도 초과면 만성</td><td>유방염</td></tr>
+    <tr><td>유량 (같은 산차, 비유 30일 이후)</td><td>전월보다 ${Math.round(T.drop*100)}% 넘게 감소</td><td>유방염·파행·대사질환</td></tr></tbody></table></div>
+    <p>번식 일정: 분만예정일 = 수태일 + 280일, 건유예정일 = 분만예정일 − 60일.</p>`)}
+  ${sec('h-note','꼭 알아 둘 점',`
+    <ul><li><b>데이터는 각자 브라우저에만 저장됩니다.</b> 다른 사람이나 다른 기기에서는 보이지 않습니다. 브라우저 기록을 지우면 사라지니 가끔 <b>데이터 → 자료 파일로 저장</b>으로 백업하세요.</li>
+    <li><b>번식 기록은 엑셀에 있는 것만</b> 보입니다. 첫 수정과 마지막 수정 사이의 중간 회차는 나오지 않습니다.</li>
+    <li><b>휴대폰에서도 열리지만 PC가 편합니다.</b> 표는 옆으로 밀어서 봅니다.</li>
+    <li>불편한 점이나 더 보고 싶은 항목은 관리자에게 알려 주세요.</li></ul>`)}`;
+}
 function vRation(){
   const lib=feedLib(),isEx=feedBase()===EXFEEDS,r=rationNow(),c=calcRation(r,lib),AG=r.gmode==='auto'?autoGuides(r,c):null,G=AG?AG.G:guides(),d=r.d;
   const opts=lib.map(f=>`<option value="${esc(f.name)}">`).join('');
@@ -1415,7 +1486,7 @@ function decode(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf
 
 function render(){
   reindex();
-  if(!DATES.length)V.tab='data';
+  if(!DATES.length&&V.tab!=='help')V.tab='data';
   const rs=at(V.date);
   $('#herd').innerHTML=HERDS.length?HERDS.map(h=>`<option value="${esc(h.code)}"${h.code===CUR?' selected':''}>${esc(h.name)}</option>`).join('')+(S.sample?'<option selected>예시 목장</option>':''):'<option>예시 목장</option>';
   $('#herd').disabled=!HERDS.length;
@@ -1423,8 +1494,8 @@ function render(){
   $('#farmline').textContent=(S.sample?'예시 목장 · ':`${herdName()} · `)+(hinfo?hinfo+' · ':'')+`검정 ${DATES.length}회 누적 · ${V.date||'기록 없음'} 검정 ${rs.length}두`;
   $('#date').innerHTML=DATES.slice().reverse().map(d=>`<option${d===V.date?' selected':''}>${d}</option>`).join('');
   document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===V.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  const banner=S.sample?'<div class="banner">지금 보이는 것은 예시 데이터입니다. 데이터 탭에서 우리 목장 검정성적을 올리면 예시는 지워지고 실제 기록으로 바뀝니다.</div>':'';
-  const fn={sum:vSum,herd:vHerd,diag:vDiag,repro:vRepro,cow:vCow,trend:vTrend,cmp:vCmp,notice:vNotice,ration:vRation,data:vData}[V.tab];
+  const banner=S.sample&&V.tab!=='help'?'<div class="banner">지금 보이는 것은 예시 데이터입니다. 데이터 탭에서 우리 목장 검정성적을 올리면 예시는 지워지고 실제 기록으로 바뀝니다.</div>':'';
+  const fn={sum:vSum,herd:vHerd,diag:vDiag,repro:vRepro,cow:vCow,trend:vTrend,cmp:vCmp,notice:vNotice,ration:vRation,data:vData,help:vHelp}[V.tab];
   $('#view').innerHTML=banner+fn();
 }
 
