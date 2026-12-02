@@ -1,7 +1,7 @@
 // 젖소 검정노트 service worker: lets the installed app open without internet.
 // The page itself is network-first (so a new version shows as soon as you are online); icons/manifest are cache-first.
-const CACHE = 'dhi-note-v3';
-const SHELL = ['./dhi-app.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'dhi-note-v4';
+const SHELL = ['./dhi-app.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './feed-template.xlsx'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
