@@ -775,6 +775,8 @@ function downloadAll(){
   return{x,done:Promise.resolve()};
 }
 // Merges into what this browser already has (never deletes). File content is untrusted: keep only well-formed rows.
+// 밖에서 온 원료 목록(자료 파일·팀 원료)은 이름이 있고 건물 > 0인 줄만, 아는 항목만 숫자로 받음
+const cleanFeeds=list=>(Array.isArray(list)?list:[]).filter(f=>f&&typeof f.name==='string'&&f.name.trim()&&+f.dm>0).map(f=>{const x={name:f.name.trim().slice(0,80),kind:['배합사료','단미사료','조사료','첨가제'].includes(f.kind)?f.kind:'단미사료',src:String(f.src||'').slice(0,300)};for(const k of Object.keys(FCOL))if(!['name','kind','src'].includes(k)&&isFinite(+f[k])&&f[k]!==null&&f[k]!=='')x[k]=+f[k];return x});
 function importAll(o){
   if(!o||o.app!=='dhi-note'||!Array.isArray(o.herds))throw new Error('검정노트 자료 파일이 아닙니다. "자료 파일로 저장"으로 만든 .json 파일을 골라 주세요.');
   let nh=0,nr=0,ne=0;
@@ -796,7 +798,7 @@ function importAll(o){
   for(const c of Array.isArray(o.contacts)?o.contacts:[])if(c&&c.name&&c.phone&&!FARMS.some(f=>f.phone===c.phone))FARMS.push({name:String(c.name),owner:String(c.owner||''),phone:String(c.phone)});
   saveFarms();
   // 원료 성분표: 이름이 있고 건물 > 0인 줄만, 아는 항목만 숫자로 받음 (같은 이름은 파일 값으로 바뀜)
-  const nf=(Array.isArray(o.feeds)?o.feeds:[]).filter(f=>f&&typeof f.name==='string'&&f.name.trim()&&+f.dm>0).map(f=>{const x={name:f.name.trim(),kind:['배합사료','단미사료','조사료','첨가제'].includes(f.kind)?f.kind:'단미사료',src:String(f.src||'')};for(const k of Object.keys(FCOL))if(!['name','kind'].includes(k)&&isFinite(+f[k])&&f[k]!==null&&f[k]!=='')x[k]=+f[k];return x});
+  const nf=cleanFeeds(o.feeds);
   if(nf.length)mergeFeeds(nf);
   if(HERDS.length)loadHerd(CUR&&HERDS.some(h=>h.code===CUR)?CUR:HERDS[0].code);
   return{nh,nr,ne,nf:nf.length};
@@ -1150,7 +1152,7 @@ function vRation(){
   return `<section class="panel"><h2>사료 성분표</h2>
     <p class="hint" style="margin-top:0">${isEx?'아직 성분표를 올리지 않아 <b>예시 원료(일반 문헌 근사값)</b>로 보여 줍니다. ':`원료 ${lib.length}개를 쓰고 있습니다. `}팀에서 받은 '원료_업로드.xlsx'(또는 농사로 사료성분 엑셀)를 올리면 <b>합쳐서</b> 저장됩니다(같은 이름은 새 값으로 바뀜). 성분은 건물 기준으로 읽고, NEl이 없으면 TDN으로 계산합니다. 성분표는 이 PC의 브라우저에만 저장됩니다.</p>
     <div class="row"><label class="field" for="ffile">사료 성분표 파일 고르기<input type="file" id="ffile" accept=".xlsx,.xls,.csv,.txt"></label>
-      <button class="btn primary" id="fxlsx">엑셀 양식 받기</button>${isEx?'':'<button class="btn danger" id="fclear">성분표 모두 지우기</button>'}</div>
+      <button class="btn primary" id="fxlsx">엑셀 양식 받기</button>${isEx?'':'<button class="btn danger" id="fclear">성분표 모두 지우기</button>'}${!isEx&&APPROVE_URL&&approval().admin?'<button class="btn" id="fshare">이 원료를 팀 기본값으로 올리기</button>':''}</div>
     <p class="hint">${isEx?'<b>엑셀 양식</b>에는 정리된 조사료 14종(회사 분석 평균 + 문헌값, 출처는 비고)이 미리 들어 있습니다. 그 아래 빈 줄에 배합사료·단미원료 성분을 넣어 올리세요.':'<b>엑셀 양식 받기</b>를 누르면 지금 올라가 있는 원료 전부가 든 엑셀(.xlsx)을 받습니다. 원료를 더하거나 고친 뒤 다시 올리면 같은 제품명은 새 값으로 바뀌고 나머지는 그대로 남습니다.'} 가격은 배합비를 짤 때 급여량 표의 '가격 원/kg' 칸에 넣습니다(목장마다 따로 저장).</p>
     <p id="fmsg" class="hint" role="status"></p>
     ${saved.length?`<details><summary>원료 목록 ${saved.length}개 (구분 고치기, 삭제)</summary><div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>구분</th><th style="text-align:left">출처</th><th>건물 %</th><th>NEl</th><th>CP %</th><th>NDF %</th><th></th></tr></thead><tbody>${flist}</tbody></table></div></details>`:''}</section>
@@ -1591,6 +1593,9 @@ $('#view').addEventListener('click',async e=>{
   if(t.id==='radd'){const r=getRation();r.rows.push({name:'',kg:0});saveRation(r);render();return}
   if(t.dataset.rdel){const r=getRation();r.rows.splice(+t.dataset.rdel,1);saveRation(r);render();return}
   if(t.id==='greset'){try{localStorage.removeItem(GKEY)}catch(err){}render();return}
+  if(t.id==='fshare'){if(armed(t,'한 번 더 누르면 팀 원료를 바꿉니다')){const list=feedBase();$('#fmsg').textContent='올리는 중…';
+    askApprove({action:'setfeeds',id:approval().id,feeds:list}).then(x=>{if(!x.ok)throw new Error(x.error);localStorage.setItem(FVKEY,x.ver);$('#fmsg').textContent=`원료 ${x.n}개를 팀 기본값으로 올렸습니다. 승인된 팀원이 앱을 열면 자동으로 받습니다.`})
+      .catch(err=>{$('#fmsg').textContent=String(err.message).includes('not admin')?'관리자만 올릴 수 있습니다(승인 시트 상태가 "관리자"인 기기).':'올리지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'})}return}
   if(t.id==='fclear'){if(armed(t,'한 번 더 누르면 성분표 삭제')){try{localStorage.removeItem(FKEY)}catch(err){}render()}return}
   if(t.dataset.fdel){if(armed(t,'한 번 더')){const all=loadJSON(FKEY,[]);all.splice(+t.dataset.fdel,1);saveFeedList(all);render()}return}
   if(t.id==='ropt'){
@@ -1667,13 +1672,25 @@ const AKEY='dhi-note-approval',AOK_DAYS=7;
 function approval(){const a=loadJSON(AKEY,{});if(!a.id){a.id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,14);localStorage.setItem(AKEY,JSON.stringify(a))}return a}
 const saveApproval=a=>localStorage.setItem(AKEY,JSON.stringify(a));
 async function askApprove(body){const r=await fetch(APPROVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);const x=await r.json();if(x&&x.status!=null)x.status=String(x.status).replace(/\s/g,'');return x} // 시트에 '승인 '처럼 공백이 들어가도 인정
+const okSt=st=>st==='승인'||st==='관리자';
+// 팀 원료: 승인된 기기는 열 때 관리자가 올린 원료를 받음. 버전이 바뀐 때만 합침(같은 이름은 팀 값으로, 내가 더한 원료는 그대로)
+const FVKEY='dhi-note-feeds-ver';
+function syncTeamFeeds(){
+  if(!APPROVE_URL)return;
+  askApprove({action:'feeds',id:approval().id}).then(x=>{
+    if(!x||!x.ok||!x.ver||x.ver===localStorage.getItem(FVKEY))return;
+    const nf=cleanFeeds(x.feeds);if(!nf.length)return;
+    mergeFeeds(nf);localStorage.setItem(FVKEY,x.ver);
+    if(V.tab==='ration'){render();const m=$('#fmsg');if(m)m.textContent=`팀 원료 ${nf.length}개를 받았습니다.`}
+  }).catch(()=>{});
+}
 async function gate(){
   if(!APPROVE_URL)return true;
   const a=approval();
   if(a.ok&&Date.now()-(a.at||0)<AOK_DAYS*864e5){ // 최근 승인 확인됨 → 바로 열고 뒤에서 취소 여부만 확인
-    askApprove({action:'status',id:a.id}).then(x=>{if(x&&x.status==='승인'){a.at=Date.now();saveApproval(a)}else if(x&&x.ok){a.ok=false;saveApproval(a);location.reload()}}).catch(()=>{});
+    askApprove({action:'status',id:a.id}).then(x=>{if(x&&okSt(x.status)){a.at=Date.now();a.admin=x.status==='관리자';saveApproval(a)}else if(x&&x.ok){a.ok=false;saveApproval(a);location.reload()}}).catch(()=>{});
     return true}
-  try{const x=await askApprove({action:'status',id:a.id});if(x.status==='승인'){a.ok=true;a.at=Date.now();saveApproval(a);return true}a.ok=false;saveApproval(a);showGate(x.status)}
+  try{const x=await askApprove({action:'status',id:a.id});if(okSt(x.status)){a.ok=true;a.at=Date.now();a.admin=x.status==='관리자';saveApproval(a);return true}a.ok=false;saveApproval(a);showGate(x.status)}
   catch(e){if(a.ok)return true;showGate('offline')} // 전에 승인받은 기기는 인터넷이 끊겨도 열림
   return false}
 function showGate(st,msg){
@@ -1686,13 +1703,13 @@ function showGate(st,msg){
     <label class="field" for="gorg">소속 (특약점·지역)<input id="gorg" class="btn" style="cursor:text" maxlength="60"></label>
     <label class="field" for="gtel">연락처 (선택)<input id="gtel" class="btn" style="cursor:text" maxlength="20" inputmode="tel" autocomplete="tel"></label></div>
     <div class="row" style="margin-top:8px"><button class="btn primary" id="greq">승인 요청</button></div>`);
-  const rc=$('#grecheck');if(rc)rc.onclick=()=>{$('#gmsg').textContent='확인 중…';gate().then(ok=>{if(ok)render()})};
+  const rc=$('#grecheck');if(rc)rc.onclick=()=>{$('#gmsg').textContent='확인 중…';gate().then(ok=>{if(ok){render();syncTeamFeeds()}})};
   const rq=$('#greq');if(rq)rq.onclick=()=>{const name=$('#gname').value.trim();if(!name){$('#gmsg').textContent='이름을 넣어 주세요.';return}
     rq.disabled=true;$('#gmsg').textContent='보내는 중…';
     askApprove({action:'request',id:approval().id,name,org:$('#gorg').value.trim(),tel:$('#gtel').value.trim()})
-      .then(x=>{if(!x.ok)throw new Error(x.error);showGate(x.status==='승인'?'대기':x.status)}).catch(()=>{rq.disabled=false;$('#gmsg').textContent='보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'})};
+      .then(x=>{if(!x.ok)throw new Error(x.error);showGate(okSt(x.status)?'대기':x.status)}).catch(()=>{rq.disabled=false;$('#gmsg').textContent='보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'})};
 }
-gate().then(ok=>{if(ok)render()});
+gate().then(ok=>{if(ok){render();syncTeamFeeds()}});
 </script>
 
 </body></html>
