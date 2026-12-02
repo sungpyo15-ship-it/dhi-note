@@ -811,11 +811,14 @@ const GDEF=[['dmi','건물섭취량','kg/일',null,null,1],['dmibw','건물섭�
   ['nfc','NFC','%',35,42,1],['starch','전분','%',24,28,1],['ee','조지방','%',3,6,1],
   ['ca','Ca','%',.6,1.0,2],['p','P','%',.35,.42,2],['capr','Ca : P','비율',1.5,2.0,2],['mg','Mg','%',.25,.35,2],['k','K','%',1.0,1.5,2],['s','S','%',.2,.25,2],['ns','N : S','비율',10,12,1],['zncu','Zn : Cu','비율',3,5,1],['lysmet','Lys : Met','비율',2.8,3.2,2]];
 function loadJSON(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}}
-const feedLib=()=>{const f=loadJSON(FKEY,null);return Array.isArray(f)&&f.length?f:EXFEEDS};
+const feedBase=()=>{const f=loadJSON(FKEY,null);return Array.isArray(f)&&f.length?f:EXFEEDS};
+// 물: 건물 0이라 성분표 파일로는 못 올림 → 항상 원료에 넣음. 최소비용 계산에선 급여량을 그대로 두고 수분에만 반영
+const WATER={name:'물',kind:'첨가제',dm:0,price:1,src:'기본 원료'};
+const feedLib=()=>{const b=feedBase();return b.some(f=>f.name===WATER.name)?b:[...b,WATER]};
 const guides=()=>{const g=loadJSON(GKEY,{});return GDEF.map(([k,l,u,lo,hi,dp])=>({k,l,u,lo:g[k]&&'lo' in g[k]?g[k].lo:lo,hi:g[k]&&'hi' in g[k]?g[k].hi:hi,dp}))};
 const rKey=()=>RKEY+(S.sample?'sample':CUR);
 function getRation(){
-  const r=loadJSON(rKey(),null)||{rows:EXFEEDS===feedLib()?[{name:EXFEEDS[0].name,kg:22},{name:EXFEEDS[1].name,kg:3},{name:EXFEEDS[4].name,kg:10},{name:EXFEEDS[2].name,kg:2}]:[]};
+  const r=loadJSON(rKey(),null)||{rows:EXFEEDS===feedBase()?[{name:EXFEEDS[0].name,kg:22},{name:EXFEEDS[1].name,kg:3},{name:EXFEEDS[4].name,kg:10},{name:EXFEEDS[2].name,kg:2}]:[]};
   const rs=at(V.date);
   r.d={bw:650,milk:+f1(avg(rs,x=>x.m)||32),fat:+f2(avg(rs,x=>x.f)||3.9),prot:+f2(avg(rs,x=>x.pr)||3.2),dim:Math.round(avg(rs,dim)||150)}; // defaults from this 검정
   return r;
@@ -913,7 +916,7 @@ function lpMin(c,rows){
 const rowPrice=(x,f)=>isFinite(x.price)?x.price:f?f.price:NaN;
 // Builds the LP from the ration rows (candidate feeds, min/max 원물 kg) and the guides; returns new 원물 kg per row + skipped guides.
 function optimizeRation(r,lib,G){
-  const by=new Map(lib.map(f=>[f.name,f])),idx=r.rows.map((x,i)=>i).filter(i=>by.get(r.rows[i].name)),F=idx.map(i=>by.get(r.rows[i].name)),n=F.length;
+  const by=new Map(lib.map(f=>[f.name,f])),idx=r.rows.map((x,i)=>i).filter(i=>by.get(r.rows[i].name)?.dm>0),W=r.rows.reduce((s,x)=>s+(by.get(x.name)?.dm===0?x.kg||0:0),0),F=idx.map(i=>by.get(r.rows[i].name)),n=F.length;
   if(!n)return{err:'성분표에 있는 원료가 없습니다.'};
   const c0=calcRation(r,lib),D=c0.pred,need=c0.need,bw=r.d.bw,nv=[],rows=[],skipped=[],pen=[];
   const soft=(a,op,b,scale,label)=>{const k=nv.length;nv.push(label);pen.push(1e6/(Math.max(D,1)*Math.max(Math.abs(scale),0.01)));rows.push({a,op,b,soft:k,sign:op==='>='?1:-1})};
@@ -932,7 +935,7 @@ function optimizeRation(r,lib,G){
     else if(g.k==='lysmet'){if(!has('cp','lys','met')){skipped.push(g.l);continue}coef=b=>F.map(f=>f.cp*(f.lys-b*f.met))}
     else if(g.k==='ndfbw'){if(!has('ndf')){skipped.push(g.l);continue}coef=()=>F.map(f=>f.ndf/100);rhs=b=>b*bw/100}
     else if(g.k==='energy'){if(!has('nel')){skipped.push(g.l);continue}coef=()=>F.map(f=>f.nel);rhs=b=>b/100*need}
-    else if(g.k==='moist'){coef=b=>F.map(f=>1-(1-b/100)*100/f.dm)}
+    else if(g.k==='moist'){coef=b=>F.map(f=>1-(1-b/100)*100/f.dm);rhs=b=>(1-b/100)*W} // 물 W kg도 원물에 포함
     else continue;
     // aim 0.5% inside the range so rounding the result to 0.1 kg doesn't push a value just outside it
     for(const [op,b0] of lim){const b=b0*(op==='>='?1.005:0.995),a=coef(b);soft(a,g.k==='moist'?(op==='>='?'<=':'>='):op,rhs(b),b,g.l)}
@@ -977,7 +980,7 @@ function evalRation(c,G){return G.map(g=>{const v=c[g.k],lo=g.k==='dmi'?c.pred:g
 const ST_T={na:'자료 없음',part:'자료 부족',lo:'낮음',hi:'높음',ok:'적정'},ST_C={na:'nt',part:'nt',lo:'lo',hi:'hi',ok:'ok'};
 const covNote=(cv)=>cv!=null&&cv<0.999?` <small class="na">(배합 ${Math.round(cv*100)}%만 값 있음)</small>`:'';
 function vRation(){
-  const lib=feedLib(),isEx=lib===EXFEEDS,r=rationNow(),c=calcRation(r,lib),G=guides(),d=r.d;
+  const lib=feedLib(),isEx=feedBase()===EXFEEDS,r=rationNow(),c=calcRation(r,lib),G=guides(),d=r.d;
   const opts=lib.map(f=>`<option value="${esc(f.name)}">`).join('');
   const num=(attr,i,v,wd=70)=>`<input class="btn" style="width:${wd}px;text-align:right" type="number" min="0" step="0.1" ${attr}="${i}" value="${v??''}">`;
   const rows=r.rows.map((x,i)=>{const f=lib.find(y=>y.name===x.name),dm=f?x.kg*f.dm/100:NaN;
@@ -991,7 +994,7 @@ function vRation(){
     const gin=g.k==='dmi'?`예측 ${isFinite(c.pred)?f1(c.pred):'–'} 이상`:`<input class="btn" style="width:64px;text-align:right" type="number" step="any" data-glo="${g.k}" value="${g.lo??''}"> ~ <input class="btn" style="width:64px;text-align:right" type="number" step="any" data-ghi="${g.k}" value="${g.hi??''}">`;
     return `<tr><td>${g.l}</td><td style="text-align:left">${g.u}</td><td class="num">${gin}</td><td class="num"><b>${isFinite(v)?v.toFixed(g.dp):'–'}</b>${covNote(cv)}</td><td>${chip(ST_T[st],ST_C[st])}</td></tr>`}).join('');
   const miss=[...c.miss].filter(k=>k!=='price');
-  const saved=isEx?[]:lib;
+  const saved=isEx?[]:feedBase();
   const flist=saved.map((f,i)=>`<tr><td style="text-align:left">${esc(f.name)}</td><td><select data-fkind="${i}">${['배합사료','단미사료','조사료','첨가제'].map(k=>`<option${f.kind===k?' selected':''}>${k}</option>`).join('')}</select></td>
     <td style="text-align:left" class="na">${esc(f.src||'')}</td><td class="num">${isFinite(f.dm)?f1(f.dm):'–'}</td><td class="num">${isFinite(f.nel)?f2(f.nel):'–'}</td><td class="num">${isFinite(f.cp)?f1(f.cp):'–'}</td><td class="num">${isFinite(f.ndf)?f1(f.ndf):'–'}</td>
     <td><button class="btn danger" data-fdel="${i}">삭제</button></td></tr>`).join('');
