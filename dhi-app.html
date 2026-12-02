@@ -1591,7 +1591,7 @@ const APPROVE_URL=localStorage.getItem('dhi-note-approve-url')||'https://script.
 const AKEY='dhi-note-approval',AOK_DAYS=7;
 function approval(){const a=loadJSON(AKEY,{});if(!a.id){a.id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,14);localStorage.setItem(AKEY,JSON.stringify(a))}return a}
 const saveApproval=a=>localStorage.setItem(AKEY,JSON.stringify(a));
-async function askApprove(body){const r=await fetch(APPROVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()}
+async function askApprove(body){const r=await fetch(APPROVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);const x=await r.json();if(x&&x.status!=null)x.status=String(x.status).replace(/\s/g,'');return x} // 시트에 '승인 '처럼 공백이 들어가도 인정
 async function gate(){
   if(!APPROVE_URL)return true;
   const a=approval();
