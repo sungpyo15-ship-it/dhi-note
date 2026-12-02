@@ -894,7 +894,7 @@ function feedsXlsx(list){
   const x=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const col=i=>{let s='';for(let n=i+1;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s};
   const cell=(v,r,i,st)=>{if(v==null||v===''||(typeof v==='number'&&!isFinite(v)))return'';const a=`r="${col(i)}${r}"${st?` s="${st}"`:''}`;return typeof v==='number'?`<c ${a}><v>${v}</v></c>`:`<c ${a} t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`};
-  const rows=[[`사료 성분표 (원료 업로드용) · ${todayStr()} 현재 원료 ${list.length}종 · 고친 뒤 앱 배합비 → 사료 성분표 파일 고르기로 다시 올리세요 (같은 제품명은 새 값으로 바뀜)`],SPEC.map(q=>q[1]),SPEC.map(q=>q[2]),...list.map(f=>SPEC.map(([k])=>f[k]))];
+  const rows=[[list.length?`사료 성분표 (원료 업로드용) · ${todayStr()} 현재 원료 ${list.length}종 · 고친 뒤 앱 배합비 → 사료 성분표 파일 고르기로 다시 올리세요 (같은 제품명은 새 값으로 바뀜)`:`사료 성분표 (원료 업로드용) · 4행부터 원료 하나에 한 줄씩, 숫자만 건물 기준으로 넣고 앱 배합비 → 사료 성분표 파일 고르기로 올리세요`],SPEC.map(q=>q[1]),SPEC.map(q=>q[2]),...list.map(f=>SPEC.map(([k])=>f[k]))];
   const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',M='http://schemas.openxmlformats.org/',R=M+'officeDocument/2006/relationships';
   return zipStore([
     {name:'[Content_Types].xml',text:`${X}<Types xmlns="${M}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
@@ -1059,8 +1059,8 @@ function vRation(){
   return `<section class="panel"><h2>사료 성분표</h2>
     <p class="hint" style="margin-top:0">${isEx?'아직 성분표를 올리지 않아 <b>예시 원료(일반 문헌 근사값)</b>로 보여 줍니다. ':`원료 ${lib.length}개를 쓰고 있습니다. `}회사 배합사료는 '사료성분표_양식.xlsx'로, 건초·단미원료는 농사로 사료성분 엑셀로 올리면 <b>합쳐서</b> 저장됩니다(같은 이름은 새 값으로 바뀜). 성분은 건물 기준으로 읽고, NEl이 없으면 TDN으로 계산합니다. 성분표는 이 PC의 브라우저에만 저장됩니다.</p>
     <div class="row"><label class="field" for="ffile">사료 성분표 파일 고르기<input type="file" id="ffile" accept=".xlsx,.xls,.csv,.txt"></label>
-      <button class="btn primary" id="fxlsx">${isEx?'엑셀 양식 받기 (조사료 14종 포함)':`엑셀 양식 받기 (지금 원료 ${feedBase().length}종 포함)`}</button>${isEx?'':'<button class="btn danger" id="fclear">성분표 모두 지우기</button>'}</div>
-    <p class="hint">${isEx?'<b>엑셀 양식</b>에는 정리된 조사료 14종(회사 분석 평균 + 문헌값, 출처는 비고)이 미리 들어 있습니다. 그 아래 빈 줄에 배합사료·단미원료 성분을 넣어 올리세요.':'<b>엑셀 양식 받기</b>를 누르면 지금 올라가 있는 원료 전부가 든 엑셀(.xlsx)을 받습니다. 원료를 더하거나 고친 뒤 다시 올리면 같은 제품명은 새 값으로 바뀌고 나머지는 그대로 남습니다.'} 가격은 배합비를 짤 때 급여량 표의 '가격 원/kg' 칸에 넣습니다(목장마다 따로 저장).</p>
+      <button class="btn primary" id="fxlsx">${isEx?'엑셀 양식 받기 (빈 양식)':`엑셀 양식 받기 (지금 원료 ${feedBase().length}종 포함)`}</button>${isEx?'':'<button class="btn danger" id="fclear">성분표 모두 지우기</button>'}</div>
+    <p class="hint">${isEx?'<b>엑셀 양식 받기</b>로 빈 양식을 받아 4행부터 원료 성분을 넣고 올리세요.':'<b>엑셀 양식 받기</b>를 누르면 지금 올라가 있는 원료 전부가 든 엑셀(.xlsx)을 받습니다. 원료를 더하거나 고친 뒤 다시 올리면 같은 제품명은 새 값으로 바뀌고 나머지는 그대로 남습니다.'} 가격은 배합비를 짤 때 급여량 표의 '가격 원/kg' 칸에 넣습니다(목장마다 따로 저장).</p>
     <p id="fmsg" class="hint" role="status"></p>
     ${saved.length?`<details><summary>원료 목록 ${saved.length}개 (구분 고치기, 삭제)</summary><div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>구분</th><th style="text-align:left">출처</th><th>건물 %</th><th>NEl</th><th>CP %</th><th>NDF %</th><th></th></tr></thead><tbody>${flist}</tbody></table></div></details>`:''}</section>
   <section class="panel"><h2>급여량 <span class="hint">${S.sample?'예시 목장':esc(herdName())} · 두당 하루, 원물 kg</span></h2>
@@ -1520,16 +1520,8 @@ $('#view').addEventListener('click',async e=>{
   if(t.dataset.gmode){const r=getRation();if(t.dataset.gmode==='auto')r.gmode='auto';else delete r.gmode;saveRation(r);render();return}
   if(t.id==='rundo'){const r=getRation();if(r.prev){r.rows=r.prev;delete r.prev;saveRation(r)}V.optmsg='';render();return}
   if(t.id==='rprint'){printRation();return}
-  if(t.id==='fxlsx'&&feedBase()!==EXFEEDS){const list=feedBase(),name=`원료_업로드_${todayStr()}.xlsx`;
-    saveBlob(name,feedsXlsx(list)).then(()=>{$('#fmsg').textContent=`"${name}"(원료 ${list.length}종)을 받았습니다. 다운로드 폴더를 확인하세요.`}).catch(err=>{$('#fmsg').textContent=err&&err.code==='declined'?'받기를 취소했습니다.':'이 화면에서는 파일을 받을 수 없습니다. GitHub 주소로 열어서 받아 주세요.'});return}
-  if(t.id==='fxlsx'){ // fetch the template file, then save it the same way as other downloads (works in the installed app and inside claude.ai)
-    const url=/github\.io$/.test(location.hostname)?'feed-template.xlsx':'https://sungpyo15-ship-it.github.io/dhi-note/feed-template.xlsx';
-    $('#fmsg').textContent='양식을 받는 중…';
-    fetch(url,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()})
-      .then(b=>saveBlob('원료_업로드_양식.xlsx',b)).then(()=>{$('#fmsg').textContent='"원료_업로드_양식.xlsx"를 받았습니다. 다운로드 폴더를 확인하세요.'})
-      .catch(err=>{$('#fmsg').textContent=err&&err.code==='declined'?'받기를 취소했습니다.':'양식을 받지 못했습니다. 인터넷 연결을 확인하거나 GitHub 주소(sungpyo15-ship-it.github.io/dhi-note/dhi-app.html)에서 다시 눌러 주세요.'});
-    return;
-  }
+  if(t.id==='fxlsx'){const list=feedBase()===EXFEEDS?[]:feedBase(),name=list.length?`원료_업로드_${todayStr()}.xlsx`:'원료_업로드_양식.xlsx';
+    saveBlob(name,feedsXlsx(list)).then(()=>{$('#fmsg').textContent=`"${name}"`+(list.length?`(원료 ${list.length}종)`:'')+`을 받았습니다. 다운로드 폴더를 확인하세요.`}).catch(err=>{$('#fmsg').textContent=err&&err.code==='declined'?'받기를 취소했습니다.':'이 화면에서는 파일을 받을 수 없습니다. GitHub 주소로 열어서 받아 주세요.'});return}
   if(t.id==='ftpl'||t.id==='fexp'){
     const tpl=t.id==='ftpl',list=tpl?[]:loadJSON(FKEY,[]),name=tpl?'사료성분표_양식.csv':`사료성분표_${todayStr()}.csv`;
     saveText(name,feedsCSV(list,tpl),'text/csv').then(()=>{$('#fmsg').textContent=`"${name}"을 받았습니다. 다운로드 폴더를 확인하세요.`}).catch(err=>{$('#fmsg').textContent=err&&err.code==='declined'?'받기를 취소했습니다.':'이 화면에서는 파일을 받을 수 없습니다. GitHub 주소로 열어서 받아 주세요.'});
