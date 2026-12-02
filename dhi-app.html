@@ -986,8 +986,32 @@ function evalRation(c,G){return G.map(g=>{const v=c[g.k],lo=g.k==='dmi'?c.pred:g
   return{g,v,lo,hi,cv,st:!isFinite(v)?'na':cv!=null&&cv<0.9?'part':lo!=null&&v<lo*(g.k==='dmi'?0.97:1)?'lo':hi!=null&&v>hi?'hi':'ok'}})}
 const ST_T={na:'자료 없음',part:'자료 부족',lo:'낮음',hi:'높음',ok:'적정'},ST_C={na:'nt',part:'nt',lo:'lo',hi:'hi',ok:'ok'};
 const covNote=(cv)=>cv!=null&&cv<0.999?` <small class="na">(배합 ${Math.round(cv*100)}%만 값 있음)</small>`:'';
+// 검정성적 자동 기준: 고정 기준을 출발점으로 우군 평균 유량·비유일·MUN·유지방/유단백 비에 맞춰 범위를 옮김 (공개 일반 기준 수준의 근사).
+// shortcut: 우군 평균 한 마리 기준. 고능력/저능력 그룹 TMR이 필요하면 그룹별로 r.d를 바꿔 계산하도록 확장.
+function autoGuides(r,c){
+  const G=guides().map(g=>({...g})),by=Object.fromEntries(G.map(g=>[g.k,g])),d=r.d,rs=at(V.date),notes=[];
+  const set=(k,lo,hi)=>{by[k].lo=lo;by[k].hi=hi};
+  const add=(k,dlo,dhi)=>{const g=by[k];if(g.lo!=null)g.lo=+(g.lo+dlo).toFixed(3);if(g.hi!=null)g.hi=+(g.hi+dhi).toFixed(3)};
+  // 요구÷예측섭취는 섭취량 할인 전 값이라 일반 기준보다 낮게 나오기 쉬움 → 고정 하한 아래로는 내리지 않음
+  if(isFinite(c.need)&&c.pred>0){const base=by.nel.lo??1.6,req=c.need/c.pred,lo=Math.min(1.8,Math.max(base,req));set('nel',+lo.toFixed(2),+(lo+0.12).toFixed(2));notes.push(`NEl: 에너지 요구 ${f1(c.need)} Mcal ÷ 예측 섭취 ${f1(c.pred)} kg = ${req.toFixed(2)}`+(req<base?` → 고정 하한 ${base} 유지`:` → ${lo.toFixed(2)} 이상`))}
+  const b=d.milk<25?0:d.milk<35?1:d.milk<45?2:3;
+  set('cp',...[[15,16.5],[16,17.5],[16.5,18],[17,18.5]][b]);set('rup',...[[30,36],[33,38],[35,40],[37,42]][b]);
+  set('ca',...[[.55,.8],[.6,.9],[.65,1.0],[.7,1.0]][b]);set('p',...[[.32,.38],[.34,.4],[.36,.42],[.38,.44]][b]);
+  notes.push(`CP·RUP·Ca·P: 평균 유량 ${f1(d.milk)} kg 구간(${['25 미만','25~35','35~45','45 이상'][b]})`);
+  if(d.dim<100){set('starch',25,29);set('nfc',38,42);set('ndf',28,32);set('fndf',19,22);notes.push(`전분·NFC·NDF: 평균 비유일 ${d.dim}일 (비유 초기)`)}
+  else if(d.dim>200){set('starch',20,25);set('nfc',34,40);set('ndf',32,38);set('fndf',21,26);notes.push(`전분·NFC·NDF: 평균 비유일 ${d.dim}일 (비유 후기)`)}
+  else notes.push(`전분·NFC·NDF: 평균 비유일 ${d.dim}일 (비유 중기, 고정 기준 그대로)`);
+  const mun=avg(rs,x=>x.mun);
+  if(mun>16){add('cp',-.5,-.5);add('rdp',-.5,-.5);notes.push(`MUN 평균 ${f1(mun)} (높음) → CP·RDP 0.5 낮춤`)}
+  else if(mun<10){add('cp',.5,.5);add('rdp',.5,.5);notes.push(`MUN 평균 ${f1(mun)} (낮음) → CP·RDP 0.5 올림`)}
+  const fp=rs.filter(x=>x.pr>0),n=fp.length||1,low=fp.filter(x=>x.f/x.pr<1).length/n,high=fp.filter(x=>x.f/x.pr>1.4).length/n;
+  if(low>.25){add('pendf',2,0);add('fndf',1,1);add('starch',0,-2);add('nfc',0,-2);notes.push(`유지방/유단백 1.0 미만 ${Math.round(low*100)}% (산독증 신호) → 유효섬유·조사료 NDF 올리고 전분·NFC 상한 2 낮춤`)}
+  if(high>.2&&d.dim<120){add('nel',.03,.03);notes.push(`유지방/유단백 1.4 초과 ${Math.round(high*100)}% (초기 에너지 부족 신호) → NEl 0.03 올림`)}
+  return{G,notes};
+}
+const curGuides=(r,c)=>r.gmode==='auto'?autoGuides(r,c).G:guides();
 function vRation(){
-  const lib=feedLib(),isEx=feedBase()===EXFEEDS,r=rationNow(),c=calcRation(r,lib),G=guides(),d=r.d;
+  const lib=feedLib(),isEx=feedBase()===EXFEEDS,r=rationNow(),c=calcRation(r,lib),AG=r.gmode==='auto'?autoGuides(r,c):null,G=AG?AG.G:guides(),d=r.d;
   const opts=lib.map(f=>`<option value="${esc(f.name)}">`).join('');
   const num=(attr,i,v,wd=70)=>`<input class="btn" style="width:${wd}px;text-align:right" type="number" min="0" step="0.1" ${attr}="${i}" value="${v??''}">`;
   const rows=r.rows.map((x,i)=>{const f=lib.find(y=>y.name===x.name),dm=f?x.kg*f.dm/100:NaN;
@@ -998,7 +1022,7 @@ function vRation(){
       <td class="num">${f?f1(dm):'–'}</td><td class="num">${f&&c.dmi?f1(100*dm/c.dmi):'–'}</td><td class="num">${f&&isFinite(rowPrice(x,f))?Math.round(x.kg*rowPrice(x,f)).toLocaleString():'<span class="na">가격 없음</span>'}</td>
       <td><button class="btn danger" data-rdel="${i}">빼기</button></td></tr>`}).join('');
   const ev=evalRation(c,G).map(({g,v,st,cv})=>{
-    const gin=g.k==='dmi'?`예측 ${isFinite(c.pred)?f1(c.pred):'–'} 이상`:`<input class="btn" style="width:64px;text-align:right" type="number" step="any" data-glo="${g.k}" value="${g.lo??''}"> ~ <input class="btn" style="width:64px;text-align:right" type="number" step="any" data-ghi="${g.k}" value="${g.hi??''}">`;
+    const gin=g.k==='dmi'?`예측 ${isFinite(c.pred)?f1(c.pred):'–'} 이상`:AG?`${g.lo??''} ~ ${g.hi??''}`:`<input class="btn" style="width:64px;text-align:right" type="number" step="any" data-glo="${g.k}" value="${g.lo??''}"> ~ <input class="btn" style="width:64px;text-align:right" type="number" step="any" data-ghi="${g.k}" value="${g.hi??''}">`;
     return `<tr><td>${g.l}</td><td style="text-align:left">${g.u}</td><td class="num">${gin}</td><td class="num"><b>${isFinite(v)?v.toFixed(g.dp):'–'}</b>${covNote(cv)}</td><td>${chip(ST_T[st],ST_C[st])}</td></tr>`}).join('');
   const miss=[...c.miss].filter(k=>k!=='price');
   const saved=isEx?[]:feedBase();
@@ -1026,14 +1050,16 @@ function vRation(){
     ${[['bw','체중 kg',d.bw],['milk','유량 kg',d.milk],['fat','유지방 %',d.fat],['prot','유단백 %',d.prot],['dim','비유일',d.dim]].map(([k,l,v])=>`<label class="field" for="a${k}">${l}<input id="a${k}" data-ani="${k}" class="btn" style="width:90px;text-align:right" type="number" step="any" value="${(r.a&&r.a[k])??v}"></label>`).join('')}</div>
     <p class="kv" style="margin-top:10px"><span>예측 건물섭취 <b>${f1(c.pred)}</b> kg</span><span>에너지 요구 <b>${f1(c.need)}</b> Mcal</span><span>공급 <b>${f1(c.dmi*c.nel)}</b> Mcal</span><span>사료비 <b>${Math.round(c.cost).toLocaleString()}</b>원/두·일</span><span>유량 kg당 <b>${d.milk?Math.round(c.cost/d.milk).toLocaleString():'–'}</b>원</span></p></section>
   <section class="panel"><h2>영양 평가 <span class="hint">건물 기준</span></h2>
+    <div class="row" role="group" aria-label="가이드 기준 고르기"><span class="hint" style="margin:0">가이드 기준</span><button class="btn${AG?'':' primary'}" data-gmode="fixed" aria-pressed="${!AG}">고정 기준</button><button class="btn${AG?' primary':''}" data-gmode="auto" aria-pressed="${!!AG}">검정성적 자동 기준</button></div>
+    ${AG?`<ul class="hint" style="margin:6px 0 10px 18px;padding:0">${AG.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     <div class="tbl"><table><thead><tr><th>항목</th><th style="text-align:left">단위</th><th>가이드</th><th>배합 결과</th><th style="text-align:left">평가</th></tr></thead><tbody>${ev}</tbody></table></div>
     ${miss.length?`<p class="hint">일부 원료에 값이 없는 항목은 값이 있는 원료만으로 계산하고, 값이 있는 원료가 배합(건물)의 90%가 안 되면 <b>자료 부족</b>으로 표시합니다. 이런 항목은 최소비용 배합에서도 맞추지 않습니다.</p>`:''}
-    <div class="row"><button class="btn" id="greset">가이드 기본값으로</button></div>
+    ${AG?'<p class="hint">자동 기준은 목장마다 저장되는 선택이며, 값은 검정성적이 바뀌면 다시 계산됩니다. 직접 고치려면 <b>고정 기준</b>으로 바꾸세요.</p>':'<div class="row"><button class="btn" id="greset">가이드 기본값으로</button></div>'}
     <p class="note">가이드 기본값은 공개된 일반 기준(NRC 2001 등)입니다. 목장이나 회사 기준에 맞게 칸을 고치면 이 브라우저에 저장됩니다. 예측 섭취량과 에너지 요구량은 NRC 2001 식으로 계산한 근사값입니다.</p></section>`;
 }
 // One-page evaluation sheet for the farm: printed (or saved as PDF) via the browser's print dialog.
 function printRation(){
-  const lib=feedLib(),r=rationNow(),c=calcRation(r,lib),G=guides(),d=r.d,h=HERDS.find(x=>x.code===CUR),today=todayStr();
+  const lib=feedLib(),r=rationNow(),c=calcRation(r,lib),G=curGuides(r,c),d=r.d,h=HERDS.find(x=>x.code===CUR),today=todayStr();
   const feeds=c.items.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.f.kind||'')}</td><td class="n">${f1(x.kg)}</td><td class="n">${f1(x.kg*x.f.dm/100)}</td><td class="n">${f1(100*x.kg*x.f.dm/100/c.dmi)}</td><td class="n">${isFinite(rowPrice(x,x.f))?Math.round(x.kg*rowPrice(x,x.f)).toLocaleString():'–'}</td></tr>`).join('');
   const ev=evalRation(c,G).map(({g,v,lo,hi,st})=>`<tr><td>${g.l}</td><td>${g.u}</td><td class="n">${g.k==='dmi'?`${isFinite(c.pred)?f1(c.pred):'–'} 이상`:`${lo??''}${hi!=null?` ~ ${hi}`:lo!=null?' 이상':''}`}</td><td class="n s-${st}"><b>${isFinite(v)?v.toFixed(g.dp):'–'}</b></td><td class="s-${st}">${ST_T[st]}</td></tr>`).join('');
   let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.append(pa)}
@@ -1450,10 +1476,10 @@ $('#view').addEventListener('click',async e=>{
   if(t.id==='fclear'){if(armed(t,'한 번 더 누르면 성분표 삭제')){try{localStorage.removeItem(FKEY)}catch(err){}render()}return}
   if(t.dataset.fdel){if(armed(t,'한 번 더')){const all=loadJSON(FKEY,[]);all.splice(+t.dataset.fdel,1);saveFeedList(all);render()}return}
   if(t.id==='ropt'){
-    const r=rationNow(),lib=feedLib(),res=optimizeRation(r,lib,guides());
+    const r=rationNow(),lib=feedLib(),G=curGuides(r,calcRation(r,lib)),res=optimizeRation(r,lib,G);
     if(res.err){V.optmsg=res.err;render();return}
     const keep=getRation();keep.prev=keep.rows.map(x=>({...x}));for(const {ri,kg} of res.kg)keep.rows[ri].kg=kg;saveRation(keep);
-    const after=evalRation(calcRation(rationNow(),lib),guides()).filter(e=>e.g.k!=='dmi'&&(e.st==='lo'||e.st==='hi')).map(e=>`${e.g.l}(${ST_T[e.st]})`); // judged on the rounded result
+    const after=evalRation(calcRation(rationNow(),lib),curGuides(rationNow(),calcRation(rationNow(),lib))).filter(e=>e.g.k!=='dmi'&&(e.st==='lo'||e.st==='hi')).map(e=>`${e.g.l}(${ST_T[e.st]})`); // judged on the rounded result
     V.optmsg=`건물섭취 ${f1(res.D)}kg에 맞춰 사료비가 가장 낮은 급여량으로 바꿨습니다.`+(after.length?`\n원료 조합상 맞추지 못한 가이드: ${after.join(', ')} — 가장 가깝게 맞춘 값입니다. 다른 원료를 추가하거나 가이드를 조정해 보세요.`:'\n가이드를 모두 맞췄습니다.')
       +(res.skipped.length?`\n성분 값이 없는 원료가 있어 빼고 계산한 가이드: ${res.skipped.join(', ')}`:'')+(res.noPrice.length?`\n가격이 없어 0원으로 본 원료: ${res.noPrice.join(', ')}`:'');
     render();return;
@@ -1464,6 +1490,7 @@ $('#view').addEventListener('click',async e=>{
     V.rsmsg=`${date} 배합비를 ${had?'새 내용으로 바꿔 ':''}저장했습니다.`;render();return}
   if(t.dataset.rload){const r=getRation(),h=(r.hist||[]).find(x=>x.date===t.dataset.rload);if(h){r.prev=r.rows.map(x=>({...x}));r.rows=h.rows.map(x=>({...x}));if(h.a)r.a={...h.a};else delete r.a;saveRation(r);V.rsmsg=`${h.date} 배합비를 불러왔습니다.`;V.optmsg=''}render();return}
   if(t.dataset.rhdel){if(armed(t,'한 번 더')){const r=getRation();r.hist=(r.hist||[]).filter(h=>h.date!==t.dataset.rhdel);saveRation(r);V.rsmsg=`${t.dataset.rhdel} 저장본을 지웠습니다.`;render()}return}
+  if(t.dataset.gmode){const r=getRation();if(t.dataset.gmode==='auto')r.gmode='auto';else delete r.gmode;saveRation(r);render();return}
   if(t.id==='rundo'){const r=getRation();if(r.prev){r.rows=r.prev;delete r.prev;saveRation(r)}V.optmsg='';render();return}
   if(t.id==='rprint'){printRation();return}
   if(t.id==='fxlsx'){ // fetch the template file, then save it the same way as other downloads (works in the installed app and inside claude.ai)
