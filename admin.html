@@ -18,6 +18,26 @@ h2{font-size:1.02rem;margin:0 0 8px}h2 .n{color:var(--muted);font-weight:400}
 .chip{display:inline-block;font-size:.75rem;padding:1px 7px;border-radius:10px;background:var(--bg);color:var(--muted);margin-left:4px}
 .empty{color:var(--muted);font-size:.88rem;padding:4px 0}
 </style></head><body>
+<script>
+// 휴대폰에서 카카오톡·삼성 인터넷 등으로 열면 크롬으로 다시 엶 (기기 ID·자료가 브라우저마다 따로 저장되므로 크롬 하나로 통일)
+(function(){
+  var ua=navigator.userAgent,and=/Android/i.test(ua),ios=/iPhone|iPad|iPod/i.test(ua);
+  var other=and?(/SamsungBrowser|KAKAOTALK|NAVER|Whale|Line\/|Instagram|FBAN|FBAV|; wv\)|EdgA|OPR\/|DaumApps|Firefox|YaBrowser|MiuiBrowser/i.test(ua)||!/Chrome\//.test(ua)):ios?!/CriOS/i.test(ua):false;
+  if(!other)return;
+  var url=location.href,bare=url.replace(/^https?:\/\//,''),chrome=and?'intent://'+bare+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end':'googlechromes://'+bare;
+  // 안드로이드는 한 번 자동으로 크롬을 띄움(크롬이 없으면 같은 주소로 돌아옴). 아이폰은 크롬이 없을 수 있어 버튼만 보임
+  try{if(and&&!sessionStorage.getItem('dhi-to-chrome')){sessionStorage.setItem('dhi-to-chrome','1');location.href=chrome}}catch(e){}
+  document.addEventListener('DOMContentLoaded',function(){
+    var d=document.createElement('div');
+    d.setAttribute('role','alert');
+    d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:9999;background:#1f5f4a;color:#fff;padding:12px 14px;font:14px/1.5 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2)';
+    d.innerHTML='<b>크롬에서 열어 주세요.</b> 다른 브라우저에서는 승인·자료가 따로 저장됩니다.<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><a id="toChrome" href="#" style="background:#fff;color:#1f5f4a;padding:6px 12px;border-radius:6px;font-weight:600;text-decoration:none">크롬으로 열기</a><a id="copyUrl" href="#" style="color:#fff;padding:6px 4px">주소 복사</a></div>';
+    document.body.appendChild(d);document.body.style.paddingTop=d.offsetHeight+'px';
+    document.getElementById('toChrome').onclick=function(e){e.preventDefault();location.href=chrome};
+    document.getElementById('copyUrl').onclick=function(e){e.preventDefault();var t=this;(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){t.textContent='복사했습니다. 크롬 주소창에 붙여넣으세요'},function(){prompt('이 주소를 복사해 크롬에 붙여넣으세요',url)})};
+  });
+})();
+</script>
 <div class="wrap">
 <header><div><div class="hint">젖소 검정노트</div><h1>관리자 · 사용 승인</h1></div>
   <div class="acts"><button class="btn" id="reload">새로고침</button><a class="btn" href="dhi-app.html">앱으로</a></div></header>
