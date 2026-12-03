@@ -130,6 +130,7 @@ td.cell .cows{gap:4px}
 #msg{font-size:.88rem;white-space:pre-line}
 .crit{margin:0;padding-left:18px;font-size:.86rem;color:var(--muted)} .crit li{margin:2px 0}
 @media (prefers-reduced-motion:no-preference){.tabs button{transition:color .15s,border-color .15s}}
+body:not(.ok) header.top{display:none} /* 승인 확인 전에는 메뉴·목장·예시 화면을 하나도 안 보임 */
 </style>
 
 <header class="top">
@@ -1197,7 +1198,7 @@ function printRation(){
 function rationNow(){const r=getRation();if(r.a)for(const k of Object.keys(r.a))if(isFinite(r.a[k]))r.d[k]=r.a[k];return r}
 function vData(){
   const months=DATES.slice().reverse().map(d=>`<tr><td class="num">${d}</td><td class="num">${at(d).length}두</td><td><button class="btn danger" data-del="${d}">이 달 삭제</button></td></tr>`).join('');
-  return `<section class="panel"><h2>검정성적 올리기</h2>
+  return `${APPROVE_URL&&approval().admin?'<section class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0">관리자</h2><p class="hint" style="margin:2px 0 0">사용 승인 요청을 보고 승인·거절합니다.</p></div><a class="btn primary" href="admin.html" style="text-decoration:none">관리자 화면 열기</a></section>':''}<section class="panel"><h2>검정성적 올리기</h2>
     <p style="margin-top:0">젖소개량사업소에서 받은 검정 엑셀 파일을 고치지 말고 그대로 고르면 바로 들어갑니다. 매달 올리면 기록이 쌓이고, 같은 달을 다시 올리면 새 값으로 바뀝니다.</p>
     <label class="field" for="file">검정 엑셀 파일 고르기<input type="file" id="file" accept=".xlsx,.xls,.csv,.txt"></label>
     <p id="msg" role="status"></p>${impPanel()}${pendPanel()}
@@ -1696,8 +1697,9 @@ async function gate(){
   catch(e){if(a.ok)return true;showGate('offline')} // 전에 승인받은 기기는 인터넷이 끊겨도 열림
   return false}
 function showGate(st,msg){
-  const box=(body)=>{$('#view').innerHTML=`<section class="panel" style="max-width:460px;margin:40px auto"><h2>사용 승인</h2>${body}<p id="gmsg" class="hint" role="status">${esc(msg||'')}</p></section>`};
-  if(st==='대기')box(`<p>승인 요청을 보냈습니다. 관리자가 승인하면 열립니다.</p><div class="row"><button class="btn primary" id="grecheck">승인됐는지 다시 확인</button></div>`);
+  clearInterval(GPOLL);if(st==='대기')GPOLL=setInterval(()=>gate().then(ok=>{if(ok){clearInterval(GPOLL);openApp()}}),15000); // 대기 중엔 15초마다 저절로 확인
+  const box=(body)=>{$('#view').innerHTML=`<section class="panel" style="max-width:460px;margin:40px auto"><p class="hint" style="margin:0 0 4px">젖소 검정노트</p><h2>사용 승인</h2>${body}<p id="gmsg" class="hint" role="status">${esc(msg||'')}</p></section>`};
+  if(st==='대기')box(`<p>승인 요청을 보냈습니다. 관리자가 승인하면 <b>저절로 열립니다</b>(이 화면을 열어 두세요).</p><div class="row"><button class="btn primary" id="grecheck">승인됐는지 다시 확인</button></div>`);
   else if(st==='거절')box(`<p>사용이 승인되지 않았습니다. 관리자에게 문의하세요.</p>`);
   else if(st==='offline')box(`<p>승인 여부를 확인하려면 인터넷 연결이 필요합니다. 연결한 뒤 다시 열어 주세요.</p><div class="row"><button class="btn primary" id="grecheck">다시 확인</button></div>`);
   else box(`<p>이 앱은 승인받은 사람만 쓸 수 있습니다. 이름과 소속을 넣고 승인을 요청하세요.</p>
@@ -1705,13 +1707,16 @@ function showGate(st,msg){
     <label class="field" for="gorg">소속 (특약점·지역)<input id="gorg" class="btn" style="cursor:text" maxlength="60"></label>
     <label class="field" for="gtel">연락처 (선택)<input id="gtel" class="btn" style="cursor:text" maxlength="20" inputmode="tel" autocomplete="tel"></label></div>
     <div class="row" style="margin-top:8px"><button class="btn primary" id="greq">승인 요청</button></div>`);
-  const rc=$('#grecheck');if(rc)rc.onclick=()=>{$('#gmsg').textContent='확인 중…';gate().then(ok=>{if(ok){render();syncTeamFeeds()}})};
+  const rc=$('#grecheck');if(rc)rc.onclick=()=>{$('#gmsg').textContent='확인 중…';gate().then(ok=>{if(ok)openApp()})};
   const rq=$('#greq');if(rq)rq.onclick=()=>{const name=$('#gname').value.trim();if(!name){$('#gmsg').textContent='이름을 넣어 주세요.';return}
     rq.disabled=true;$('#gmsg').textContent='보내는 중…';
     askApprove({action:'request',id:approval().id,name,org:$('#gorg').value.trim(),tel:$('#gtel').value.trim()})
       .then(x=>{if(!x.ok)throw new Error(x.error);showGate(okSt(x.status)?'대기':x.status)}).catch(()=>{rq.disabled=false;$('#gmsg').textContent='보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'})};
 }
-gate().then(ok=>{if(ok){render();syncTeamFeeds()}});
+let GPOLL=0;
+function openApp(){document.body.classList.add('ok');render();syncTeamFeeds()}
+if(APPROVE_URL)$('#view').innerHTML='<p class="hint" style="text-align:center;margin:80px 0">젖소 검정노트 · 사용 승인 확인 중…</p>';
+gate().then(ok=>{if(ok)openApp()});
 </script>
 
 </body></html>

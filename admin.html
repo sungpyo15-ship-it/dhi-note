@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>검정노트 관리자</title><meta name="theme-color" content="#1f5f4a"><link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#1c2321;--muted:#5d6b66;--line:#d6ddd9;--bg:#f2f5f3;--surface:#fff;--accent:#1f5f4a;--bad:#b3361f;
+  --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 var(--sans);color:var(--ink);background:var(--bg)}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}h1{font-size:1.25rem;margin:4px 0}
+.hint{color:var(--muted);font-size:.86rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:12px}
+h2{font-size:1.02rem;margin:0 0 8px}h2 .n{color:var(--muted);font-weight:400}
+.btn{font:inherit;font-size:.9rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:7px 12px;cursor:pointer;min-height:36px;text-decoration:none;display:inline-flex;align-items:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}.btn.danger{color:var(--bad)}.btn:disabled{opacity:.5}
+.user{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.user:first-of-type{border-top:0}.who b{font-size:1rem}.who .meta{color:var(--muted);font-size:.82rem}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-block;font-size:.75rem;padding:1px 7px;border-radius:10px;background:var(--bg);color:var(--muted);margin-left:4px}
+.empty{color:var(--muted);font-size:.88rem;padding:4px 0}
+</style></head><body>
+<div class="wrap">
+<header><div><div class="hint">젖소 검정노트</div><h1>관리자 · 사용 승인</h1></div>
+  <div class="acts"><button class="btn" id="reload">새로고침</button><a class="btn" href="dhi-app.html">앱으로</a></div></header>
+<p id="msg" class="hint" role="status">확인 중…</p>
+<div id="lists"></div>
+<p class="hint" style="margin-top:18px">이 화면은 상태가 <b>관리자</b>인 기기에서만 열립니다. 30초마다 저절로 새로 고칩니다.<br>이 기기 ID: <code id="myid"></code></p>
+</div>
+<script>
+// 관리자 전용: 승인 시트(Apps Script)의 신청자 목록을 보고 승인·거절·관리자 지정. 같은 주소의 앱과 기기 ID(localStorage)를 같이 씀.
+const APPROVE_URL=localStorage.getItem('dhi-note-approve-url')||'https://script.google.com/macros/s/AKfycbwPk2IaISx-Nmd0hAht3CTJ4XzgERWEfHhwOuynUipglwpIFLUEv6ATaXKv_FomN9kj/exec';
+const AKEY='dhi-note-approval';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function me(){let a={};try{a=JSON.parse(localStorage.getItem(AKEY))||{}}catch(e){}if(!a.id){a.id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,14);localStorage.setItem(AKEY,JSON.stringify(a))}return a}
+async function ask(body){const r=await fetch(APPROVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,id:me().id})});if(!r.ok)throw new Error(r.status);return r.json()}
+const GROUPS=[['대기','승인 기다리는 사람'],['승인','승인된 사람'],['관리자','관리자'],['거절','거절·사용 중지']];
+const ACTS={대기:[['승인','승인','primary'],['거절','거절','danger']],승인:[['관리자','관리자로'],['거절','사용 중지','danger']],관리자:[['승인','관리자 해제']],거절:[['승인','다시 승인']]};
+let busy=false;
+async function load(){
+  if(busy)return;busy=true;$('#myid').textContent=me().id;
+  try{
+    const x=await ask({action:'list'});
+    if(!x.ok){$('#lists').innerHTML='';$('#msg').innerHTML=x.error==='not admin'?'이 기기는 <b>관리자</b>가 아닙니다. 앱에서 승인 요청을 한 뒤, 이미 관리자인 기기에서 이 기기를 "관리자로" 지정하세요.':'목록을 받지 못했습니다.';return}
+    const users=x.users.slice().reverse(),mine=me().id;
+    $('#lists').innerHTML=GROUPS.map(([st,title])=>{const g=users.filter(u=>(u.status||'대기')===st);
+      if(!g.length&&st!=='대기')return'';
+      return `<section class="panel"><h2>${title} <span class="n">${g.length}명</span></h2>${g.length?g.map(u=>`<div class="user"><div class="who"><b>${esc(u.name)}</b>${u.id===mine?'<span class="chip">이 기기</span>':''}<div class="meta">${esc(u.org)}${u.tel?' · '+esc(u.tel):''} · ${esc(u.at)}</div></div>
+        <div class="acts">${(ACTS[st]||[]).filter(([to])=>!(u.id===mine&&to!=='관리자')).map(([to,l,cls])=>`<button class="btn ${cls||''}" data-id="${esc(u.id)}" data-to="${to}">${l}</button>`).join('')}</div></div>`).join(''):'<p class="empty">없습니다.</p>'}</section>`}).join('');
+    const n=users.filter(u=>u.status==='대기').length;
+    $('#msg').textContent=n?`승인 기다리는 사람 ${n}명`:`모두 처리했습니다 · ${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 기준`;
+  }catch(e){$('#msg').textContent='인터넷 연결을 확인하고 새로고침을 눌러 주세요.'}finally{busy=false}
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('button[data-to]');if(!b)return;
+  b.disabled=true;$('#msg').textContent='바꾸는 중…';
+  try{const x=await ask({action:'setstatus',target:b.dataset.id,status:b.dataset.to});if(!x.ok)throw new Error(x.error);await load()}
+  catch(err){b.disabled=false;$('#msg').textContent='바꾸지 못했습니다. 다시 눌러 주세요.'}});
+$('#reload').onclick=load;
+load();setInterval(()=>{if(!document.hidden)load()},30000);
+</script>
+</body></html>
