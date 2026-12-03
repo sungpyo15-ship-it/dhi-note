@@ -135,7 +135,7 @@ body:not(.ok) header.top{display:none} /* 승인 확인 전에는 메뉴·목장
 
 <header class="top">
   <div class="wrap head">
-    <div><h1>젖소 검정노트</h1><p class="sub" id="farmline"></p></div>
+    <div><h1>젖소 검정노트</h1><p class="sub" id="farmline"></p><p class="sub" id="who" style="margin-top:2px"></p></div>
     <div class="row"><label class="field" for="herd">목장<select id="herd"></select></label>
     <label class="field" for="date">검정일<select id="date"></select></label></div>
   </div>
@@ -1496,6 +1496,7 @@ function render(){
   $('#herd').innerHTML=HERDS.length?HERDS.map(h=>`<option value="${esc(h.code)}"${h.code===CUR?' selected':''}>${esc(h.name)}</option>`).join('')+(S.sample?'<option selected>예시 목장</option>':''):'<option>예시 목장</option>';
   $('#herd').disabled=!HERDS.length;
   const hi=HERDS.find(h=>h.code===CUR),hinfo=hi&&!S.sample?herdInfo(hi):'';
+  {const a=APPROVE_URL?approval():{};$('#who').textContent=a.name?`사용자 ${a.name}${a.org?' · '+a.org:''}${a.admin?' · 관리자':''}`:''}
   $('#farmline').textContent=(S.sample?'예시 목장 · ':`${herdName()} · `)+(hinfo?hinfo+' · ':'')+`검정 ${DATES.length}회 누적 · ${V.date||'기록 없음'} 검정 ${rs.length}두`;
   $('#date').innerHTML=DATES.slice().reverse().map(d=>`<option${d===V.date?' selected':''}>${d}</option>`).join('');
   document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===V.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -1691,9 +1692,9 @@ async function gate(){
   if(!APPROVE_URL)return true;
   const a=approval();
   if(a.ok&&Date.now()-(a.at||0)<AOK_DAYS*864e5){ // 최근 승인 확인됨 → 바로 열고 뒤에서 취소 여부만 확인
-    askApprove({action:'status',id:a.id}).then(x=>{if(x&&okSt(x.status)){a.at=Date.now();a.admin=x.status==='관리자';saveApproval(a)}else if(x&&x.ok){a.ok=false;saveApproval(a);location.reload()}}).catch(()=>{});
+    askApprove({action:'status',id:a.id}).then(x=>{if(x&&okSt(x.status)){a.at=Date.now();a.admin=x.status==='관리자';if(x.name){a.name=x.name;a.org=x.org||''}saveApproval(a);render()}else if(x&&x.ok){a.ok=false;saveApproval(a);location.reload()}}).catch(()=>{});
     return true}
-  try{const x=await askApprove({action:'status',id:a.id});if(okSt(x.status)){a.ok=true;a.at=Date.now();a.admin=x.status==='관리자';saveApproval(a);return true}a.ok=false;saveApproval(a);showGate(x.status)}
+  try{const x=await askApprove({action:'status',id:a.id});if(okSt(x.status)){a.ok=true;a.at=Date.now();a.admin=x.status==='관리자';if(x.name){a.name=x.name;a.org=x.org||''}saveApproval(a);return true}a.ok=false;saveApproval(a);showGate(x.status)}
   catch(e){if(a.ok)return true;showGate('offline')} // 전에 승인받은 기기는 인터넷이 끊겨도 열림
   return false}
 function showGate(st,msg){
@@ -1710,6 +1711,7 @@ function showGate(st,msg){
   const rc=$('#grecheck');if(rc)rc.onclick=()=>{$('#gmsg').textContent='확인 중…';gate().then(ok=>{if(ok)openApp()})};
   const rq=$('#greq');if(rq)rq.onclick=()=>{const name=$('#gname').value.trim();if(!name){$('#gmsg').textContent='이름을 넣어 주세요.';return}
     rq.disabled=true;$('#gmsg').textContent='보내는 중…';
+    {const a=approval();a.name=name;a.org=$('#gorg').value.trim();saveApproval(a)}
     askApprove({action:'request',id:approval().id,name,org:$('#gorg').value.trim(),tel:$('#gtel').value.trim()})
       .then(x=>{if(!x.ok)throw new Error(x.error);showGate(okSt(x.status)?'대기':x.status)}).catch(()=>{rq.disabled=false;$('#gmsg').textContent='보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'})};
 }
