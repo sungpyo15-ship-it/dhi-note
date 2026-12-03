@@ -1156,9 +1156,13 @@ function vHelp(){
 function vRation(){
   const lib=feedLib(),isEx=feedBase()===EXFEEDS,r=rationNow(),c=calcRation(r,lib),AG=r.gmode==='auto'?autoGuides(r,c):null,G=AG?AG.G:guides(),d=r.d;
   const opts=lib.map(f=>`<option value="${esc(f.name)}">`).join('');
+  // 원료 고르기: 휴대폰에서도 보이도록 입력+추천(datalist) 대신 구분별 선택 목록
+  const feedOpts=cur=>{const kinds=['배합사료','단미사료','조사료','첨가제'],has=lib.some(f=>f.name===cur);
+    return `<option value=""${cur?'':' selected'}>원료 고르기</option>`+(cur&&!has?`<option selected value="${esc(cur)}">${esc(cur)} (성분표에 없음)</option>`:'')
+      +kinds.map(k=>{const g=lib.filter(f=>(kinds.includes(f.kind)?f.kind:'첨가제')===k);return g.length?`<optgroup label="${k}">${g.map(f=>`<option value="${esc(f.name)}"${f.name===cur?' selected':''}>${esc(f.name)}</option>`).join('')}</optgroup>`:''}).join('')};
   const num=(attr,i,v,wd=70)=>`<input class="btn" style="width:${wd}px;text-align:right" type="number" min="0" step="0.1" ${attr}="${i}" value="${v??''}">`;
   const rows=r.rows.map((x,i)=>{const f=lib.find(y=>y.name===x.name),dm=f?x.kg*f.dm/100:NaN;
-    return `<tr><td style="text-align:left;white-space:normal;min-width:190px;max-width:380px"><div style="display:flex;gap:6px;align-items:center"><input class="btn" style="cursor:text;flex:1;min-width:120px" list="feednames" data-rname="${i}" value="${esc(x.name)}" aria-label="원료 이름"><button class="btn danger" style="padding:5px 9px;font-size:.8rem" data-rdel="${i}" aria-label="${esc(x.name||'이 원료')} 빼기">빼기</button></div>${f?specHTML(f):(x.name?' <span class="chip hi">성분표에 없음</span>':'')}</td>
+    return `<tr><td style="text-align:left;white-space:normal;min-width:190px;max-width:380px"><div style="display:flex;gap:6px;align-items:center"><select class="btn" style="flex:1;min-width:120px;max-width:100%" data-rname="${i}" aria-label="원료 고르기">${feedOpts(x.name)}</select><button class="btn danger" style="padding:5px 9px;font-size:.8rem" data-rdel="${i}" aria-label="${esc(x.name||'이 원료')} 빼기">빼기</button></div>${f?specHTML(f):(x.name?' <span class="chip hi">성분표에 없음</span>':'')}</td>
       <td class="num">${(()=>{const out=x.min>0&&x.kg<x.min?'최소 미달':x.max>0&&x.kg>x.max?'최대 초과':'';
         return out?num('data-rkg',i,x.kg,66).replace('style="','style="border-color:var(--hi,#c0392b);color:var(--hi,#c0392b);')+`<br><span class="chip hi">${out}</span>`:num('data-rkg',i,x.kg,66)})()}</td><td class="num">${num('data-rmin',i,x.min,58)}</td><td class="num">${num('data-rmax',i,x.max,58)}</td>
       <td class="num"><input class="btn" style="width:66px;text-align:right" type="number" min="0" step="1" data-rprice="${i}" value="${x.price??''}" placeholder="${f&&isFinite(f.price)?Math.round(f.price):'원/kg'}"></td>
