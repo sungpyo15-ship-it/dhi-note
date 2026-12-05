@@ -127,10 +127,21 @@ td.cell .cows{gap:4px}
 .btn.danger{color:var(--bad)} .btn[data-armed]{background:var(--bad);color:var(--surface);border-color:var(--bad)}
 .fmt{background:var(--bg);border-radius:6px;padding:10px;overflow-x:auto;font-family:var(--mono);font-size:.8rem;margin:8px 0}
 .hint,.note{font-size:.84rem;color:var(--muted)}
+details.note{margin-top:10px}details.note>summary{cursor:pointer;width:max-content}
+.rmix td:first-child{white-space:normal;min-width:80px}
+@media (max-width:480px){.rmix th:nth-child(3),.rmix td:nth-child(3){display:none}}
 #msg{font-size:.88rem;white-space:pre-line}
 .crit{margin:0;padding-left:18px;font-size:.86rem;color:var(--muted)} .crit li{margin:2px 0}
 @media (prefers-reduced-motion:no-preference){.tabs button{transition:color .15s,border-color .15s}}
-body:not(.ok) header.top{display:none} /* 승인 확인 전에는 메뉴·목장·예시 화면을 하나도 안 보임 */
+body:not(.ok) header.top{display:none}
+.seg{display:flex;gap:0;margin:4px 0 12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{flex:1;font:inherit;font-weight:600;padding:11px 8px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--surface)}
+details.fold>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:'펼치기 ▾';margin-left:auto;color:var(--muted);font-size:.8rem}
+details.fold[open]>summary::after{content:'접기 ▴'}
+details.fold[open]>summary{margin-bottom:10px} /* 승인 확인 전에는 메뉴·목장·예시 화면을 하나도 안 보임 */
 </style>
 
 <script>
@@ -371,7 +382,7 @@ function vDiag(){
     <li>MUN ${T.munLo} 미만 또는 ${T.munHi} 초과 (mg/dL)</li>
     <li>체세포 ${T.scc}천/mL 초과: 전월 정상이면 신규, 전월도 초과면 만성</li>
     <li>같은 산차에서 비유 30일 이후 유량이 전월보다 ${T.drop*100}% 넘게 감소</li>
-  </ul><p class="note">널리 공개된 일반 낙농 검정 기준입니다. 목장 사정이나 회사 기준에 맞게 조정해서 쓰세요. 진단이 아니라 확인할 소를 고르는 선별용입니다.</p></section>`;
+  </ul><details class="note"><summary>설명 보기</summary>널리 공개된 일반 낙농 검정 기준입니다. 목장 사정이나 회사 기준에 맞게 조정해서 쓰세요. 진단이 아니라 확인할 소를 고르는 선별용입니다.</details></section>`;
 }
 
 function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x)));const m=x/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p}
@@ -417,7 +428,7 @@ function vCow(){
       <label class="field" for="metric">항목<select id="metric">${Object.entries(MET).map(([k,m])=>`<option value="${k}"${k===V.metric?' selected':''}>${m.n}${m.u?` (${m.u})`:''}</option>`).join('')}</select></label></div></div>
     ${curve(lacts,V.metric)}<div class="legend">${legend}</div></section>
   <section class="panel"><h2>산차별 성적</h2><div class="tbl"><table><thead><tr><th>산차</th><th>분만일</th><th>검정 횟수</th><th>최근 비유일</th><th>평균 유량 kg</th><th>305일 추정 kg</th></tr></thead><tbody>${lt}</tbody></table></div>
-    <p class="note">305일 추정은 검정 기록에 표준 비유곡선(Wood 모형)을 맞춘 근사값입니다. 공식 305일 성적과 다를 수 있습니다.</p></section>
+    <details class="note"><summary>설명 보기</summary>305일 추정은 검정 기록에 표준 비유곡선(Wood 모형)을 맞춘 근사값입니다. 공식 305일 성적과 다를 수 있습니다.</details></section>
   <section class="panel"><h2>검정 기록</h2><div class="tbl"><table><thead><tr><th>검정일</th><th>산차</th><th>비유일</th><th>유량</th><th>유지방</th><th>유단백</th><th>F/P</th><th>MUN</th><th>체세포</th><th style="text-align:left">주의</th></tr></thead><tbody>${hist}</tbody></table></div></section>`+reproPanel(V.cow);
 }
 
@@ -516,7 +527,7 @@ function vHerd(){
     <tr><td><b>평균 유량</b></td>${bandRs.map(g=>`<td class="num" style="text-align:left">${g.length?f1(avg(g,r=>r.m))+'kg':'–'}</td>`).join('')}</tr></tbody></table></div>
     <p class="hint">괄호 안 숫자는 산차입니다. 누르면 그 소의 비유곡선으로 이동합니다.</p></section>
   <section class="panel"><h2>305일 추정 유량 구간별</h2><div class="tbl"><table><thead><tr><th>구간</th><th>두수</th><th>이번 달 평균 유량 kg</th><th style="text-align:left">개체 (높은 순)</th></tr></thead><tbody>${E}</tbody></table></div>
-    <p class="note">현재 산차의 검정 기록으로 추정했습니다. 비유 60일 미만인 소는 추정이 불안정해 뺐습니다.</p></section>`;
+    <details class="note"><summary>설명 보기</summary>현재 산차의 검정 기록으로 추정했습니다. 비유 60일 미만인 소는 추정이 불안정해 뺐습니다.</details></section>`;
 }
 function vTrend(){
   const i=DATES.indexOf(V.date),ms=DATES.slice(Math.max(0,i-V.span+1),i+1),k=V.trend;
@@ -577,7 +588,7 @@ function vCmp(){
     <label class="field" for="csort">정렬<select id="csort">${[['id','개체번호'],['m','유량 높은 순'],['scc','체세포 높은 순'],['bad','주의 많은 순'],['dim','비유일 짧은 순']].map(([v,l])=>`<option value="${v}"${V.csort===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
     ${pd?'':'<p class="hint">이전 검정 기록이 없어 전월 대비 변화는 비어 있습니다.</p>'}
     <div class="tbl"><table><thead><tr><th>개체</th><th>산차</th><th>비유일</th><th>유량</th><th>전월</th><th>유지방</th><th>전월</th><th>유단백</th><th>전월</th><th>F/P</th><th>MUN</th><th>체세포</th><th>전월 체세포</th><th>에너지</th><th>단백(MUN)</th><th>건물섭취</th><th>주의</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="note">에너지: 유단백 ${T.protLo}% 미만이거나 비유 초기 F/P ${T.fpHi.toFixed(1)} 초과면 부족. 단백: MUN ${T.munLo}~${T.munHi} 밖이면 부족·과다. 건물섭취: 지방+단백 ${T.sumLo}% 이하면 부족.</p></section>`;
+    <details class="note"><summary>설명 보기</summary>에너지: 유단백 ${T.protLo}% 미만이거나 비유 초기 F/P ${T.fpHi.toFixed(1)} 초과면 부족. 단백: MUN ${T.munLo}~${T.munHi} 밖이면 부족·과다. 건물섭취: 지방+단백 ${T.sumLo}% 이하면 부족.</details></section>`;
 }
 
 // ---- 번식 분석 (public reproduction KPIs; due = service + 280d, dry-off = due - 60d) ----
@@ -663,7 +674,7 @@ function vRepro(){
   <section class="panel"><h2>월별 건유 두수 <span class="hint">진한 막대는 실적, 점선 막대는 예정</span></h2>${dryB}</section>
   <section class="panel"><h2>수태당 수정횟수 <span class="hint">현재 임신우 ${pg.length}두</span></h2>${svB}</section>
   <section class="panel"><h2>번식 분석 보고서</h2><div class="tbl"><table><thead><tr><th>개체</th><th>산차</th><th>분만일</th><th>분만후</th><th>1차 수정</th><th>2차</th><th>3차</th><th>4차</th><th>횟수</th><th>상태</th><th>공태일</th><th>분만예정</th><th>건유예정</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="note">수정 칸의 작은 숫자는 분만 후 일수입니다. 빨간 칸: 1차 수정 90일 초과, 공태 150일 초과. 분만예정일은 수태 수정일 + 280일, 건유예정일은 분만예정 60일 전입니다.</p></section>`;
+    <details class="note"><summary>설명 보기</summary>수정 칸의 작은 숫자는 분만 후 일수입니다. 빨간 칸: 1차 수정 90일 초과, 공태 150일 초과. 분만예정일은 수태 수정일 + 280일, 건유예정일은 분만예정 60일 전입니다.</details></section>`;
 }
 
 // ---- 농가 알림 (준비 중): 연락처 + 메시지 작성. 발송 서비스와는 연결하지 않음. 복사하거나 휴대폰 문자 앱으로 넘김 ----
@@ -727,7 +738,7 @@ function batchPanel(){
   return `<section class="panel"><h2>전체 목장 오늘 할 일 <span class="chip nt">베타</span></h2>
     <div class="row" style="margin-bottom:10px"><label class="field" for="bday">날짜<input type="date" id="bday" class="btn" value="${esc(day)}"></label></div>
     ${HERDS.length?`<div class="rules">${rows}</div>`:'<p>등록된 목장이 없습니다.</p>'}
-    <p class="note">목장마다 '보내기'를 누르면 휴대폰 문자 앱에 받는 사람과 내용이 채워져 열립니다(휴대폰에서 열었을 때). 실제 전송은 문자 앱에서 누릅니다. 자동 발송은 아직 없습니다.</p></section>`;
+    <details class="note"><summary>설명 보기</summary>목장마다 '보내기'를 누르면 휴대폰 문자 앱에 받는 사람과 내용이 채워져 열립니다(휴대폰에서 열었을 때). 실제 전송은 문자 앱에서 누릅니다. 자동 발송은 아직 없습니다.</details></section>`;
 }
 function vNotice(){
   if(!FARMS[V.nfarm])V.nfarm=0;
@@ -750,7 +761,7 @@ function vNotice(){
     <textarea id="ntext" rows="9" spellcheck="false">${esc(txt)}</textarea>
     <p class="hint" id="nbytes">${b}바이트 · ${b<=90?'단문(SMS)':b<=2000?'장문(LMS)':'2,000바이트 초과'}</p>
     <div class="row"><button class="btn" id="ncopy">복사</button><button class="btn primary" id="nsms"${farm?'':' disabled'}>문자 앱으로 열기</button></div>
-    <p class="note">${S.sample?'지금은 예시 데이터로 만든 내용입니다. ':''}'오늘 할 일'은 올린 검정·번식 기록으로 계산합니다. 마지막 검정 뒤에 생긴 분만·수정은 반영되지 않으니, 최신 파일을 올려 두세요. 검정 결과 요약은 위 검정일 기준입니다. 연락처는 이 브라우저에만 저장됩니다. "문자 앱으로 열기"는 휴대폰에서 열었을 때 동작하며, 보내기는 문자 앱에서 직접 누릅니다.</p></section>`;
+    <details class="note"><summary>설명 보기</summary>${S.sample?'지금은 예시 데이터로 만든 내용입니다. ':''}'오늘 할 일'은 올린 검정·번식 기록으로 계산합니다. 마지막 검정 뒤에 생긴 분만·수정은 반영되지 않으니, 최신 파일을 올려 두세요. 검정 결과 요약은 위 검정일 기준입니다. 연락처는 이 브라우저에만 저장됩니다. "문자 앱으로 열기"는 휴대폰에서 열었을 때 동작하며, 보내기는 문자 앱에서 직접 누릅니다.</details></section>`;
 }
 
 // 목장 정보 입력칸: 사양가 구분(기존/목표) + 사료회사. 등록할 때(prefix "p")와 고칠 때(prefix "h") 같이 씀.
@@ -1126,15 +1137,16 @@ function vHelp(){
     <tr><td>배합비</td><td>TMR 급여량 영양 평가, 최소비용 배합, 날짜별 저장</td></tr>
     <tr><td>데이터</td><td>엑셀 올리기, 저장된 검정, 목장 관리, 자료 파일 저장·불러오기</td></tr></tbody></table></div>`)}
   ${sec('h-ration','배합비 짜기',`
-    <h3>1. 원료 성분표</h3><p>승인된 기기는 팀 원료를 자동으로 받습니다(위 '처음 준비' 참고). 원료를 더하거나 고치려면 <b>엑셀 양식 받기</b>로 받은 파일을 고쳐 다시 올립니다. <b>물</b>은 항상 들어 있습니다(수분 100%, 1원/kg).</p>
+    <p>배합비 탭 위의 <b>① 급여량 짜기</b> / <b>② 배합 결과</b> 버튼으로 화면을 바꿉니다. 소 정보·날짜별 저장·원료 관리는 접혀 있으니 제목을 눌러 펼치세요.</p>
+    <h3>1. 원료 성분표</h3><p>승인된 기기는 팀 원료를 자동으로 받습니다(위 '처음 준비' 참고). 원료를 더하거나 고치려면 <b>원료 관리</b>를 펼쳐 <b>엑셀 양식 받기</b>로 받은 파일을 고쳐 다시 올립니다. <b>물</b>은 항상 들어 있습니다(수분 100%, 1원/kg).</p>
     <h3>2. 급여량 넣기</h3>
     <ol><li>위 <b>목장</b> 칸에서 목장을 고릅니다. 배합비는 목장마다 따로 저장됩니다.</li><li><b>원료 추가</b> → 원료 이름을 고르고 <b>원물 kg</b>(두당 하루)을 넣습니다. 원료를 빼려면 그 줄의 <b>빼기</b>.</li>
     <li><b>가격 원/kg</b>(원물)을 넣으면 사료비가 계산됩니다.</li><li><b>최소·최대 kg</b>을 넣으면 그 범위 안에서만 바꿉니다. 직접 넣은 양이 벗어나면 빨갛게 표시됩니다.</li>
-    <li><b>소 정보</b>(체중·유량·유지방·유단백·비유일)는 검정 평균이 자동으로 들어갑니다. 고칠 수 있습니다.</li></ol>
-    <h3>3. 영양 평가와 기준 고르기</h3><p>항목마다 배합 결과를 기준과 비교해 적정·낮음·높음으로 보여 줍니다. 원료 값이 부족한 항목은 표에서 숨기고 아래에 이름만 보여 줍니다.</p>
+    <li><b>소 정보</b>(체중·유량·유지방·유단백·비유일)는 검정 평균이 자동으로 들어갑니다. 고치려면 <b>소 정보</b>를 눌러 펼칩니다.</li><li><b>배합 결과 보기 →</b>를 누르면 배합비 표(원물·건물 비율·사료비)와 영양 성분이 따로 나옵니다.</li></ol>
+    <h3>3. 영양 성분과 기준 고르기</h3><p><b>② 배합 결과</b> 화면에서 항목마다 배합 결과를 기준과 비교해 적정·낮음·높음으로 보여 줍니다. 원료 값이 부족한 항목은 표에서 숨기고 아래에 이름만 보여 줍니다.</p>
     <ul><li><b>고정 기준:</b> 파워밀텍 영양균형 평가 기준값. 칸을 직접 고칠 수 있습니다.</li><li><b>검정성적 자동 기준:</b> 평균 유량·비유일·MUN·지방/단백 비로 기준을 자동으로 정하고 이유를 보여 줍니다.</li></ul>
-    <h3>4. 최소비용으로 맞추기</h3><p>표에 넣은 원료만 써서 예측 섭취량을 채우고 기준에 맞추면서 사료비가 가장 낮은 급여량을 찾습니다. 최소·최대 kg은 반드시 지키고, 못 맞춘 기준은 안내합니다. 가격이 없는 원료는 0원으로 보니 먼저 가격을 넣으세요. 마음에 들지 않으면 <b>이전 급여량으로 되돌리기</b>.</p>
-    <h3>5. 날짜별로 저장하기</h3><p>급여량 표 아래 <b>저장 날짜</b>를 고르고 <b>이 배합 저장</b>. 목록에서 불러오기·삭제(두 번 누름)할 수 있고, <b>평가표 인쇄·PDF</b>로 목장에 보여 줄 수 있습니다.</p>
+    <h3>4. 최소비용으로 맞추기</h3><p>표에 넣은 원료만 써서 예측 섭취량을 채우고 기준에 맞추면서 사료비가 가장 낮은 급여량을 찾습니다. 최소·최대 kg은 반드시 지키고, 못 맞춘 기준은 안내합니다. 가격이 없는 원료는 0원으로 보니 먼저 가격을 넣으세요. 다 맞추면 <b>② 배합 결과</b>로 바로 넘어갑니다. 마음에 들지 않으면 <b>← 급여량 고치기</b>에서 <b>이전 급여량으로 되돌리기</b>.</p>
+    <h3>5. 날짜별로 저장하기</h3><p><b>날짜별 저장</b>을 펼쳐 <b>저장 날짜</b>를 고르고 <b>이 배합 저장</b>. 목록에서 불러오기·삭제(두 번 누름)할 수 있고, 배합 결과 화면의 <b>평가표 인쇄·PDF</b>로 목장에 보여 줄 수 있습니다.</p>
     <p class="hint">기준값과 예측 섭취량은 우군 평균 한 마리 기준의 근사값입니다. 개체 차이는 자동급이기 사료량으로 맞추세요.</p>`)}
   ${sec('h-crit','판정 기준',`
     <p>진단은 널리 공개된 일반 기준을 씁니다. 회사 고유 기준과는 다를 수 있습니다.</p>
@@ -1162,7 +1174,7 @@ function vRation(){
       +kinds.map(k=>{const g=lib.filter(f=>(kinds.includes(f.kind)?f.kind:'첨가제')===k);return g.length?`<optgroup label="${k}">${g.map(f=>`<option value="${esc(f.name)}"${f.name===cur?' selected':''}>${esc(f.name)}</option>`).join('')}</optgroup>`:''}).join('')};
   const num=(attr,i,v,wd=70)=>`<input class="btn" style="width:${wd}px;text-align:right" type="number" min="0" step="0.1" ${attr}="${i}" value="${v??''}">`;
   const rows=r.rows.map((x,i)=>{const f=lib.find(y=>y.name===x.name),dm=f?x.kg*f.dm/100:NaN;
-    return `<tr><td style="text-align:left;white-space:normal;min-width:190px;max-width:380px"><div style="display:flex;gap:6px;align-items:center"><select class="btn" style="flex:1;min-width:120px;max-width:100%" data-rname="${i}" aria-label="원료 고르기">${feedOpts(x.name)}</select><button class="btn danger" style="padding:5px 9px;font-size:.8rem" data-rdel="${i}" aria-label="${esc(x.name||'이 원료')} 빼기">빼기</button></div>${f?specHTML(f):(x.name?' <span class="chip hi">성분표에 없음</span>':'')}</td>
+    return `<tr><td style="text-align:left;white-space:normal;min-width:190px;max-width:380px"><div style="display:flex;gap:6px;align-items:center"><select class="btn" style="flex:1;min-width:120px;max-width:100%" data-rname="${i}" aria-label="원료 고르기">${feedOpts(x.name)}</select><button class="btn danger" style="padding:5px 9px;font-size:.8rem" data-rdel="${i}" aria-label="${esc(x.name||'이 원료')} 빼기">빼기</button></div>${!f&&x.name?'<span class="chip hi">성분표에 없음</span>':''}</td>
       <td class="num">${(()=>{const out=x.min>0&&x.kg<x.min?'최소 미달':x.max>0&&x.kg>x.max?'최대 초과':'';
         return out?num('data-rkg',i,x.kg,66).replace('style="','style="border-color:var(--hi,#c0392b);color:var(--hi,#c0392b);')+`<br><span class="chip hi">${out}</span>`:num('data-rkg',i,x.kg,66)})()}</td><td class="num">${num('data-rmin',i,x.min,58)}</td><td class="num">${num('data-rmax',i,x.max,58)}</td>
       <td class="num"><input class="btn" style="width:66px;text-align:right" type="number" min="0" step="1" data-rprice="${i}" value="${x.price??''}" placeholder="${f&&isFinite(f.price)?Math.round(f.price):'원/kg'}"></td>
@@ -1176,33 +1188,35 @@ function vRation(){
   const flist=saved.map((f,i)=>`<tr><td style="text-align:left">${esc(f.name)}</td><td><select data-fkind="${i}">${['배합사료','단미사료','조사료','첨가제'].map(k=>`<option${f.kind===k?' selected':''}>${k}</option>`).join('')}</select></td>
     <td style="text-align:left" class="na">${esc(f.src||'')}</td><td class="num">${isFinite(f.dm)?f1(f.dm):'–'}</td><td class="num">${isFinite(f.nel)?f2(f.nel):'–'}</td><td class="num">${isFinite(f.cp)?f1(f.cp):'–'}</td><td class="num">${isFinite(f.ndf)?f1(f.ndf):'–'}</td>
     <td><button class="btn danger" data-fdel="${i}">삭제</button></td></tr>`).join('');
-  return `<section class="panel"><h2>사료 성분표</h2>
-    <p class="hint" style="margin-top:0">${isEx?'아직 성분표를 올리지 않아 <b>예시 원료(일반 문헌 근사값)</b>로 보여 줍니다. ':`원료 ${lib.length}개를 쓰고 있습니다. `}팀에서 받은 '원료_업로드.xlsx'(또는 농사로 사료성분 엑셀)를 올리면 <b>합쳐서</b> 저장됩니다(같은 이름은 새 값으로 바뀜). 성분은 건물 기준으로 읽고, NEl이 없으면 TDN으로 계산합니다. 성분표는 이 PC의 브라우저에만 저장됩니다.</p>
-    <div class="row"><label class="field" for="ffile">사료 성분표 파일 고르기<input type="file" id="ffile" accept=".xlsx,.xls,.csv,.txt"></label>
-      <button class="btn primary" id="fxlsx">엑셀 양식 받기</button>${isEx?'':'<button class="btn danger" id="fclear">성분표 모두 지우기</button>'}${!isEx&&APPROVE_URL&&approval().admin?'<button class="btn" id="fshare">이 원료를 팀 기본값으로 올리기</button>':''}</div>
-    <p class="hint">${isEx?'<b>엑셀 양식</b>에는 정리된 조사료 14종(회사 분석 평균 + 문헌값, 출처는 비고)이 미리 들어 있습니다. 그 아래 빈 줄에 배합사료·단미원료 성분을 넣어 올리세요.':'<b>엑셀 양식 받기</b>를 누르면 지금 올라가 있는 원료 전부가 든 엑셀(.xlsx)을 받습니다. 원료를 더하거나 고친 뒤 다시 올리면 같은 제품명은 새 값으로 바뀌고 나머지는 그대로 남습니다.'} 가격은 배합비를 짤 때 급여량 표의 '가격 원/kg' 칸에 넣습니다(목장마다 따로 저장).</p>
-    <p id="fmsg" class="hint" role="status"></p>
-    ${saved.length?`<details><summary>원료 목록 ${saved.length}개 (구분 고치기, 삭제)</summary><div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>구분</th><th style="text-align:left">출처</th><th>건물 %</th><th>NEl</th><th>CP %</th><th>NDF %</th><th></th></tr></thead><tbody>${flist}</tbody></table></div></details>`:''}</section>
-  <section class="panel"><h2>급여량 <span class="hint">${S.sample?'예시 목장':esc(herdName())} · 두당 하루, 원물 kg</span></h2>
-    <datalist id="feednames">${opts}</datalist>
-    <div class="tbl"><table class="rtbl"><thead><tr><th style="text-align:left">원료</th><th>원물 kg</th><th>최소 kg</th><th>최대 kg</th><th>가격 원/kg</th><th>건물 kg (비율)</th><th>사료비 원</th></tr></thead><tbody>${rows||'<tr><td colspan="7">원료를 추가하세요.</td></tr>'}</tbody>
-    <tfoot><tr><td><b>합계</b></td><td class="num"><b>${f1(c.AF)}</b></td><td></td><td></td><td></td><td class="num"><b>${f1(c.dmi)}</b> <small class="na">100%</small></td><td class="num"><b>${Math.round(c.cost).toLocaleString()}</b>${c.costPriced?'':' <span class="na">(가격 없는 원료 제외)</span>'}</td></tr></tfoot></table></div>
-    <div class="row" style="margin-top:8px"><button class="btn" id="radd">원료 추가</button><button class="btn primary" id="ropt">최소비용으로 맞추기</button>${r.prev?'<button class="btn" id="rundo">이전 급여량으로 되돌리기</button>':''}<button class="btn" id="rprint">평가표 인쇄·PDF</button></div>
-    <p id="optmsg" class="hint" role="status" style="white-space:pre-line">${esc(V.optmsg||'')}</p>
-    ${S.sample?'':`<div class="row" style="margin-top:8px"><label class="field" for="rsdate">저장 날짜<input id="rsdate" class="btn" type="date" value="${todayStr()}"></label><button class="btn primary" id="rsave">이 배합 저장</button></div>
-    <p id="rsmsg" class="hint" role="status">${esc(V.rsmsg||'')}</p>
-    ${(r.hist||[]).length?`<div class="tbl"><table><thead><tr><th>저장 날짜</th><th style="text-align:left">원료</th><th>원물 kg</th><th>건물 kg</th><th>사료비 원</th><th></th></tr></thead><tbody>${[...r.hist].sort((a,b)=>b.date.localeCompare(a.date)).map(h=>`<tr><td>${esc(h.date)}</td><td style="text-align:left;white-space:normal">${esc(h.rows.filter(x=>x.name&&x.kg>0).map(x=>`${x.name} ${f1(x.kg)}`).join(', '))}</td><td class="num">${f1(h.af)}</td><td class="num">${f1(h.dmi)}</td><td class="num">${Math.round(h.cost).toLocaleString()}</td><td><button class="btn" data-rload="${esc(h.date)}">불러오기</button> <button class="btn danger" data-rhdel="${esc(h.date)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">저장한 배합비가 없습니다. 날짜를 고르고 "이 배합 저장"을 누르면 목장별로 날짜마다 남습니다(같은 날짜는 새 내용으로 바뀜).</p>'}`}
-    <p class="hint">최소비용 배합: 표에 넣은 원료만 써서, 예측 건물섭취량을 채우고 아래 가이드 범위에 맞추면서 사료비가 가장 낮은 급여량을 찾습니다. 원료마다 최소·최대 kg(원물)을 넣으면 그 안에서만 바꿉니다(예: 조사료 최소량). 빈칸은 제한 없음.</p></section>
-  <section class="panel"><h2>소 정보 <span class="hint">검정 평균에서 가져온 값, 고칠 수 있음</span></h2><div class="row">
-    ${[['bw','체중 kg',d.bw],['milk','유량 kg',d.milk],['fat','유지방 %',d.fat],['prot','유단백 %',d.prot],['dim','비유일',d.dim]].map(([k,l,v])=>`<label class="field" for="a${k}">${l}<input id="a${k}" data-ani="${k}" class="btn" style="width:90px;text-align:right" type="number" step="any" value="${(r.a&&r.a[k])??v}"></label>`).join('')}</div>
-    <p class="kv" style="margin-top:10px"><span>예측 건물섭취 <b>${f1(c.pred)}</b> kg</span><span>에너지 요구 <b>${f1(c.need)}</b> Mcal</span><span>공급 <b>${f1(c.dmi*c.nel)}</b> Mcal</span><span>사료비 <b>${Math.round(c.cost).toLocaleString()}</b>원/두·일</span><span>유량 kg당 <b>${d.milk?Math.round(c.cost/d.milk).toLocaleString():'–'}</b>원</span></p></section>
-  <section class="panel"><h2>영양 평가 <span class="hint">건물 기준</span></h2>
+  const OUTV=`<section class="panel"><h2>배합비 <span class="hint">${S.sample?'예시 목장':esc(herdName())} · 두당 하루</span></h2>
+    <div class="tbl"><table class="rmix"><thead><tr><th style="text-align:left">원료</th><th>원물 kg</th><th>건물 kg</th><th>건물 비율</th><th>사료비 원</th></tr></thead><tbody>${c.items.map(x=>`<tr><td style="text-align:left">${esc(x.name)}</td><td class="num">${f1(x.kg)}</td><td class="num">${f1(x.kg*x.f.dm/100)}</td><td class="num">${c.dmi?f1(100*x.kg*x.f.dm/100/c.dmi)+'%':'–'}</td><td class="num">${isFinite(rowPrice(x,x.f))?Math.round(x.kg*rowPrice(x,x.f)).toLocaleString():'–'}</td></tr>`).join('')||'<tr><td colspan="5">급여량을 먼저 넣으세요.</td></tr>'}</tbody>
+    <tfoot><tr><td><b>합계</b></td><td class="num"><b>${f1(c.AF)}</b></td><td class="num"><b>${f1(c.dmi)}</b></td><td class="num">100%</td><td class="num"><b>${Math.round(c.cost).toLocaleString()}</b></td></tr></tfoot></table></div>
+    <p class="kv" style="margin-top:10px"><span>예측 건물섭취 <b>${f1(c.pred)}</b> kg</span><span>에너지 요구 <b>${f1(c.need)}</b> Mcal</span><span>공급 <b>${f1(c.dmi*c.nel)}</b> Mcal</span><span>사료비 <b>${Math.round(c.cost).toLocaleString()}</b>원/두·일</span><span>유량 kg당 <b>${d.milk?Math.round(c.cost/d.milk).toLocaleString():'–'}</b>원</span></p>
+    <div class="row" style="margin-top:8px"><button class="btn" data-rview="in">← 급여량 고치기</button><button class="btn" id="rprint">평가표 인쇄·PDF</button></div></section>
+  <section class="panel"><h2>영양 성분 <span class="hint">건물 기준 · 기준과 비교</span></h2>
     <div class="row" role="group" aria-label="가이드 기준 고르기"><span class="hint" style="margin:0">가이드 기준</span><button class="btn${AG?'':' primary'}" data-gmode="fixed" aria-pressed="${!AG}">고정 기준</button><button class="btn${AG?' primary':''}" data-gmode="auto" aria-pressed="${!!AG}">검정성적 자동 기준</button></div>
-    ${AG?`<ul class="hint" style="margin:6px 0 10px 18px;padding:0">${AG.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${AG?`<details style="margin:4px 0 8px"><summary class="hint">자동 기준을 이렇게 정했습니다</summary><ul class="hint" style="margin:6px 0 10px 18px;padding:0">${AG.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
     <div class="tbl"><table><thead><tr><th>항목</th><th style="text-align:left">단위</th><th>가이드</th><th>배합 결과</th><th style="text-align:left">평가</th></tr></thead><tbody>${ev}</tbody></table></div>
     ${hid.length?`<p class="hint">원료 성분 값이 부족해 표에서 숨긴 항목: ${esc(hid.join(', '))} (값이 있는 원료가 배합 건물의 90%가 안 됨). 이런 항목은 최소비용 배합에서도 맞추지 않습니다.</p>`:''}
-    ${AG?'<p class="hint">자동 기준은 목장마다 저장되는 선택이며, 값은 검정성적이 바뀌면 다시 계산됩니다. 직접 고치려면 <b>고정 기준</b>으로 바꾸세요.</p>':'<div class="row"><button class="btn" id="greset">가이드 기본값으로</button></div>'}
-    <p class="note">가이드 기본값은 공개된 일반 기준(NRC 2001 등)입니다. 목장이나 회사 기준에 맞게 칸을 고치면 이 브라우저에 저장됩니다. 예측 섭취량과 에너지 요구량은 NRC 2001 식으로 계산한 근사값입니다.</p></section>`;
+    ${AG?'<p class="hint">자동 기준은 목장마다 저장되는 선택이며, 값은 검정성적이 바뀌면 다시 계산됩니다. 직접 고치려면 <b>고정 기준</b>으로 바꾸세요.</p>':'<div class="row"><button class="btn" id="greset">가이드 기본값으로</button></div>'}</section>`;
+  const INV=`<section class="panel"><h2>급여량 짜기 <span class="hint">${S.sample?'예시 목장':esc(herdName())} · 두당 하루, 원물 kg</span></h2>
+    <div class="tbl"><table class="rtbl"><thead><tr><th style="text-align:left">원료</th><th>원물 kg</th><th>최소 kg</th><th>최대 kg</th><th>가격 원/kg</th><th>건물 kg (비율)</th><th>사료비 원</th></tr></thead><tbody>${rows||'<tr><td colspan="7">원료를 추가하세요.</td></tr>'}</tbody>
+    <tfoot><tr><td><b>합계</b></td><td class="num"><b>${f1(c.AF)}</b></td><td></td><td></td><td></td><td class="num"><b>${f1(c.dmi)}</b> <small class="na">100%</small></td><td class="num"><b>${Math.round(c.cost).toLocaleString()}</b>${c.costPriced?'':' <span class="na">(가격 없는 원료 제외)</span>'}</td></tr></tfoot></table></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="radd">원료 추가</button><button class="btn primary" id="ropt">최소비용으로 맞추기</button>${r.prev?'<button class="btn" id="rundo">이전 급여량으로 되돌리기</button>':''}<button class="btn" data-rview="out">배합 결과 보기 →</button></div>
+    <p id="optmsg" class="hint" role="status" style="white-space:pre-line">${esc(V.optmsg||'')}</p></section>
+  <details class="panel fold" data-keep="cow"${V.op&&V.op.cow?' open':''}><summary><b>소 정보</b> <span class="hint">체중 ${d.bw} · 유량 ${d.milk} · 지방 ${d.fat} · 단백 ${d.prot} · 비유일 ${d.dim} (눌러서 고치기)</span></summary><div class="row">
+    ${[['bw','체중 kg',d.bw],['milk','유량 kg',d.milk],['fat','유지방 %',d.fat],['prot','유단백 %',d.prot],['dim','비유일',d.dim]].map(([k,l,v])=>`<label class="field" for="a${k}">${l}<input id="a${k}" data-ani="${k}" class="btn" style="width:90px;text-align:right" type="number" step="any" value="${(r.a&&r.a[k])??v}"></label>`).join('')}</div></details>
+  <details class="panel fold" data-keep="save"${V.op&&V.op.save?' open':''}><summary><b>날짜별 저장</b> <span class="hint">저장한 배합 ${(r.hist||[]).length}개</span></summary>
+    ${S.sample?'':`<div class="row" style="margin-top:8px"><label class="field" for="rsdate">저장 날짜<input id="rsdate" class="btn" type="date" value="${todayStr()}"></label><button class="btn primary" id="rsave">이 배합 저장</button></div>
+    <p id="rsmsg" class="hint" role="status">${esc(V.rsmsg||'')}</p>
+    ${(r.hist||[]).length?`<div class="tbl"><table><thead><tr><th>저장 날짜</th><th style="text-align:left">원료</th><th>원물 kg</th><th>건물 kg</th><th>사료비 원</th><th></th></tr></thead><tbody>${[...r.hist].sort((a,b)=>b.date.localeCompare(a.date)).map(h=>`<tr><td>${esc(h.date)}</td><td style="text-align:left;white-space:normal">${esc(h.rows.filter(x=>x.name&&x.kg>0).map(x=>`${x.name} ${f1(x.kg)}`).join(', '))}</td><td class="num">${f1(h.af)}</td><td class="num">${f1(h.dmi)}</td><td class="num">${Math.round(h.cost).toLocaleString()}</td><td><button class="btn" data-rload="${esc(h.date)}">불러오기</button> <button class="btn danger" data-rhdel="${esc(h.date)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">저장한 배합비가 없습니다. 날짜를 고르고 "이 배합 저장"을 누르면 목장별로 날짜마다 남습니다(같은 날짜는 새 내용으로 바뀜).</p>'}`}</details>
+  <details class="panel fold" data-keep="feeds"${V.op&&V.op.feeds?' open':''}><summary><b>원료 관리</b> <span class="hint">원료 ${lib.length}개 · 파일 올리기 · 양식 · 목록</span></summary>
+    <div class="row"><label class="field" for="ffile">사료 성분표 파일 고르기<input type="file" id="ffile" accept=".xlsx,.xls,.csv,.txt"></label>
+      <button class="btn primary" id="fxlsx">엑셀 양식 받기</button>${isEx?'':'<button class="btn danger" id="fclear">성분표 모두 지우기</button>'}${!isEx&&APPROVE_URL&&approval().admin?'<button class="btn" id="fshare">이 원료를 팀 기본값으로 올리기</button>':''}</div>
+    <p id="fmsg" class="hint" role="status"></p>
+    ${saved.length?`<details><summary>원료 목록 ${saved.length}개 (구분 고치기, 삭제)</summary><div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>구분</th><th style="text-align:left">출처</th><th>건물 %</th><th>NEl</th><th>CP %</th><th>NDF %</th><th></th></tr></thead><tbody>${flist}</tbody></table></div></details>`:''}</details>`;
+  return `<div class="seg" role="tablist" aria-label="배합비 보기"><button role="tab" data-rview="in" aria-selected="${V.rview!=='out'}" class="${V.rview!=='out'?'on':''}">① 급여량 짜기</button><button role="tab" data-rview="out" aria-selected="${V.rview==='out'}" class="${V.rview==='out'?'on':''}">② 배합 결과</button></div>
+  ${V.rview==='out'?OUTV:INV}`;
 }
 // One-page evaluation sheet for the farm: printed (or saved as PDF) via the browser's print dialog.
 function printRation(){
@@ -1529,6 +1543,7 @@ function render(){
   $('#view').innerHTML=banner+fn();
 }
 
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.keep){V.op=V.op||{};V.op[d.dataset.keep]=d.open}},true); // 접기 상태를 다시 그려도 유지
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b){V.tab=b.dataset.tab;render()}});
 // Instant tooltip for chart dots (개체번호 first). The dot's <title> text becomes the tip, so the slow browser tooltip doesn't double it.
 {const tip=document.createElement('div');tip.className='tip';tip.hidden=true;document.body.append(tip);
@@ -1629,7 +1644,7 @@ $('#view').addEventListener('click',async e=>{
   if(t.id==='ropt'){
     const r=rationNow(),lib=feedLib(),G=curGuides(r,calcRation(r,lib)),res=optimizeRation(r,lib,G);
     if(res.err){V.optmsg=res.err;render();return}
-    const keep=getRation();keep.prev=keep.rows.map(x=>({...x}));for(const {ri,kg} of res.kg)keep.rows[ri].kg=kg;saveRation(keep);
+    const keep=getRation();keep.prev=keep.rows.map(x=>({...x}));for(const {ri,kg} of res.kg)keep.rows[ri].kg=kg;saveRation(keep);V.rview='out';
     const after=evalRation(calcRation(rationNow(),lib),curGuides(rationNow(),calcRation(rationNow(),lib))).filter(e=>e.g.k!=='dmi'&&(e.st==='lo'||e.st==='hi')).map(e=>`${e.g.l}(${ST_T[e.st]})`); // judged on the rounded result
     V.optmsg=`건물섭취 ${f1(res.D)}kg에 맞춰 사료비가 가장 낮은 급여량으로 바꿨습니다.`+(after.length?`\n원료 조합상 맞추지 못한 가이드: ${after.join(', ')} — 가장 가깝게 맞춘 값입니다. 다른 원료를 추가하거나 가이드를 조정해 보세요.`:'\n가이드를 모두 맞췄습니다.')
       +(res.skipped.length?`\n성분 값이 없는 원료가 있어 빼고 계산한 가이드: ${res.skipped.join(', ')}`:'')+(res.noPrice.length?`\n가격이 없어 0원으로 본 원료: ${res.noPrice.join(', ')}`:'');
@@ -1641,6 +1656,7 @@ $('#view').addEventListener('click',async e=>{
     V.rsmsg=`${date} 배합비를 ${had?'새 내용으로 바꿔 ':''}저장했습니다.`;render();return}
   if(t.dataset.rload){const r=getRation(),h=(r.hist||[]).find(x=>x.date===t.dataset.rload);if(h){r.prev=r.rows.map(x=>({...x}));r.rows=h.rows.map(x=>({...x}));if(h.a)r.a={...h.a};else delete r.a;saveRation(r);V.rsmsg=`${h.date} 배합비를 불러왔습니다.`;V.optmsg=''}render();return}
   if(t.dataset.rhdel){if(armed(t,'한 번 더')){const r=getRation();r.hist=(r.hist||[]).filter(h=>h.date!==t.dataset.rhdel);saveRation(r);V.rsmsg=`${t.dataset.rhdel} 저장본을 지웠습니다.`;render()}return}
+  if(t.dataset.rview){V.rview=t.dataset.rview;render();scrollTo(0,0);return}
   if(t.dataset.gmode){const r=getRation();if(t.dataset.gmode==='auto')r.gmode='auto';else delete r.gmode;saveRation(r);render();return}
   if(t.id==='rundo'){const r=getRation();if(r.prev){r.rows=r.prev;delete r.prev;saveRation(r)}V.optmsg='';render();return}
   if(t.id==='rprint'){printRation();return}
