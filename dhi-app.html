@@ -145,6 +145,8 @@ td.cell .cows{gap:4px}
 details.note{margin-top:10px}details.note>summary{cursor:pointer;width:max-content}
 .rmix td:first-child{white-space:normal;min-width:80px}
 @media (max-width:480px){.rmix th:nth-child(3),.rmix td:nth-child(3){display:none}}
+@media (max-width:600px){.tbl table{font-size:.8rem}.tbl th,.tbl td{padding:5px 6px}.tbl th{font-size:.74rem}
+.tbl table:not(.rtbl):not(.rnut) :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:1px 0 0 var(--line)}}
 #msg{font-size:.88rem;white-space:pre-line}
 .crit{margin:0;padding-left:18px;font-size:.86rem;color:var(--muted)} .crit li{margin:2px 0}
 @media (prefers-reduced-motion:no-preference){.tabs button{transition:color .15s,border-color .15s}}
