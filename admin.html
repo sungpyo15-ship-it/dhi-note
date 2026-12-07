@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>검정노트 관리자</title><meta name="theme-color" content="#D2172A"><link rel="icon" href="icon-192.png">
+<title>검정노트 관리자</title><meta name="theme-color" content="#C8102E"><link rel="icon" href="icon-192.png">
 <style>
-:root{--ink:#1c2321;--muted:#5d6b66;--line:#d6ddd9;--bg:#f2f5f3;--surface:#fff;--accent:#D2172A;--bad:#b3361f;
+:root{--ink:#1c2321;--muted:#5d6b66;--line:#d6ddd9;--bg:#f2f5f3;--surface:#fff;--accent:#C8102E;--bad:#b3361f;
   --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 var(--sans);color:var(--ink);background:var(--bg)}
 .wrap{max-width:760px;margin:0 auto;padding:16px}
@@ -30,8 +30,8 @@ h2{font-size:1.02rem;margin:0 0 8px}h2 .n{color:var(--muted);font-weight:400}
   document.addEventListener('DOMContentLoaded',function(){
     var d=document.createElement('div');
     d.setAttribute('role','alert');
-    d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:9999;background:#D2172A;color:#fff;padding:12px 14px;font:14px/1.5 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2)';
-    d.innerHTML='<b>크롬에서 열어 주세요.</b> 다른 브라우저에서는 승인·자료가 따로 저장됩니다.<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><a id="toChrome" href="#" style="background:#fff;color:#D2172A;padding:6px 12px;border-radius:6px;font-weight:600;text-decoration:none">크롬으로 열기</a><a id="copyUrl" href="#" style="color:#fff;padding:6px 4px">주소 복사</a></div>';
+    d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:9999;background:#C8102E;color:#fff;padding:12px 14px;font:14px/1.5 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2)';
+    d.innerHTML='<b>크롬에서 열어 주세요.</b> 다른 브라우저에서는 승인·자료가 따로 저장됩니다.<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><a id="toChrome" href="#" style="background:#fff;color:#C8102E;padding:6px 12px;border-radius:6px;font-weight:600;text-decoration:none">크롬으로 열기</a><a id="copyUrl" href="#" style="color:#fff;padding:6px 4px">주소 복사</a></div>';
     document.body.appendChild(d);document.body.style.paddingTop=d.offsetHeight+'px';
     document.getElementById('toChrome').onclick=function(e){e.preventDefault();location.href=chrome};
     document.getElementById('copyUrl').onclick=function(e){e.preventDefault();var t=this;(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){t.textContent='복사했습니다. 크롬 주소창에 붙여넣으세요'},function(){prompt('이 주소를 복사해 크롬에 붙여넣으세요',url)})};

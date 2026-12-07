@@ -8,18 +8,18 @@
 /* Layout: herd-office tool. Header with test-date picker, tabs, then panels; summary before detail. */
 :root{
   --bg:#F2F5F5; --surface:#FFFFFF; --ink:#13222A; --muted:#5A6A72; --line:#D5DEE0;
-  --accent:#1B6A8A; --accent-soft:#E0EDF2; --leaf:#6A8C2B; --ref:#9DABB1; --p3:#7A5AA8; --p4:#B0507A; --lowc:#1F5FA8; --low-soft:#E1EBF7;
+  --accent:#1B6A8A; --accent-soft:#E0EDF2; --data:#2C4F6E; --data-soft:#E3EBF2; --leaf:#6A8C2B; --ref:#9DABB1; --p3:#7A5AA8; --p4:#B0507A; --lowc:#1F5FA8; --low-soft:#E1EBF7;
   --good:#2B7650; --good-soft:#E2F1E8; --warn:#9C6210; --warn-soft:#FAEFD9; --bad:#B4371F; --bad-soft:#FAE3DD;
   --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0E171B; --surface:#15222A; --ink:#E2EBEE; --muted:#93A4AB; --line:#293941;
-  --accent:#62B4D6; --accent-soft:#16333F; --leaf:#A6C86A; --ref:#5E7178; --p3:#B79BE3; --p4:#E58AB0; --lowc:#86B6F0; --low-soft:#16283D;
+  --accent:#62B4D6; --accent-soft:#16333F; --data:#7FB0D8; --data-soft:#17293A; --leaf:#A6C86A; --ref:#5E7178; --p3:#B79BE3; --p4:#E58AB0; --lowc:#86B6F0; --low-soft:#16283D;
   --good:#6FCB98; --good-soft:#163427; --warn:#E3AA4E; --warn-soft:#382A12; --bad:#F27D66; --bad-soft:#3C1D18; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0E171B; --surface:#15222A; --ink:#E2EBEE; --muted:#93A4AB; --line:#293941;
-  --accent:#62B4D6; --accent-soft:#16333F; --leaf:#A6C86A; --ref:#5E7178; --p3:#B79BE3; --p4:#E58AB0; --lowc:#86B6F0; --low-soft:#16283D;
+  --accent:#62B4D6; --accent-soft:#16333F; --data:#7FB0D8; --data-soft:#17293A; --leaf:#A6C86A; --ref:#5E7178; --p3:#B79BE3; --p4:#E58AB0; --lowc:#86B6F0; --low-soft:#16283D;
   --good:#6FCB98; --good-soft:#163427; --warn:#E3AA4E; --warn-soft:#382A12; --bad:#F27D66; --bad-soft:#3C1D18; color-scheme:dark}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}
 .wrap{max-width:1140px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -54,8 +54,8 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer} button.ti
   body>*:not(#printarea){display:none!important}
   #printarea{display:block;color:#000;font:10.5pt "Malgun Gothic",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   @page{size:A4;margin:12mm}
-  #printarea .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #1B6A8A;padding-bottom:4px}
-  #printarea h1{font-size:17pt;margin:0;color:#1B6A8A} #printarea h2{font-size:11.5pt;margin:12px 0 4px} #printarea .ph p{margin:2px 0}
+  #printarea .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #C8102E;padding-bottom:4px}
+  #printarea h1{font-size:17pt;margin:0;color:#C8102E} #printarea h2{font-size:11.5pt;margin:12px 0 4px} #printarea .ph p{margin:2px 0}
   #printarea table{width:100%;border-collapse:collapse} #printarea th,#printarea td{border:1px solid #bbb;padding:3px 6px;text-align:left;font-size:9.5pt}
   #printarea th{background:#E0EDF2} #printarea .n{text-align:right;font-family:Consolas,monospace}
   #printarea .s-ok{background:#E2F1E8} #printarea .s-lo{background:#FAEFD9} #printarea .s-hi{background:#FAE3DD} #printarea .s-part,#printarea .s-na{background:#EEEEEE}
@@ -85,7 +85,7 @@ details.spec{margin-top:3px;font-size:.78rem;color:var(--muted)} details.spec su
 .sparkbtn{cursor:pointer;border-radius:8px} .sparkbtn:hover .spark{border-color:var(--accent)}
 svg{display:block;width:100%;height:auto;max-width:100%}
 .band{fill:var(--good-soft)} .grid{stroke:var(--line);stroke-width:1}
-.ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+.ln{fill:none;stroke:var(--data);stroke-width:2;stroke-linejoin:round}
 .pt{fill:var(--accent)} .pt.end{stroke:var(--surface);stroke-width:2}
 .lbl{fill:var(--muted);font-size:11px;font-family:var(--mono)}
 .refl{fill:none;stroke:var(--ref);stroke-width:1.4;stroke-dasharray:5 4}
@@ -106,7 +106,7 @@ td.num,.mono{font-family:var(--mono)}
 td.bad{color:var(--bad);background:var(--bad-soft);font-weight:600}
 td.low{color:var(--lowc);background:var(--low-soft);font-weight:600}
 .wide th:first-child,.wide td:first-child{position:sticky;left:0;z-index:1;background:var(--surface)} /* cow id stays visible when scrolling 26 months */
-.bar{fill:var(--accent)} .bar.fut{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2;stroke-dasharray:4 3}
+.bar{fill:var(--data)} .bar.fut{fill:var(--data-soft);stroke:var(--data);stroke-width:1.2;stroke-dasharray:4 3}
 .chip.nt{background:var(--bg);color:var(--muted)}
 .tile em{display:block;font-style:normal;font-size:.75rem;color:var(--muted)}
 .tile.ok b{color:var(--good)} .tile.warn b{color:var(--warn)}
@@ -160,9 +160,10 @@ details.fold>summary::after{content:'펼치기 ▾';margin-left:auto;color:var(-
 details.fold[open]>summary::after{content:'접기 ▴'}
 details.fold[open]>summary{margin-bottom:10px} /* 승인 확인 전에는 메뉴·목장·예시 화면을 하나도 안 보임 */
 /* 빨강·흰색 테마: 굵은 빨강 머리띠, 둥근 버튼, 큰 글씨·큰 터치 칸 (뒤에 두어 위 규칙을 덮어씀) */
-:root:not([data-theme="dark"]){--accent:#D2172A;--accent-soft:#FDECEE;--bg:#F6F4F2;--line:#E3DEDA;--ink:#1D1D1F;--muted:#5F5A57}
+:root:not([data-theme="dark"]){--accent:#C8102E;--accent-dk:#A00D25;--accent-soft:#FBEAEC;--bg:#F7F5F2;--surface:#FFFFFF;--line:#E5E0DA;--ink:#1F1F1F;--muted:#5C5752;--data:#2C4F6E;--data-soft:#E3EBF2;--good:#2E7D4F;--good-soft:#E4F2E9;--warn:#9A5B00;--warn-soft:#FBF0DC;--bad:#B3261E;--bad-soft:#FBE5E3}
 body{font-size:16px;line-height:1.6}
 header.top{background:var(--accent);border-bottom:0;color:#fff}
+.tabs{border-top:1px solid rgba(255,255,255,.18)}
 header.top h1{color:#fff;font-weight:800;font-size:1.6rem}
 header.top .sub,header.top .field{color:#fff}
 header.top select{background:#fff;color:#1D1D1F;border-color:#fff}
@@ -175,18 +176,18 @@ header.top select:disabled{opacity:1;background:#F3EEEE;color:#6b6461}
 h2{font-size:1.18rem;font-weight:800;padding-left:10px;border-left:4px solid var(--accent);line-height:1.3}
 .panel{border:0;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 2px 10px rgba(0,0,0,.04)}
 .hint,.note{font-size:.9rem}
-.btn{font-size:.98rem;font-weight:600;border-radius:999px;padding:9px 18px;min-height:42px;border:1.5px solid var(--accent);color:var(--accent);background:var(--surface)}
-.btn:hover{background:var(--accent-soft)}
-.btn.primary{background:var(--accent);color:#fff;font-weight:800}.btn.primary:hover{filter:brightness(.92)}
+.btn{font-size:.98rem;font-weight:600;border-radius:999px;padding:9px 18px;min-height:42px;border:1.5px solid #CFC8C1;color:var(--ink);background:var(--surface)}
+.btn:hover{background:#F1EDE8;border-color:#B9B1A9}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:800}.btn.primary:hover{background:var(--accent-dk);border-color:var(--accent-dk)}
 .btn.danger{border-color:var(--line);color:var(--bad)}
 select,input[type=file],textarea{font-size:1rem;border-radius:10px;border:1.5px solid var(--line);padding:9px 10px;min-height:42px}
 input.btn,select.btn{border-radius:10px;border:1.5px solid var(--line);color:var(--ink);font-weight:400;min-height:42px}
 input.btn:focus,select.btn:focus,select:focus,textarea:focus{border-color:var(--accent);outline:0;box-shadow:0 0 0 3px var(--accent-soft)}
 table{font-size:.95rem}th{font-size:.84rem}
-.tile{border:0;background:var(--bg);border-radius:12px}.tile b{font-size:1.5rem;color:var(--ink)}
+.tile{border:0;background:var(--bg);border-radius:12px}button.tile:hover{background:#F1EDE8}.tile b{font-size:1.5rem;color:var(--ink)}
 .seg{border:1.5px solid var(--accent);border-radius:999px}.seg button{font-size:1rem;padding:12px 8px}.seg button.on{font-weight:800}
 .chip{font-size:.84rem;padding:2px 10px}
-.banner{border-left:4px solid var(--accent)}
+.banner{background:var(--surface);border-left:4px solid var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.06)}
 @media (max-width:600px){body{font-size:16px}h1{font-size:1.4rem}.panel{padding:16px 14px}.tbl table{font-size:.86rem}.tbl th{font-size:.78rem}}
 @media print{header.top,.tabs{background:none;color:inherit}}
 </style>
@@ -203,8 +204,8 @@ table{font-size:.95rem}th{font-size:.84rem}
   document.addEventListener('DOMContentLoaded',function(){
     var d=document.createElement('div');
     d.setAttribute('role','alert');
-    d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:9999;background:#D2172A;color:#fff;padding:12px 14px;font:14px/1.5 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2)';
-    d.innerHTML='<b>크롬에서 열어 주세요.</b> 다른 브라우저에서는 승인·자료가 따로 저장됩니다.<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><a id="toChrome" href="#" style="background:#fff;color:#D2172A;padding:6px 12px;border-radius:6px;font-weight:600;text-decoration:none">크롬으로 열기</a><a id="copyUrl" href="#" style="color:#fff;padding:6px 4px">주소 복사</a></div>';
+    d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:9999;background:#C8102E;color:#fff;padding:12px 14px;font:14px/1.5 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2)';
+    d.innerHTML='<b>크롬에서 열어 주세요.</b> 다른 브라우저에서는 승인·자료가 따로 저장됩니다.<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><a id="toChrome" href="#" style="background:#fff;color:#C8102E;padding:6px 12px;border-radius:6px;font-weight:600;text-decoration:none">크롬으로 열기</a><a id="copyUrl" href="#" style="color:#fff;padding:6px 4px">주소 복사</a></div>';
     document.body.appendChild(d);document.body.style.paddingTop=d.offsetHeight+'px';
     document.getElementById('toChrome').onclick=function(e){e.preventDefault();location.href=chrome};
     document.getElementById('copyUrl').onclick=function(e){e.preventDefault();var t=this;(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){t.textContent='복사했습니다. 크롬 주소창에 붙여넣으세요'},function(){prompt('이 주소를 복사해 크롬에 붙여넣으세요',url)})};
@@ -315,7 +316,7 @@ function sample(){
 let INSTALL=null;
 if(/github\.io$/.test(location.hostname)){
   const add=(tag,attrs)=>{const el=document.createElement(tag);Object.assign(el,attrs);document.head.append(el)};
-  add('link',{rel:'manifest',href:'manifest.webmanifest'});add('meta',{name:'theme-color',content:'#D2172A'});add('link',{rel:'apple-touch-icon',href:'icon-192.png'});
+  add('link',{rel:'manifest',href:'manifest.webmanifest'});add('meta',{name:'theme-color',content:'#C8102E'});add('link',{rel:'apple-touch-icon',href:'icon-192.png'});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;if(V.tab==='data')render()});
   addEventListener('appinstalled',()=>{INSTALL=null;if(V.tab==='data')render()});
@@ -463,7 +464,7 @@ function vCow(){
   if(!ids.includes(V.cow))V.cow=ids[0];
   const rs=S.recs.filter(r=>r.id===V.cow).sort((a,b)=>a.d<b.d?-1:1);
   const lacts=[...new Set(rs.map(r=>r.cd))].sort().reverse().map(cd=>({cd,rs:rs.filter(r=>r.cd===cd)}));
-  const colors=['var(--accent)','var(--leaf)','var(--ref)'];
+  const colors=['var(--data)','var(--leaf)','var(--ref)'];
   const legend=lacts.slice(0,3).map((l,i)=>`<span><i style="background:${colors[i]}"></i>${l.rs[0].p}산 (분만 ${l.cd})</span>`).join('')+(V.metric==='m'?'<span><i style="background:var(--ref);height:1px"></i>9,000·11,000·13,000kg 기준곡선</span>':'')+(['f','pr','fp','mun','scc'].includes(V.metric)?'<span><i style="background:var(--warn);height:1px"></i>판정 기준선</span>':'');
   const lt=lacts.map(l=>{const last=l.rs[l.rs.length-1];return `<tr><td>${last.p}산</td><td class="num">${l.cd}</td><td class="num">${l.rs.length}</td><td class="num">${dim(last)}</td><td class="num">${f1(avg(l.rs,r=>r.m))}</td><td class="num">${Math.round(est305(l.rs.map(r=>({D:dim(r),m:r.m})))).toLocaleString()}</td></tr>`}).join('');
   const hist=rs.slice().reverse().map(r=>{const dg=diag(r);return `<tr><td class="num">${r.d}</td><td class="num">${r.p}</td><td class="num">${dim(r)}</td>
@@ -504,7 +505,7 @@ function cls(k,r){
   return '';
 }
 const PC=r=>Math.min(r.p,3);
-const PCOL=['var(--accent)','var(--leaf)','var(--p3)','var(--p4)','var(--ref)'];
+const PCOL=['var(--data)','var(--leaf)','var(--p3)','var(--p4)','var(--ref)'];
 function scat(rs,o){
   const w=680,h=380,L=52,R=24,Tp=18,B=42,xs=rs.map(o.x),ys=rs.map(o.y);
   const xa=Math.min(o.xr[0],...xs),xb=Math.max(o.xr[1],...xs),ya=Math.min(o.yr[0],...ys),yb=Math.max(o.yr[1],...ys);
@@ -532,7 +533,7 @@ function scat(rs,o){
   }
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${o.yl} 대 ${o.xl} 분포">${g}</svg>${hidden?`<p class="hint">점이 몰린 곳의 개체번호 ${hidden}개는 겹치지 않도록 숨겼습니다. 점에 마우스를 올리면 보입니다.</p>`:''}`;
 }
-const PLEG='<div class="legend"><span><i style="background:var(--accent)"></i>1산</span><span><i style="background:var(--leaf)"></i>2산</span><span><i style="background:var(--p3)"></i>3산 이상</span><span><i style="background:var(--warn);height:1px"></i>판정 기준선</span></div>';
+const PLEG='<div class="legend"><span><i style="background:var(--data)"></i>1산</span><span><i style="background:var(--leaf)"></i>2산</span><span><i style="background:var(--p3)"></i>3산 이상</span><span><i style="background:var(--warn);height:1px"></i>판정 기준선</span></div>';
 const cowList=a=>`<div class="cows">${a.map(r=>`<button class="cowbtn sm" data-cow="${esc(r.id)}">${esc(r.id)}<small>(${r.p})</small></button>`).join('')||'<span class="na">–</span>'}</div>`;
 function donut(parts,total){
   let a=-Math.PI/2,s='';const R=96,r=58,c=110,P=(t,d)=>`${(c+d*Math.cos(t)).toFixed(2)},${(c+d*Math.sin(t)).toFixed(2)}`;
@@ -611,7 +612,7 @@ function herdDist(){
   return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">우군 유량 분포 <span class="hint">${V.date}${pd?` · 전월 ${pd}`:''}</span></h2>
     <label class="hint" for="links" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="links"${V.links?' checked':''}${pd?'':' disabled'}>전월 위치와 연결</label></div>
     <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="비유일별 개체 유량 분포">${g}</svg>
-    <div class="legend"><span><i style="background:var(--accent)"></i>1산</span><span><i style="background:var(--leaf)"></i>2산</span><span><i style="background:var(--p3)"></i>3산 이상</span>
+    <div class="legend"><span><i style="background:var(--data)"></i>1산</span><span><i style="background:var(--leaf)"></i>2산</span><span><i style="background:var(--p3)"></i>3산 이상</span>
       <span><i style="background:var(--muted);height:1px"></i>전월 위치에서 이동</span><span><i style="background:var(--bad)"></i>전월 대비 15% 넘게 감소</span><span><i style="background:var(--ref);height:1px"></i>9,000·11,000·13,000kg 기준곡선</span></div>
     <p class="hint">점에 마우스를 올리면 개체 정보가, 누르면 그 소의 비유곡선이 나옵니다. 기준곡선보다 아래에 있는 소가 기대보다 덜 나오는 소입니다.</p>
     <div class="tbl"><table><thead><tr><th>산차</th><th>두수</th><th>평균 유량 kg</th><th>전월 평균 kg</th><th>평균 비유일</th><th>증가 / 감소 두수</th></tr></thead><tbody>${grp}</tbody></table></div></section>`;
