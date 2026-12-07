@@ -6,8 +6,8 @@
   "start_url": "./dhi-app.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F2F5F5",
-  "theme_color": "#1B6A8A",
+  "background_color": "#F6F4F2",
+  "theme_color": "#D2172A",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
     {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
