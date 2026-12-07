@@ -644,10 +644,11 @@ const EV=['분만','발정','수정','임신','공태','건유','도태'];
 const ST={임신:'ok',건유:'ok',수정:'lo',발정:'lo',공태:'hi',분만후:'nt'};
 const ym=d=>d.slice(0,7);
 const addMonth=(m,n)=>{const t=+m.slice(0,4)*12+(+m.slice(5,7)-1)+n;return `${Math.floor(t/12)}-${String(t%12+1).padStart(2,'0')}`};
-function refDate(){const a=DATES[DATES.length-1]||'',b=S.ev.reduce((m,e)=>e.d>m?e.d:m,'');return a>b?a:b}
+// sel: 위에서 고른 검정일이 과거면 그 날짜 기준(번식 탭·개체), 최신 검정일이면 마지막 번식 기록까지 포함
+function refDate(sel){const a=DATES[DATES.length-1]||'';if(sel&&V.date&&V.date<a)return V.date;const b=S.ev.reduce((m,e)=>e.d>m?e.d:m,'');return a>b?a:b}
 function rep(id,REF){
   const ev=S.ev.filter(e=>e.id===id&&e.d<=REF).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
-  const last=S.recs.filter(r=>r.id===id).sort((a,b)=>a.d<b.d?-1:1).pop();
+  const last=S.recs.filter(r=>r.id===id&&r.d<=REF).sort((a,b)=>a.d<b.d?-1:1).pop(),anyRec=S.recs.some(r=>r.id===id);
   let cd=null;for(const e of ev)if(e.t==='분만')cd=e.d;
   if(last&&(!cd||last.cd>cd))cd=last.cd;
   if(!cd)return null;
@@ -657,7 +658,7 @@ function rep(id,REF){
   const lastSv=sv[sv.length-1],cnt=Math.max(sv.length,...sv.map(s=>s.n||0)); // n: service count from DHI file (middle services not listed)
   const status=after.some(e=>e.t==='도태')?'도태':after.some(e=>e.t==='건유')?'건유':conc?'임신':sv.length?(opens.some(o=>o.d>lastSv.d)?'공태':'수정'):first?'발정':'분만후';
   const p=last?(last.cd===cd?last.p:last.cd<cd?last.p+1:last.p):'-';
-  return{id,p,cd,D:dn(REF)-dn(cd),first:first&&first.d,sv,lastSv,conc,status,hasRec:!!last,cnt,
+  return{id,p,cd,D:dn(REF)-dn(cd),first:first&&first.d,sv,lastSv,conc,status,hasRec:anyRec,cnt,
     nServ:conc?Math.max(sv.filter(s=>s.d<=conc.d).length,conc.n||0):cnt,
     open:conc?dn(conc.d)-dn(cd):null,due:conc?ds(dn(conc.d)+280):null,dryDue:conc?ds(dn(conc.d)+220):null};
 }
@@ -673,13 +674,13 @@ function bars(items){
 }
 function reproPanel(id){
   const evs=S.ev.filter(e=>e.id===id).sort((a,b)=>a.d<b.d?1:-1);if(!evs.length)return '';
-  const c=rep(id,refDate());
+  const c=rep(id,refDate(true));
   return `<section class="panel"><h2>번식 기록</h2>${c?`<p class="kv"><span>상태 ${chip(c.status,ST[c.status]||'nt')}</span><span>분만 <b>${c.cd}</b> (${c.D}일)</span><span>수정 <b>${c.cnt}</b>회</span>${c.conc?`<span>공태 <b>${c.open}</b>일</span><span>분만예정 <b>${c.due}</b></span><span>건유예정 <b>${c.dryDue}</b></span>`:''}</p>`:''}
     <div class="tbl"><table><thead><tr><th>일자</th><th style="text-align:left">구분</th></tr></thead><tbody>${evs.map(e=>`<tr><td class="num">${e.d}</td><td style="text-align:left">${esc(e.t)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 function vRepro(){
   if(!S.ev.length)return `<section class="panel"><h2>번식 분석</h2><p>번식 기록이 없습니다. 데이터 탭에서 분만·발정·수정·임신 기록을 올려 주세요.</p></section>`;
-  const REF=refDate(),R0=dn(REF),since=d=>R0-dn(d);
+  const REF=refDate(true),R0=dn(REF),since=d=>R0-dn(d);
   const ids=[...new Set([...S.recs.map(r=>r.id),...S.ev.map(e=>e.id)])].sort(byId);
   const cows=ids.map(id=>rep(id,REF)).filter(c=>c&&c.status!=='도태');
   const A=(a,f)=>a.length?avg(a,f):NaN;
