@@ -1298,9 +1298,35 @@ function printRation(){
 }
 // Effective ration: stored rows + animal overrides (r.a) applied over test defaults.
 function rationNow(){const r=getRation();if(r.a)for(const k of Object.keys(r.a))if(isFinite(r.a[k]))r.d[k]=r.a[k];return r}
+// 반자동 수집: 목장마다 평소 검정일(지난 검정일들의 '일'의 중앙값, 또는 목장 정보의 day)을 잡고,
+// 오늘이 그 날짜 앞뒤 7일 안인데 그 무렵 검정 자료가 아직 없으면 '이번 주 받을 목장'으로 보여 줌.
+const DCIC_URL='https://www.dcic.co.kr/';
+function dueHerds(today){
+  const T0=dn(today),out=[];
+  for(const h of HERDS){
+    let dates=[];try{const o=JSON.parse(localStorage.getItem(KEY+':'+h.code));dates=[...new Set((o&&o.recs||[]).map(r=>r.d))].sort()}catch(e){}
+    const days=dates.slice(-6).map(d=>+d.slice(8,10)).sort((a,b)=>a-b),day=+h.day||days[days.length>>1];
+    if(!day)continue;
+    for(const k of [-1,0,1]){
+      const m=addMonth(today.slice(0,7),k),last=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(),E=`${m}-${String(Math.min(day,last)).padStart(2,'0')}`,g=T0-dn(E);
+      if(Math.abs(g)>7||dates.some(d=>Math.abs(dn(d)-dn(E))<=15))continue;
+      out.push({h,E,g});break;
+    }
+  }
+  return out.sort((a,b)=>a.E<b.E?-1:1);
+}
+function duePanel(){
+  if(!HERDS.length)return '';
+  const L=dueHerds(todayStr());
+  return `<section class="panel"><h2>이번 주 받을 목장 <span class="hint">평소 검정일 앞뒤 7일 · 아직 자료 없음</span></h2>
+    ${L.length?`<div class="tbl"><table><thead><tr><th>목장</th><th>검정코드</th><th>평소 검정일</th><th></th></tr></thead><tbody>${L.map(({h,E,g})=>`<tr><td>${esc(h.name||h.code)}</td><td class="num">${esc(h.code)}</td><td class="num">${E.slice(5)} <small class="na">${g<0?`${-g}일 후`:g?`${g}일 지남`:'오늘'}</small></td><td><button class="btn" data-copycode="${esc(h.code)}">코드 복사</button></td></tr>`).join('')}</tbody></table></div>`
+      :'<p style="margin:0">지금 받을 목장이 없습니다.</p>'}
+    <div class="row" style="margin-top:8px"><a class="btn primary" href="${DCIC_URL}" target="_blank" rel="noopener" style="text-decoration:none">개량사업소 열기 ↗</a></div>
+    <p class="hint">사이트에서 직접 로그인해 파일을 받은 뒤, 아래 '검정성적 올리기'에 한꺼번에 끌어다 놓으면 목장별로 들어가고 이 목록에서 빠집니다.</p></section>`;
+}
 function vData(){
   const months=DATES.slice().reverse().map(d=>`<tr><td class="num">${d}</td><td class="num">${at(d).length}두</td><td><button class="btn danger" data-del="${d}">이 달 삭제</button></td></tr>`).join('');
-  return `${APPROVE_URL&&approval().admin?'<section class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0">관리자</h2><p class="hint" style="margin:2px 0 0">사용 승인 요청을 보고 승인·거절합니다.</p></div><a class="btn primary" href="admin.html" style="text-decoration:none">관리자 화면 열기</a></section>':''}<section class="panel"><h2>검정성적 올리기</h2>
+  return `${APPROVE_URL&&approval().admin?'<section class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0">관리자</h2><p class="hint" style="margin:2px 0 0">사용 승인 요청을 보고 승인·거절합니다.</p></div><a class="btn primary" href="admin.html" style="text-decoration:none">관리자 화면 열기</a></section>':''}${duePanel()}<section class="panel"><h2>검정성적 올리기</h2>
     <p style="margin-top:0">젖소개량사업소에서 받은 검정 엑셀 파일을 고치지 말고 그대로 고르면 바로 들어갑니다. 매달 올리면 기록이 쌓이고, 같은 달을 다시 올리면 새 값으로 바뀝니다.</p>
     <label class="field" for="file">검정 엑셀 파일 고르기 (여러 개 한 번에 가능)<input type="file" id="file" multiple accept=".xlsx,.xls,.csv,.txt"></label><p class="hint" style="margin:4px 0 0">여러 목장·여러 달 파일을 한꺼번에 고르거나 이 화면에 끌어다 놓으면, 목장 번호로 나눠 차례로 넣습니다.</p>
     <p id="msg" role="status"></p>${impPanel()}${pendPanel()}
@@ -1761,6 +1787,7 @@ $('#view').addEventListener('click',async e=>{
     return;
   }
   if(t.dataset.bsms){const h=HERDS.find(x=>x.code===t.dataset.bsms),ta=document.querySelector(`[data-btext="${CSS.escape(t.dataset.bsms)}"]`);if(h&&h.phone&&ta)location.href=`sms:${h.phone.replace(/\D/g,'')}?body=${encodeURIComponent(ta.value)}`;return}
+  if(t.dataset.copycode){try{await navigator.clipboard.writeText(t.dataset.copycode);t.textContent='복사했습니다'}catch(err){prompt('검정코드를 복사하세요',t.dataset.copycode)}return}
   if(t.dataset.bcopy){const ta=document.querySelector(`[data-btext="${CSS.escape(t.dataset.bcopy)}"]`);try{await navigator.clipboard.writeText(ta.value);t.textContent='복사했습니다'}catch(err){ta.focus();ta.select();t.textContent='선택했습니다. Ctrl+C'}return}
   if(t.id==='nsms'){const f=FARMS[V.nfarm];if(f)location.href=`sms:${f.phone.replace(/\D/g,'')}?body=${encodeURIComponent($('#ntext').value)}`;return}
   if(t.id==='copy'){const o=$('#out');try{await navigator.clipboard.writeText(o.value);t.textContent='복사했습니다'}catch(err){o.focus();o.select();t.textContent='선택했습니다. Ctrl+C로 복사하세요'}}
