@@ -244,10 +244,10 @@ const RULES=[
  {tag:'energy',name:'에너지 부족 의심',lvl:'warn',test:r=>r.pr<T.protLo,why:r=>`유단백 ${f2(r.pr)}%`,tip:'유단백이 2.9% 미만이면 에너지 섭취가 부족한 경우가 많습니다. 사료 에너지 밀도와 섭취량을 확인하세요.'},
  {tag:'munlo',name:'MUN 낮음 (단백 부족)',lvl:'warn',test:r=>r.mun<T.munLo,why:r=>`MUN ${f1(r.mun)}`,tip:'사료 내 분해성 단백질이 부족할 수 있습니다. 유량이 기대보다 낮다면 단백 공급을 점검하세요.'},
  {tag:'munhi',name:'MUN 높음 (단백 과다·에너지 불균형)',lvl:'warn',test:r=>r.mun>T.munHi,why:r=>`MUN ${f1(r.mun)}`,tip:'단백질이 에너지에 비해 많습니다. 사료비 낭비이고 수태율에도 영향을 줄 수 있습니다.'},
- {tag:'sccnew',name:'체세포 신규 증가',lvl:'bad',test:(r,D,p)=>r.scc>T.scc&&p&&p.scc<=T.scc,why:r=>`체세포 ${r.scc}천`,tip:'지난달 정상이던 소가 20만을 넘었습니다. 새 감염일 수 있으니 CMT로 분방을 확인하고 착유 위생을 점검하세요.'},
- {tag:'sccchr',name:'체세포 만성 (2개월 연속)',lvl:'bad',test:(r,D,p)=>r.scc>T.scc&&p&&p.scc>T.scc,why:r=>`체세포 ${r.scc}천`,tip:'두 달 연속 20만을 넘었습니다. 세균 배양 검사를 하고 건유기 치료나 도태를 검토하세요.'},
+ {tag:'sccnew',name:'체세포 신규 증가',lvl:'bad',test:(r,D,p)=>r.scc>T.scc&&p&&p.scc<=T.scc,why:(r,p)=>`체세포 ${r.scc}천${gapTxt(r,p)}`,tip:'지난달 정상이던 소가 20만을 넘었습니다. 새 감염일 수 있으니 CMT로 분방을 확인하고 착유 위생을 점검하세요.'},
+ {tag:'sccchr',name:'체세포 만성 (2회 연속 검정)',lvl:'bad',test:(r,D,p)=>r.scc>T.scc&&p&&p.scc>T.scc,why:(r,p)=>`체세포 ${r.scc}천${gapTxt(r,p)}`,tip:'두 달 연속 20만을 넘었습니다. 세균 배양 검사를 하고 건유기 치료나 도태를 검토하세요.'},
  {tag:'scc',name:'체세포 높음',lvl:'warn',test:(r,D,p)=>r.scc>T.scc&&!p,why:r=>`체세포 ${r.scc}천`,tip:'전월 기록이 없어 신규인지 만성인지 알 수 없습니다. 다음 검정에서 다시 보세요.'},
- {tag:'drop',name:'유량 급감 (전월 대비 15% 이상)',lvl:'warn',test:(r,D,p)=>!!p&&p.cd===r.cd&&D>30&&(p.m-r.m)/p.m>T.drop,why:(r,p)=>`${f1(p.m)} → ${f1(r.m)}kg`,tip:'같은 산차 안에서 유량이 크게 줄었습니다. 유방염, 파행, 대사질환이나 사료 변화를 확인하세요.'},
+ {tag:'drop',name:'유량 급감 (전월 대비 15% 이상)',lvl:'warn',test:(r,D,p)=>!!p&&p.cd===r.cd&&D>30&&(p.m-r.m)/p.m>dropThr(gapOf(r,p)),why:(r,p)=>`${f1(p.m)} → ${f1(r.m)}kg${gapTxt(r,p)}`,tip:'같은 산차 안에서 유량이 크게 줄었습니다. 유방염, 파행, 대사질환이나 사료 변화를 확인하세요.'},
 ];
 const MET={m:{n:'유량',u:'kg',fmt:x=>f1(x)},f:{n:'유지방',u:'%',fmt:x=>f2(x)},pr:{n:'유단백',u:'%',fmt:x=>f2(x)},fp:{n:'F/P 비율',u:'',fmt:x=>f2(x)},mun:{n:'MUN',u:'mg/dL',fmt:x=>f1(x)},scc:{n:'체세포',u:'천/mL',fmt:x=>String(Math.round(x))}};
 const BANDS=[[1,50,'1~50일'],[51,110,'51~110일'],[111,219,'111~219일'],[220,1e9,'220일 이상']];
@@ -343,7 +343,13 @@ const save=()=>{if(S.sample||!CUR)return;try{localStorage.setItem(KEY+':'+CUR,JS
 let DATES=[],IDX=new Map();
 function reindex(){IDX=new Map(S.recs.map(r=>[r.d+'|'+r.id,r]));DATES=[...new Set(S.recs.map(r=>r.d))].sort();if(!DATES.includes(V.date))V.date=DATES[DATES.length-1]||null}
 const dim=r=>dn(r.d)-dn(r.cd);
-const prevOf=r=>{const i=DATES.indexOf(r.d);return i>0?IDX.get(DATES[i-1]+'|'+r.id)||null:null};
+// 직전 기록: 바로 앞 검정일에 그 소가 없으면(미검정·질병) 100일 안의 마지막 기록과 비교
+const prevOf=r=>{for(let i=DATES.indexOf(r.d)-1;i>=0;i--){const d=DATES[i];if(dn(r.d)-dn(d)>100)return null;const p=IDX.get(d+'|'+r.id);if(p)return p}return null};
+const gapOf=(r,p)=>p?dn(r.d)-dn(p.d):0,gapTxt=(r,p)=>gapOf(r,p)>45?` · ${gapOf(r,p)}일 간격`:'';
+// 유량 급감 기준은 한 달(30.4일) 기준 → 간격이 길면 그만큼 늘림(두 달 간격이면 2배)
+const dropThr=g=>T.drop*Math.max(1,g/30.4);
+// 직전 검정일 표시: 45일 넘게 벌어졌으면 중간 검정이 빠졌다고 알림
+const pdLabel=pd=>{const g=dn(V.date)-dn(pd);return g>45?`직전 검정 ${pd} (${g}일 전 · 중간 검정 없음)`:`전월 ${pd}`};
 const at=d=>S.recs.filter(r=>r.d===d).sort((a,b)=>byId(a.id,b.id));
 const diag=r=>{const p=prevOf(r),D=dim(r);return RULES.filter(x=>x.test(r,D,p))};
 const avg=(a,f)=>a.length?a.reduce((s,r)=>s+f(r),0)/a.length:NaN;
@@ -390,11 +396,13 @@ function bigChart(ser,k){
     placed.push(box(dy));
     g+=`<text class="lbl" x="${X.toFixed(1)}" y="${(y(q)+dy).toFixed(1)}" text-anchor="${anc}" style="fill:var(--ink);font-size:${fs}px${i===n-1?';font-weight:600':''}">${t}</text>`});
   const rows=ser.slice().reverse().map((s,j)=>{const i=n-1-j,p=i>0?v[i-1]:null,dd=p==null?null:v[i]-p,out=band&&(v[i]<band[0]||v[i]>band[1]);
-    return `<tr><td class="num">${s.d}</td><td class="num">${s.n}</td><td class="num${out?' bad':''}">${fmt(v[i])}</td><td class="num">${dd==null||Math.abs(dd)<1e-9?'<span class="eq">–</span>':`<span class="${dd>0?'up':'dn'}">${dd>0?'▲':'▼'}${fmt(Math.abs(dd))}</span>`}</td></tr>`}).join('');
+    const gapM=[];if(i>0)for(let m=addMonth(ym(ser[i-1].d),1);m<ym(s.d);m=addMonth(m,1))gapM.unshift(m);
+    const gapRows=gapM.map(m=>`<tr><td class="num na">${m}</td><td class="na" colspan="3">검정 없음</td></tr>`).join('');
+    return `<tr><td class="num">${s.d}</td><td class="num">${s.n}</td><td class="num${out?' bad':''}">${fmt(v[i])}</td><td class="num">${dd==null||Math.abs(dd)<1e-9?'<span class="eq">–</span>':`<span class="${dd>0?'up':'dn'}">${dd>0?'▲':'▼'}${fmt(Math.abs(dd))}</span>`}${gapM.length?` <small class="na">${gapM.length+1}개월 간격</small>`:''}</td></tr>`+gapRows}).join('');
   return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">${title} <span class="hint">${n}회 검정${band?` · 녹색 띠는 정상 범위 ${band[0]}~${band[1]}`:''}</span></h2>
     <div class="row">${Object.entries(SPK).map(([key,[t]])=>`<button class="btn${key===k?' primary':''}" data-big="${key}">${t.replace(/ \(.*\)/,'')}</button>`).join('')}<button class="btn" data-big="">← 작은 그래프로</button></div></div>
     <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${title} 월별 추이 크게 보기">${g}</svg>
-    <div class="tbl" style="margin-top:10px"><table style="max-width:560px"><thead><tr><th>검정일</th><th>두수</th><th>${title}</th><th>전월 대비</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tbl" style="margin-top:10px"><table style="max-width:560px"><thead><tr><th>검정일</th><th>두수</th><th>${title}</th><th>직전 대비</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="hint">점에 마우스를 올리면 검정일과 두수가 나옵니다. 빨간 칸은 정상 범위를 벗어난 달입니다.</p></section>`;
 }
 function vSum(){
@@ -429,7 +437,7 @@ function vDiag(){
     <li>유지방+유단백 ${T.sumLo}% 이하: 건물섭취 부족 의심 / 유단백 ${T.protLo}% 미만: 에너지 부족 의심</li>
     <li>MUN ${T.munLo} 미만 또는 ${T.munHi} 초과 (mg/dL)</li>
     <li>체세포 ${T.scc}천/mL 초과: 전월 정상이면 신규, 전월도 초과면 만성</li>
-    <li>같은 산차에서 비유 30일 이후 유량이 전월보다 ${T.drop*100}% 넘게 감소</li>
+    <li>같은 산차에서 비유 30일 이후 유량이 직전 검정보다 ${T.drop*100}% 넘게 감소 (검정이 빠져 간격이 길면 기준을 간격만큼 늘림: 두 달이면 ${T.drop*200}%)</li>
   </ul><details class="note"><summary>설명 보기</summary>널리 공개된 일반 낙농 검정 기준입니다. 목장 사정이나 회사 기준에 맞게 조정해서 쓰세요. 진단이 아니라 확인할 소를 고르는 선별용입니다.</details></section>`;
 }
 
@@ -483,7 +491,7 @@ function vCow(){
 function bad(k,r){
   const p=prevOf(r);
   switch(k){
-    case 'm':return !!(p&&p.cd===r.cd&&dim(r)>30&&(p.m-r.m)/p.m>T.drop);
+    case 'm':return !!(p&&p.cd===r.cd&&dim(r)>30&&(p.m-r.m)/p.m>dropThr(gapOf(r,p)));
     case 'f':return r.f<T.fatLo||r.f>T.fatHi;
     case 'pr':return r.pr<T.protLo;
     case 'fp':return fp(r)>T.fpHi||fp(r)<T.fpLo;
@@ -579,17 +587,20 @@ function vHerd(){
     <details class="note"><summary>설명 보기</summary>현재 산차의 검정 기록으로 추정했습니다. 비유 60일 미만인 소는 추정이 불안정해 뺐습니다.</details></section>`;
 }
 function vTrend(){
-  const i=DATES.indexOf(V.date),ms=DATES.slice(Math.max(0,i-V.span+1),i+1),k=V.trend;
+  // 달력 기준 최근 N개월. 검정이 없는 달도 칸을 두고 '검정 없음'으로 표시
+  const k=V.trend,endM=V.date?ym(V.date):'',first=DATES[0]?ym(DATES[0]):endM,cols=[];
+  for(let j=V.span-1;j>=0;j--){const m=addMonth(endM,-j);if(m<first)continue;const ds=DATES.filter(d=>ym(d)===m&&d<=V.date);if(ds.length)ds.forEach(d=>cols.push({m,d}));else cols.push({m,d:null})}
+  const ms=cols.filter(c=>c.d).map(c=>c.d),miss=cols.filter(c=>!c.d).length;
   let rs=at(V.date);
   if(V.sort==='val')rs.sort((a,b)=>val(b,k)-val(a,k));
   if(V.sort==='bad')rs.sort((a,b)=>ms.filter(d=>{const r=IDX.get(d+'|'+b.id);return r&&bad(k,r)}).length-ms.filter(d=>{const r=IDX.get(d+'|'+a.id);return r&&bad(k,r)}).length);
-  const rows=rs.map(c=>`<tr><td><button class="cowbtn" data-cow="${esc(c.id)}">${esc(c.id)}</button></td><td class="num">${c.p}</td><td class="num">${dim(c)}</td>${ms.map(d=>{const r=IDX.get(d+'|'+c.id);return r?`<td class="num${cls(k,r)}">${MET[k].fmt(val(r,k))}</td>`:'<td class="na">–</td>'}).join('')}</tr>`).join('');
-  return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">최근 ${ms.length}개월 ${MET[k].n} 변화</h2>
+  const rows=rs.map(c=>`<tr><td><button class="cowbtn" data-cow="${esc(c.id)}">${esc(c.id)}</button></td><td class="num">${c.p}</td><td class="num">${dim(c)}</td>${cols.map(({d})=>{if(!d)return '<td class="na nogap">·</td>';const r=IDX.get(d+'|'+c.id);return r?`<td class="num${cls(k,r)}">${MET[k].fmt(val(r,k))}</td>`:'<td class="na">–</td>'}).join('')}</tr>`).join('');
+  return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">최근 ${cols.length?new Set(cols.map(c=>c.m)).size:0}개월 ${MET[k].n} 변화${miss?` <span class="hint">검정 없는 달 ${miss}개</span>`:''}</h2>
     <div class="row"><label class="field" for="span">기간<select id="span">${[6,12,26].map(n=>`<option value="${n}"${V.span===n?' selected':''}>최근 ${n}개월</option>`).join('')}</select></label>
     <label class="field" for="trend">항목<select id="trend">${Object.entries(MET).map(([key,m])=>`<option value="${key}"${key===k?' selected':''}>${m.n}</option>`).join('')}</select></label>
     <label class="field" for="sort">정렬<select id="sort"><option value="id"${V.sort==='id'?' selected':''}>개체번호</option><option value="val"${V.sort==='val'?' selected':''}>이번 달 값 높은 순</option><option value="bad"${V.sort==='bad'?' selected':''}>기준 밖 많은 순</option></select></label></div></div>
-    <p class="hint" style="margin-top:0">${V.date} 검정 두수 기준. 빨간 칸은 기준보다 높거나 유량이 급감한 값, 파란 칸은 기준보다 낮은 값이고, "–"는 건유·미검정입니다.</p>
-    <div class="tbl"><table class="wide"><thead><tr><th>개체</th><th>산차</th><th>비유일</th>${ms.map(d=>`<th>${mlabel(d)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    <p class="hint" style="margin-top:0">${V.date} 검정 두수 기준. 빨간 칸은 기준보다 높거나 유량이 급감한 값, 파란 칸은 기준보다 낮은 값이고, "–"는 건유·미검정, "·"는 목장 전체가 검정하지 않은 달입니다.</p>
+    <div class="tbl"><table class="wide"><thead><tr><th>개체</th><th>산차</th><th>비유일</th>${cols.map(({m,d})=>d?`<th>${mlabel(d)}</th>`:`<th class="na">${mlabel(m+'-01')}<br><small>검정 없음</small></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
 const arrow=(a,b,dg)=>{if(b==null)return '<span class="na">–</span>';const d=a-b;if(Math.abs(d)<(dg?0.05:0.5))return '<span class="eq">–</span>';return `<span class="${d>0?'up':'dn'}">${d>0?'▲':'▼'}${Math.abs(d).toFixed(dg?2:1)}</span>`};
@@ -610,7 +621,7 @@ function herdDist(){
   const grp=[[1,'1산'],[2,'2산'],[3,'3산 이상']].map(([k,l])=>{const a=rs.filter(r=>pc(r)===k),b=pv.filter(r=>pc(r)===k);
     const same=a.filter(r=>{const p=prevOf(r);return p&&p.cd===r.cd}),up=same.filter(r=>r.m>prevOf(r).m).length;
     return `<tr><td>${l}</td><td class="num">${a.length}</td><td class="num">${a.length?f1(avg(a,r=>r.m)):'–'}</td><td class="num">${b.length?f1(avg(b,r=>r.m)):'–'}</td><td class="num">${a.length?Math.round(avg(a,dim)):'–'}</td><td class="num">${up} / ${same.length-up}</td></tr>`}).join('');
-  return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">우군 유량 분포 <span class="hint">${V.date}${pd?` · 전월 ${pd}`:''}</span></h2>
+  return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">우군 유량 분포 <span class="hint">${V.date}${pd?` · ${pdLabel(pd)}`:''}</span></h2>
     <label class="hint" for="links" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="links"${V.links?' checked':''}${pd?'':' disabled'}>전월 위치와 연결</label></div>
     <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="비유일별 개체 유량 분포">${g}</svg>
     <div class="legend">${PLEG5}
@@ -627,15 +638,15 @@ function vCmp(){
     const cp=r.mun<T.munLo?chip('부족','lo'):r.mun>T.munHi?chip('과다','hi'):chip('적정','ok');
     const dmi=r.f+r.pr<=T.sumLo?chip('부족','lo'):chip('적정','ok');
     return `<tr><td><button class="cowbtn" data-cow="${esc(r.id)}">${esc(r.id)}</button></td><td class="num">${r.p}</td><td class="num">${D}</td>
-      <td class="num${cls('m',r)}">${f1(r.m)}</td><td class="num">${arrow(r.m,p&&p.m,0)}</td>
+      <td class="num${cls('m',r)}">${f1(r.m)}</td><td class="num">${arrow(r.m,p&&p.m,0)}${p&&p.d!==pd?` <small class="na">${gapOf(r,p)}일</small>`:''}</td>
       <td class="num${cls('f',r)}">${f2(r.f)}</td><td class="num">${arrow(r.f,p&&p.f,1)}</td>
       <td class="num${cls('pr',r)}">${f2(r.pr)}</td><td class="num">${arrow(r.pr,p&&p.pr,1)}</td>
       <td class="num${cls('fp',r)}">${f2(fp(r))}</td><td class="num${cls('mun',r)}">${f1(r.mun)}</td>
       <td class="num${cls('scc',r)}">${r.scc}</td><td class="num">${p?`${p.scc}`:'<span class="na">–</span>'}</td>
       <td>${en}</td><td>${cp}</td><td>${dmi}</td><td class="num">${dg.length||'<span class="na">–</span>'}</td></tr>`}).join('');
-  return herdDist()+`<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">${V.date} 검정${pd?` vs ${pd}`:''}</h2>
+  return herdDist()+`<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">${V.date} 검정${pd?` vs ${pd}`:''}${pd&&dn(V.date)-dn(pd)>45?` <span class="hint">${dn(V.date)-dn(pd)}일 간격 · 중간 검정 없음</span>`:''}</h2>
     <label class="field" for="csort">정렬<select id="csort">${[['id','개체번호'],['m','유량 높은 순'],['scc','체세포 높은 순'],['bad','주의 많은 순'],['dim','비유일 짧은 순']].map(([v,l])=>`<option value="${v}"${V.csort===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
-    ${pd?'':'<p class="hint">이전 검정 기록이 없어 전월 대비 변화는 비어 있습니다.</p>'}
+    ${pd?'':'<p class="hint">이전 검정 기록이 없어 전월 대비 변화는 비어 있습니다.</p>'}${(()=>{const n=rs.filter(r=>{const p=prevOf(r);return p&&p.d!==pd}).length;return n?`<p class="hint">직전 검정에 빠졌던 ${n}두는 그 소의 마지막 검정과 비교했습니다(유량 칸의 '일'은 간격). 간격이 길면 유량 급감 기준도 그만큼 늘려 봅니다.</p>`:''})()}
     <div class="tbl"><table><thead><tr><th>개체</th><th>산차</th><th>비유일</th><th>유량</th><th>전월</th><th>유지방</th><th>전월</th><th>유단백</th><th>전월</th><th>F/P</th><th>MUN</th><th>체세포</th><th>전월 체세포</th><th>에너지</th><th>단백(MUN)</th><th>건물섭취</th><th>주의</th></tr></thead><tbody>${rows}</tbody></table></div>
     <details class="note"><summary>설명 보기</summary>에너지: 유단백 ${T.protLo}% 미만이거나 비유 초기 F/P ${T.fpHi.toFixed(1)} 초과면 부족. 단백: MUN ${T.munLo}~${T.munHi} 밖이면 부족·과다. 건물섭취: 지방+단백 ${T.sumLo}% 이하면 부족.</details></section>`;
 }
@@ -1207,7 +1218,7 @@ function vHelp(){
     <tr><td>유단백</td><td>${T.protLo}% 미만</td><td>에너지 부족</td></tr>
     <tr><td>MUN (mg/dL)</td><td>${T.munLo} 미만 / ${T.munHi} 초과</td><td>단백 부족 / 단백 과다</td></tr>
     <tr><td>체세포 (천/mL)</td><td>${T.scc} 초과: 전월 정상이면 신규, 전월도 초과면 만성</td><td>유방염</td></tr>
-    <tr><td>유량 (같은 산차, 비유 30일 이후)</td><td>전월보다 ${Math.round(T.drop*100)}% 넘게 감소</td><td>유방염·파행·대사질환</td></tr></tbody></table></div>
+    <tr><td>유량 (같은 산차, 비유 30일 이후)</td><td>직전 검정보다 ${Math.round(T.drop*100)}% 넘게 감소 (두 달 간격이면 ${Math.round(T.drop*200)}%)</td><td>유방염·파행·대사질환</td></tr></tbody></table></div>
     <p>번식 일정: 분만예정일 = 수태일 + 280일, 건유예정일 = 분만예정일 − 60일.</p>`)}
   ${sec('h-note','꼭 알아 둘 점',`
     <ul><li><b>데이터는 각자 브라우저에만 저장됩니다.</b> 다른 사람이나 다른 기기에서는 보이지 않습니다. 브라우저 기록을 지우면 사라지니 가끔 <b>데이터 → 자료 파일로 저장</b>으로 백업하세요.</li>
