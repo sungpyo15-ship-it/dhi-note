@@ -8,18 +8,18 @@
 /* Layout: herd-office tool. Header with test-date picker, tabs, then panels; summary before detail. */
 :root{
   --bg:#F2F5F5; --surface:#FFFFFF; --ink:#13222A; --muted:#5A6A72; --line:#D5DEE0;
-  --accent:#1B6A8A; --accent-soft:#E0EDF2; --data:#2C4F6E; --data-soft:#E3EBF2; --leaf:#6A8C2B; --ref:#9DABB1; --p3:#7A5AA8; --p4:#B0507A; --lowc:#1F5FA8; --low-soft:#E1EBF7;
+  --accent:#1B6A8A; --accent-soft:#E0EDF2; --data:#2C4F6E; --data-soft:#E3EBF2; --leaf:#6A8C2B; --ref:#9DABB1; --p3:#7A5AA8; --p4:#B0507A; --p5:#1F7F80; --lowc:#1F5FA8; --low-soft:#E1EBF7;
   --good:#2B7650; --good-soft:#E2F1E8; --warn:#9C6210; --warn-soft:#FAEFD9; --bad:#B4371F; --bad-soft:#FAE3DD;
   --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0E171B; --surface:#15222A; --ink:#E2EBEE; --muted:#93A4AB; --line:#293941;
-  --accent:#62B4D6; --accent-soft:#16333F; --data:#7FB0D8; --data-soft:#17293A; --leaf:#A6C86A; --ref:#5E7178; --p3:#B79BE3; --p4:#E58AB0; --lowc:#86B6F0; --low-soft:#16283D;
+  --accent:#62B4D6; --accent-soft:#16333F; --data:#7FB0D8; --data-soft:#17293A; --leaf:#A6C86A; --ref:#5E7178; --p3:#B79BE3; --p4:#E58AB0; --p5:#5CC8C8; --lowc:#86B6F0; --low-soft:#16283D;
   --good:#6FCB98; --good-soft:#163427; --warn:#E3AA4E; --warn-soft:#382A12; --bad:#F27D66; --bad-soft:#3C1D18; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0E171B; --surface:#15222A; --ink:#E2EBEE; --muted:#93A4AB; --line:#293941;
-  --accent:#62B4D6; --accent-soft:#16333F; --data:#7FB0D8; --data-soft:#17293A; --leaf:#A6C86A; --ref:#5E7178; --p3:#B79BE3; --p4:#E58AB0; --lowc:#86B6F0; --low-soft:#16283D;
+  --accent:#62B4D6; --accent-soft:#16333F; --data:#7FB0D8; --data-soft:#17293A; --leaf:#A6C86A; --ref:#5E7178; --p3:#B79BE3; --p4:#E58AB0; --p5:#5CC8C8; --lowc:#86B6F0; --low-soft:#16283D;
   --good:#6FCB98; --good-soft:#163427; --warn:#E3AA4E; --warn-soft:#382A12; --bad:#F27D66; --bad-soft:#3C1D18; color-scheme:dark}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}
 .wrap{max-width:1140px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -93,7 +93,7 @@ svg{display:block;width:100%;height:auto;max-width:100%}
 .l0{stroke:var(--data);fill:var(--data)} .l1{stroke:var(--leaf);fill:var(--leaf)} .l2{stroke:var(--ref);fill:var(--ref)}
 .lline{fill:none;stroke-width:2.2}
 .dot{stroke:var(--surface);stroke-width:1.5;cursor:pointer} .dot:hover{stroke:var(--ink)} .dot.drop{stroke:var(--bad);stroke-width:2.5}
-.pp1{fill:var(--data)} .pp2{fill:var(--leaf)} .pp3{fill:var(--p3)}
+.pp1{fill:var(--data)} .pp2{fill:var(--leaf)} .pp3{fill:var(--p3)} .pp4{fill:var(--p4)} .pp5{fill:var(--p5)}
 .ghost{fill:none;stroke:var(--muted);stroke-width:1.2} .lk{stroke:var(--muted);stroke-width:1;opacity:.6} .lk.dnk{stroke:var(--bad);stroke-width:1.6;opacity:1}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.84rem;color:var(--muted);margin-top:8px}
 .legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
@@ -455,7 +455,7 @@ function curve(lacts,k){
   }
   lacts.slice(0,3).forEach((l,i)=>{
     const ps=l.rs.map(r=>[x(dim(r)),y(val(r,k))]);
-    g+=`<polyline class="lline l${i}" style="fill:none" points="${ps.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}"/>`+ps.map(p=>`<circle class="l${i}" style="stroke:none" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4"/>`).join('');
+    const pc=PCOL[Math.min(Math.max(+l.rs[0].p||1,1),5)-1];g+=`<polyline class="lline" style="fill:none;stroke:${pc}${i?`;stroke-dasharray:${i===1?'7 4':'2 4'}`:''}" points="${ps.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}"/>`+ps.map(p=>`<circle style="stroke:none;fill:${pc}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4"/>`).join('');
   });
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${MET[k].n} 비유곡선">${g}</svg>`;
 }
@@ -464,8 +464,8 @@ function vCow(){
   if(!ids.includes(V.cow))V.cow=ids[0];
   const rs=S.recs.filter(r=>r.id===V.cow).sort((a,b)=>a.d<b.d?-1:1);
   const lacts=[...new Set(rs.map(r=>r.cd))].sort().reverse().map(cd=>({cd,rs:rs.filter(r=>r.cd===cd)}));
-  const colors=['var(--data)','var(--leaf)','var(--ref)'];
-  const legend=lacts.slice(0,3).map((l,i)=>`<span><i style="background:${colors[i]}"></i>${l.rs[0].p}산 (분만 ${l.cd})</span>`).join('')+(V.metric==='m'?'<span><i style="background:var(--ref);height:1px"></i>9,000·11,000·13,000kg 기준곡선</span>':'')+(['f','pr','fp','mun','scc'].includes(V.metric)?'<span><i style="background:var(--warn);height:1px"></i>판정 기준선</span>':'');
+  const pcol=l=>PCOL[Math.min(Math.max(+l.rs[0].p||1,1),5)-1];
+  const legend=lacts.slice(0,3).map((l,i)=>`<span><i style="background:${pcol(l)}"></i>${l.rs[0].p}산 (분만 ${l.cd})${i?(i===1?' 점선':' 잔점선'):''}</span>`).join('')+(V.metric==='m'?'<span><i style="background:var(--ref);height:1px"></i>9,000·11,000·13,000kg 기준곡선</span>':'')+(['f','pr','fp','mun','scc'].includes(V.metric)?'<span><i style="background:var(--warn);height:1px"></i>판정 기준선</span>':'');
   const lt=lacts.map(l=>{const last=l.rs[l.rs.length-1];return `<tr><td>${last.p}산</td><td class="num">${l.cd}</td><td class="num">${l.rs.length}</td><td class="num">${dim(last)}</td><td class="num">${f1(avg(l.rs,r=>r.m))}</td><td class="num">${Math.round(est305(l.rs.map(r=>({D:dim(r),m:r.m})))).toLocaleString()}</td></tr>`}).join('');
   const hist=rs.slice().reverse().map(r=>{const dg=diag(r);return `<tr><td class="num">${r.d}</td><td class="num">${r.p}</td><td class="num">${dim(r)}</td>
     ${['m','f','pr','fp','mun','scc'].map(k=>`<td class="num${cls(k,r)}">${MET[k].fmt(val(r,k))}</td>`).join('')}
@@ -504,8 +504,9 @@ function cls(k,r){
   }
   return '';
 }
-const PC=r=>Math.min(r.p,3);
-const PCOL=['var(--data)','var(--leaf)','var(--p3)','var(--p4)','var(--ref)'];
+const PC=r=>Math.min(r.p,5),PC3=r=>Math.min(r.p,3); // PC: 색(5단계), PC3: 표 묶음(1·2·3산 이상)
+const PCOL=['var(--data)','var(--leaf)','var(--p3)','var(--p4)','var(--p5)'];
+const PLEG5=[1,2,3,4,5].map(k=>`<span><i style="background:${PCOL[k-1]}"></i>${k<5?k+'산':'5산 이상'}</span>`).join('');
 function scat(rs,o){
   const w=680,h=380,L=52,R=24,Tp=18,B=42,xs=rs.map(o.x),ys=rs.map(o.y);
   const xa=Math.min(o.xr[0],...xs),xb=Math.max(o.xr[1],...xs),ya=Math.min(o.yr[0],...ys),yb=Math.max(o.yr[1],...ys);
@@ -533,7 +534,7 @@ function scat(rs,o){
   }
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${o.yl} 대 ${o.xl} 분포">${g}</svg>${hidden?`<p class="hint">점이 몰린 곳의 개체번호 ${hidden}개는 겹치지 않도록 숨겼습니다. 점에 마우스를 올리면 보입니다.</p>`:''}`;
 }
-const PLEG='<div class="legend"><span><i style="background:var(--data)"></i>1산</span><span><i style="background:var(--leaf)"></i>2산</span><span><i style="background:var(--p3)"></i>3산 이상</span><span><i style="background:var(--warn);height:1px"></i>판정 기준선</span></div>';
+const PLEG='<div class="legend">'+PLEG5+'<span><i style="background:var(--warn);height:1px"></i>판정 기준선</span></div>';
 const cowList=a=>`<div class="cows">${a.map(r=>`<button class="cowbtn sm" data-cow="${esc(r.id)}">${esc(r.id)}<small>(${r.p})</small></button>`).join('')||'<span class="na">–</span>'}</div>`;
 function donut(parts,total){
   let a=-Math.PI/2,s='';const R=96,r=58,c=110,P=(t,d)=>`${(c+d*Math.cos(t)).toFixed(2)},${(c+d*Math.sin(t)).toFixed(2)}`;
@@ -554,7 +555,7 @@ function vHerd(){
   const q=[0,1,2].map(i=>[0,1,2].map(j=>rs.filter(r=>pg(r)===i&&mg(r)===j)));
   const qrow=(i,l)=>`<tr><td>${l}</td>${q[i].map(a=>`<td><b>${a.length}</b>${a.length?cowList(a):''}</td>`).join('')}</tr>`;
   // parity × DIM band grid
-  const grid=[1,2,3].map(k=>`<tr><td>${k<3?`${k}산`:'3산 이상'}</td>${BANDS.map(([a,b])=>`<td class="cell">${cowList(rs.filter(r=>PC(r)===k&&dim(r)>=a&&dim(r)<=b))}</td>`).join('')}</tr>`).join('');
+  const grid=[1,2,3].map(k=>`<tr><td>${k<3?`${k}산`:'3산 이상'}</td>${BANDS.map(([a,b])=>`<td class="cell">${cowList(rs.filter(r=>PC3(r)===k&&dim(r)>=a&&dim(r)<=b))}</td>`).join('')}</tr>`).join('');
   const bandRs=BANDS.map(([a,b])=>rs.filter(r=>dim(r)>=a&&dim(r)<=b));
   // 305-day estimate bands (current lactation, DIM 60+)
   const est=rs.filter(r=>dim(r)>=60).map(r=>({r,e:est305(S.recs.filter(x=>x.id===r.id&&x.cd===r.cd&&x.d<=r.d).map(x=>({D:dim(x),m:x.m})))}));
@@ -605,14 +606,14 @@ function herdDist(){
   g+=`<text class="lbl" x="${(L+w-R)/2}" y="${h-4}" text-anchor="middle">비유일</text><text class="lbl" x="${L-6}" y="${Tp-3}" text-anchor="end">kg</text>`;
   for(const tot of [9000,11000,13000]){const ps=[];for(let t=1;t<=305;t+=4)ps.push(`${x(t)},${y(ref(t,tot))}`);g+=`<polyline class="refl" points="${ps.join(' ')}"/><text class="lbl" x="${+x(305)+4}" y="${+y(ref(305,tot))+4}">${tot.toLocaleString()}</text>`}
   if(V.links)for(const r of rs){const p=prevOf(r);if(p&&p.cd===r.cd)g+=`<line class="lk${bad('m',r)?' dnk':''}" x1="${x(dim(p))}" y1="${y(p.m)}" x2="${x(dim(r))}" y2="${y(r.m)}"/><circle class="ghost" cx="${x(dim(p))}" cy="${y(p.m)}" r="3"/>`}
-  for(const r of rs){const p=prevOf(r);g+=`<circle class="dot pp${pc(r)}${bad('m',r)?' drop':''}" data-cow="${esc(r.id)}" cx="${x(dim(r))}" cy="${y(r.m)}" r="5.5"><title>${esc(r.id)} · ${r.p}산 · ${dim(r)}일 · ${f1(r.m)}kg${p?` (전월 ${f1(p.m)}kg)`:''}</title></circle>`}
+  for(const r of rs){const p=prevOf(r);g+=`<circle class="dot pp${PC(r)}${bad('m',r)?' drop':''}" data-cow="${esc(r.id)}" cx="${x(dim(r))}" cy="${y(r.m)}" r="5.5"><title>${esc(r.id)} · ${r.p}산 · ${dim(r)}일 · ${f1(r.m)}kg${p?` (전월 ${f1(p.m)}kg)`:''}</title></circle>`}
   const grp=[[1,'1산'],[2,'2산'],[3,'3산 이상']].map(([k,l])=>{const a=rs.filter(r=>pc(r)===k),b=pv.filter(r=>pc(r)===k);
     const same=a.filter(r=>{const p=prevOf(r);return p&&p.cd===r.cd}),up=same.filter(r=>r.m>prevOf(r).m).length;
     return `<tr><td>${l}</td><td class="num">${a.length}</td><td class="num">${a.length?f1(avg(a,r=>r.m)):'–'}</td><td class="num">${b.length?f1(avg(b,r=>r.m)):'–'}</td><td class="num">${a.length?Math.round(avg(a,dim)):'–'}</td><td class="num">${up} / ${same.length-up}</td></tr>`}).join('');
   return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">우군 유량 분포 <span class="hint">${V.date}${pd?` · 전월 ${pd}`:''}</span></h2>
     <label class="hint" for="links" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="links"${V.links?' checked':''}${pd?'':' disabled'}>전월 위치와 연결</label></div>
     <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="비유일별 개체 유량 분포">${g}</svg>
-    <div class="legend"><span><i style="background:var(--data)"></i>1산</span><span><i style="background:var(--leaf)"></i>2산</span><span><i style="background:var(--p3)"></i>3산 이상</span>
+    <div class="legend">${PLEG5}
       <span><i style="background:var(--muted);height:1px"></i>전월 위치에서 이동</span><span><i style="background:var(--bad)"></i>전월 대비 15% 넘게 감소</span><span><i style="background:var(--ref);height:1px"></i>9,000·11,000·13,000kg 기준곡선</span></div>
     <p class="hint">점에 마우스를 올리면 개체 정보가, 누르면 그 소의 비유곡선이 나옵니다. 기준곡선보다 아래에 있는 소가 기대보다 덜 나오는 소입니다.</p>
     <div class="tbl"><table><thead><tr><th>산차</th><th>두수</th><th>평균 유량 kg</th><th>전월 평균 kg</th><th>평균 비유일</th><th>증가 / 감소 두수</th></tr></thead><tbody>${grp}</tbody></table></div></section>`;
