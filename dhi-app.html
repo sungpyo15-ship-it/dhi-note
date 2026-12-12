@@ -634,12 +634,14 @@ function vHerd(){
   return `<section class="panel"><h2>산차별 분포 <span class="hint">${V.date}</span></h2><div class="donutwrap">
       <div style="position:relative">${donut(parts,n)}<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><span class="hint">평균 산차</span><b class="mono" style="font-size:1.4rem">${f1(avg(rs,r=>r.p))}</b><span class="hint">${n}두</span></div></div>
       <div class="plist">${plist}</div></div></section>
+  <div class="grid2">
   <section class="panel"><h2>유단백 × MUN</h2>${scat(rs,{x:r=>r.mun,y:r=>r.pr,xr:[6,20],yr:[2.7,3.7],vx:[T.munLo,T.munHi],hy:[T.protLo,T.protHi],xl:'MUN (mg/dL)',yl:'유단백 (%)',tip:r=>`MUN ${f1(r.mun)} · 유단백 ${f2(r.pr)}%`})}${PLEG}
     <div class="tbl" style="margin-top:12px"><table class="quad"><thead><tr><th></th><th>MUN 낮음 (&lt;${T.munLo})</th><th>MUN 적정</th><th>MUN 높음 (&gt;${T.munHi})</th></tr></thead><tbody>
       ${qrow(0,`유단백 높음 (≥${T.protHi})`)}${qrow(1,'유단백 보통')}${qrow(2,`유단백 낮음 (&lt;${T.protLo})`)}</tbody></table></div>
     <ul class="crit" style="margin-top:10px"><li>유단백 낮음 + MUN 높음: 에너지 부족, 단백이 남음</li><li>유단백 낮음 + MUN 낮음: 에너지와 단백 모두 부족</li><li>유단백 보통·높음 + MUN 높음: 단백 과잉</li><li>MUN 낮음 + 유단백 보통·높음: 분해성 단백 부족 가능</li></ul></section>
   <section class="panel"><h2>지방/단백 비율 (F/P) × 비유일</h2>${scat(rs,{x:dim,y:fp,xr:[0,350],yr:[0.9,1.5],hy:[T.fpLo,T.fpHi],zx:[[0,100]],xl:'비유일',yl:'F/P',tip:r=>`F/P ${f2(fp(r))} (유지방 ${f2(r.f)} / 유단백 ${f2(r.pr)})`})}${PLEG}
     <p class="hint">파란 띠는 비유 100일 이내 구간입니다. 이 구간에서 F/P ${T.fpHi} 위는 케토시스, ${T.fpLo} 아래는 산독증을 의심합니다.</p></section>
+  </div>
   <section class="panel"><h2>산차 × 비유일령 개체 분포</h2><div class="tbl"><table><thead><tr><th>산차</th>${BANDS.map(b=>`<th style="text-align:left">${b[2]}</th>`).join('')}</tr></thead><tbody>${grid}
     <tr><td><b>두수</b></td>${bandRs.map(g=>`<td class="num" style="text-align:left">${g.length}두</td>`).join('')}</tr>
     <tr><td><b>평균 유량</b></td>${bandRs.map(g=>`<td class="num" style="text-align:left">${g.length?f1(avg(g,r=>r.m))+'kg':'–'}</td>`).join('')}</tr></tbody></table></div>
@@ -795,9 +797,11 @@ function vRepro(){
     <p class="kv" style="margin-top:14px">${cnt}</p>
     <div class="tbl"><table style="max-width:520px"><tbody>${ratio(90,c=>c.sv.length,'분만 90일 초과 1차 수정우 비율')}${ratio(120,c=>c.conc,'분만 120일 초과 임신우 비율')}</tbody></table></div></section>
   <section class="panel"><h2>확인 대상 개체</h2>${G?`<div class="rules">${G}</div>`:'<p>지금 확인할 개체가 없습니다.</p>'}</section>
+  <div class="grid2">
   <section class="panel"><h2>월별 분만 두수 <span class="hint">진한 막대는 실적, 점선 막대는 예정</span></h2>${calvB}</section>
   <section class="panel"><h2>월별 건유 두수 <span class="hint">진한 막대는 실적, 점선 막대는 예정</span></h2>${dryB}</section>
   <section class="panel"><h2>수태당 수정횟수 <span class="hint">현재 임신우 ${pg.length}두</span></h2>${svB}</section>
+  </div>
   <section class="panel"><h2>번식 분석 보고서</h2><div class="tbl"><table><thead><tr><th>개체</th><th>산차</th><th>분만일</th><th>분만후</th><th>1차 수정</th><th>2차</th><th>3차</th><th>4차</th><th>횟수</th><th>상태</th><th>공태일</th><th>분만예정</th><th>건유예정</th></tr></thead><tbody>${rows}</tbody></table></div>
     <details class="note"><summary>설명 보기</summary>수정 칸의 작은 숫자는 분만 후 일수입니다. 빨간 칸: 1차 수정 90일 초과, 공태 150일 초과. 분만예정일은 수태 수정일 + 280일, 건유예정일은 분만예정 60일 전입니다.</details></section>`;
 }
@@ -870,6 +874,7 @@ function vNotice(){
   const farm=FARMS[V.nfarm],txt=V.ntext??noticeText(V.ntpl,farm),b=bytes(txt);
   const rows=FARMS.map((f,i)=>`<tr><td>${esc(f.name)}</td><td style="text-align:left">${esc(f.owner)}</td><td class="num">${esc(f.phone)}</td><td><button class="btn danger" data-ndel="${i}">삭제</button></td></tr>`).join('');
   return `<div class="banner">준비 중인 기능입니다. 문자 발송 서비스와는 연결되어 있지 않고, 메시지를 만들어 복사하거나 휴대폰 문자 앱으로 넘기는 데까지만 합니다.</div>${batchPanel()}
+  <div class="grid2">
   <section class="panel"><h2>농가 연락처</h2>
     <div class="tbl"><table><thead><tr><th>목장명</th><th style="text-align:left">목장주</th><th>휴대폰</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="4">등록된 농가가 없습니다.</td></tr>'}</tbody></table></div>
     <div class="row" style="margin-top:10px">
@@ -886,7 +891,8 @@ function vNotice(){
     <textarea id="ntext" rows="9" spellcheck="false">${esc(txt)}</textarea>
     <p class="hint" id="nbytes">${b}바이트 · ${b<=90?'단문(SMS)':b<=2000?'장문(LMS)':'2,000바이트 초과'}</p>
     <div class="row"><button class="btn" id="ncopy">복사</button><button class="btn primary" id="nsms"${farm?'':' disabled'}>문자 앱으로 열기</button></div>
-    <details class="note"><summary>설명 보기</summary>${S.sample?'지금은 예시 데이터로 만든 내용입니다. ':''}'오늘 할 일'은 올린 검정·번식 기록으로 계산합니다. 마지막 검정 뒤에 생긴 분만·수정은 반영되지 않으니, 최신 파일을 올려 두세요. 검정 결과 요약은 위 검정일 기준입니다. 연락처는 이 브라우저에만 저장됩니다. "문자 앱으로 열기"는 휴대폰에서 열었을 때 동작하며, 보내기는 문자 앱에서 직접 누릅니다.</details></section>`;
+    <details class="note"><summary>설명 보기</summary>${S.sample?'지금은 예시 데이터로 만든 내용입니다. ':''}'오늘 할 일'은 올린 검정·번식 기록으로 계산합니다. 마지막 검정 뒤에 생긴 분만·수정은 반영되지 않으니, 최신 파일을 올려 두세요. 검정 결과 요약은 위 검정일 기준입니다. 연락처는 이 브라우저에만 저장됩니다. "문자 앱으로 열기"는 휴대폰에서 열었을 때 동작하며, 보내기는 문자 앱에서 직접 누릅니다.</details></section>
+  </div>`;
 }
 
 // 목장 정보 입력칸: 사양가 구분(기존/목표) + 사료회사. 등록할 때(prefix "p")와 고칠 때(prefix "h") 같이 씀.
