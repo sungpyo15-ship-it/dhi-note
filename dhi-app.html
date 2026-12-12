@@ -337,6 +337,21 @@ function bootDB(){return new Promise(res=>{let req;try{req=indexedDB.open('dhi-n
     cur.onsuccess=ev=>{const c=ev.target.result;if(c){RECMEM.set(c.key,c.value);c.continue()}else{if(RECMEM.size)purgeLS();else migrateLS();res()}};
     cur.onerror=()=>{if(!RECMEM.size)migrateLS();res()}};
 });}
+// 저장 용량이 90% 차면 전 목장 공통으로 가장 오래된 검정월부터 지워 80%까지 내림. 최근 검정이 우선 보관됨.
+async function enforceQuota(){try{
+  if(!navigator.storage||!navigator.storage.estimate)return;
+  let est=await navigator.storage.estimate();if(!est||!est.quota||!(est.usage/est.quota>=0.9))return;
+  for(let i=0;i<60;i++){
+    let oldest=null;for(const[,str]of RECMEM){let o;try{o=JSON.parse(str)}catch(e){continue}if(o&&o.recs)for(const r of o.recs)if(r.d&&(oldest===null||r.d<oldest))oldest=r.d}
+    if(!oldest)break;
+    for(const[code,str]of[...RECMEM]){let o;try{o=JSON.parse(str)}catch(e){continue}if(!o||!o.recs)continue;const recs=o.recs.filter(r=>r.d!==oldest);if(recs.length!==o.recs.length){o.recs=recs;recSet(code,JSON.stringify(o))}}
+    if(CUR&&RECMEM.has(CUR)){try{const o=JSON.parse(recGet(CUR));if(o&&o.recs){S.recs=o.recs;reindex()}}catch(e){}}
+    const prev=est.usage;est=await navigator.storage.estimate();
+    if(!est||!est.quota)break;
+    if(est.usage/est.quota<0.8)break;
+    if(est.usage>=prev)break; // 브라우저 추정이 안 줄면 과삭제 막으려 중단(다음 기회에 다시 확인)
+  }
+}catch(e){}}
 const V={tab:'sum',date:null,cow:null,metric:'m',trend:'f',sort:'id',csort:'id',links:true,span:6,nfarm:0,ntpl:'daily',nday:null,ntext:null};
 // 목장별 저장: 목장 목록은 HKEY, 목장마다 자료는 KEY+':'+목장번호. 목장이 없으면 예시 목장(저장 안 함)을 보여 줌.
 const HKEY='dhi-note-herds',CKEY='dhi-note-cur';
@@ -1556,6 +1571,7 @@ async function runQueue(){
   if(V.imp||V.pend){if(m&&QN>1)m.textContent=`${QCUR}: 아래에서 확인해 주세요.${Q.length?` 남은 파일 ${Q.length}개는 확인 뒤 이어서 넣습니다.`:''}`;return}
   if(m){if(QN>1)m.textContent=`파일 ${QN}개 처리 결과\n`+QLOG.join('\n');else if(QLOG[0]&&QLOG[0].startsWith('✗'))m.textContent=QLOG[0].slice(QCUR.length+4)}
   QN=0;QLOG=[];
+  await enforceQuota();
 }
 // 확인 화면(칸 맞추기·처음 보는 목장)이 끝나면 다음 파일로
 function resumeQueue(done){if(!QN)return;QLOG.push(done?`✓ ${QCUR}: ${(($('#msg')||{}).textContent||'').split('\n')[0]}`:`– ${QCUR}: 취소`);runQueue()}
@@ -1913,7 +1929,7 @@ function showGate(st,msg){
 let GPOLL=0;
 function openApp(){document.body.classList.add('ok');render();syncTeamFeeds()}
 if(APPROVE_URL)$('#view').innerHTML='<p class="hint" style="text-align:center;margin:80px 0">젖소 검정노트 · 사용 승인 확인 중…</p>';
-bootDB().then(()=>{initData();return gate()}).then(ok=>{if(ok)openApp()});
+bootDB().then(()=>{initData();enforceQuota();return gate()}).then(ok=>{if(ok)openApp()});
 </script>
 
 </body></html>
