@@ -953,7 +953,7 @@ function importAll(o){
       if(!cur.rows.length)cur.rows=h.ration.rows.filter(okRow);cur.hist=[...hm.values()];localStorage.setItem(RKEY+code,JSON.stringify(cur))}
     const hd=(+h.day>=1&&+h.day<=31)?+h.day:0,ag=String(h.agent||''),fe=String(h.feed||''),kd=KINDS.includes(h.kind)?h.kind:'',ex=HERDS.find(x=>x.code===code);
     if(!ex)HERDS.push({code,name:String(h.name||`목장 ${code}`),alias:(Array.isArray(h.alias)?h.alias:[]).map(String),kind:kd,feed:fe,...(ag?{agent:ag}:{}),...(hd?{day:hd}:{})});
-    else{if(ag&&!ex.agent)ex.agent=ag;if(hd&&!ex.day)ex.day=hd;if(kd&&!ex.kind)ex.kind=kd;if(fe&&!ex.feed)ex.feed=fe;} // 이미 있는 목장은 빈 칸만 채움(내가 넣은 값은 안 지움)
+    else{if(ag)ex.agent=ag;if(hd)ex.day=hd;if(kd)ex.kind=kd;if(fe)ex.feed=fe;} // 이미 있는 목장은 들어온 값으로 덮어씀(빈 값은 기존 유지)
     nh++;nr+=recs.length;ne+=ev.length;
   }
   saveHerds();
