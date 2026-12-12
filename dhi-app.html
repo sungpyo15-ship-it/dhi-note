@@ -443,7 +443,7 @@ function vSum(){
   const ser=DATES.map(d=>{const a=at(d);return{d,n:a.length,m:avg(a,r=>r.m),f:avg(a,r=>r.f),pr:avg(a,r=>r.pr),mun:avg(a,r=>r.mun),scc:100*a.filter(r=>r.scc>T.scc).length/a.length,dim:avg(a,dim)}});
   const bands=BANDS.map(([a,b,l])=>{const g=rs.filter(r=>{const D=dim(r);return D>=a&&D<=b});const c=x=>g.length?x:'–';
     return `<tr><td>${l}</td><td class="num">${g.length}</td><td class="num">${c(f1(avg(g,r=>r.m)))}</td><td class="num">${c(f2(avg(g,r=>r.f)))}</td><td class="num">${c(f2(avg(g,r=>r.pr)))}</td><td class="num">${c(f2(avg(g,fp)))}</td><td class="num">${c(f1(avg(g,r=>r.mun)))}</td><td class="num">${g.filter(r=>r.scc>T.scc).length}</td></tr>`}).join('');
-  return `<section class="tiles">
+  return `${CUR&&!S.sample?`<section class="panel">${feedList()}${herdEditForm()}</section>`:''}<section class="tiles">
     ${tile('검정 두수',rs.length,'두','','cmp')}${tile('평균 유량',f1(avg(rs,r=>r.m)),'kg')}${tile('평균 유지방',f2(avg(rs,r=>r.f)),'%')}
     ${tile('평균 유단백',f2(avg(rs,r=>r.pr)),'%')}${tile('평균 MUN',f1(avg(rs,r=>r.mun)),'mg/dL')}
     ${tile('체세포 20만 초과',hi,'두',hi?'alert':'','scc')}${tile('주의 개체',flagged,'두',flagged?'alert':'','diag')}${tile('평균 비유일',Math.round(avg(rs,dim)),'일')}
@@ -876,11 +876,13 @@ const readHerdFields=px=>{
   return o;
 };
 const herdInfo=h=>[h.kind?`${h.kind} 사양가`:'',h.feed?`사료 ${h.feed}`:''].filter(Boolean).join(' · ');
+// 지금 보는 목장 정보 고치기 폼(데이터 탭·목장 요약 탭 공용). #hsave 처리기는 어느 탭이든 CUR로 저장.
+function herdEditForm(){return `<h3 style="font-size:.95rem;margin:2px 0 6px">이 목장 정보 고치기</h3><div class="row"><label class="field" for="hname">목장 이름<input id="hname" class="btn" style="cursor:text" value="${esc(herdName())}" autocomplete="off"></label>
+    ${herdFields('h',HERDS.find(x=>x.code===CUR))}<button class="btn" id="hsave">저장</button></div><p id="hmsg" class="hint" role="status"></p>`}
 function herdPanel(){
   if(!HERDS.length)return `<section class="panel"><h2>목장</h2><p style="margin:0">아직 등록된 목장이 없습니다. 개량사업소 검정 엑셀을 올리면 파일 이름의 목장 번호로 목장이 자동 등록되고, 목장마다 자료가 따로 저장됩니다.</p></section>`;
   const n=c=>{try{const s=JSON.parse(recGet(c));return new Set(s.recs.map(r=>r.d)).size}catch(e){return 0}};
-  const editRow=`<tr class="hedit"><td colspan="6"><h3 style="font-size:.95rem;margin:2px 0 6px">이 목장 정보 고치기</h3><div class="row"><label class="field" for="hname">목장 이름<input id="hname" class="btn" style="cursor:text" value="${esc(herdName())}" autocomplete="off"></label>
-      ${herdFields('h',HERDS.find(x=>x.code===CUR))}<button class="btn" id="hsave">저장</button></div><p id="hmsg" class="hint" role="status"></p></td></tr>`;
+  const editRow=`<tr class="hedit"><td colspan="6">${herdEditForm()}</td></tr>`;
   const rows=HERDS.map(h=>{const tr=`<tr><td>${esc(h.name)}${h.code===CUR?' <span class="chip ok">보는 중</span>':''}</td><td style="text-align:left">${h.kind?`${esc(h.kind)} 사양가`:'<span class="na">–</span>'}</td><td style="text-align:left">${h.feed?esc(h.feed):'<span class="na">–</span>'}</td><td class="num">${/^\d+$/.test(h.code)?esc(h.code):'–'}</td><td class="num">${n(h.code)}회</td>
     <td>${h.code===CUR?'':`<button class="btn" data-hopen="${esc(h.code)}">열기</button> `}<button class="btn danger" data-hdel="${esc(h.code)}">삭제</button></td></tr>`;
     return (h.code===CUR&&!S.sample)?tr+editRow:tr}).join('');
