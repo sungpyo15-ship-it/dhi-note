@@ -471,16 +471,17 @@ function vSum(){
   const ser=DATES.map(d=>{const a=at(d);return{d,n:a.length,m:avg(a,r=>r.m),f:avg(a,r=>r.f),pr:avg(a,r=>r.pr),mun:avg(a,r=>r.mun),scc:100*a.filter(r=>r.scc>T.scc).length/a.length,dim:avg(a,dim)}});
   const bands=BANDS.map(([a,b,l])=>{const g=rs.filter(r=>{const D=dim(r);return D>=a&&D<=b});const c=x=>g.length?x:'–';
     return `<tr><td>${l}</td><td class="num">${g.length}</td><td class="num">${c(f1(avg(g,r=>r.m)))}</td><td class="num">${c(f2(avg(g,r=>r.f)))}</td><td class="num">${c(f2(avg(g,r=>r.pr)))}</td><td class="num">${c(f2(avg(g,fp)))}</td><td class="num">${c(f1(avg(g,r=>r.mun)))}</td><td class="num">${g.filter(r=>r.scc>T.scc).length}</td></tr>`}).join('');
+  const bandsPanel=`<section class="panel"><h2>비유일령 구간별 (${V.date})</h2><div class="tbl"><table>
+    <thead><tr><th>구간</th><th>두수</th><th>유량 kg</th><th>유지방 %</th><th>유단백 %</th><th>F/P</th><th>MUN</th><th>체세포 20만↑</th></tr></thead><tbody>${bands}</tbody></table></div></section>`;
+  const sparksPanel=`<section class="panel"><h2>월별 흐름 <span class="hint">(${DATES.length}회 검정 누적, 녹색 띠는 정상 범위 · 그래프를 누르면 크게 봅니다)</span></h2><div class="sparks">
+    ${Object.entries(SPK).map(([k,[t,fmt,band]])=>`<div class="sparkbtn" role="button" tabindex="0" data-big="${k}" aria-label="${t} 크게 보기">${spark(ser,k,t,fmt,band)}</div>`).join('')}
+  </div></section>`;
   return `${CUR&&!S.sample?`<section class="panel">${feedList()}${herdEditForm()}</section>`:''}<section class="tiles">
     ${tile('검정 두수',rs.length,'두','','cmp')}${tile('평균 유량',f1(avg(rs,r=>r.m)),'kg')}${tile('평균 유지방',f2(avg(rs,r=>r.f)),'%')}
     ${tile('평균 유단백',f2(avg(rs,r=>r.pr)),'%')}${tile('평균 MUN',f1(avg(rs,r=>r.mun)),'mg/dL')}
     ${tile('체세포 20만 초과',hi,'두',hi?'alert':'','scc')}${tile('주의 개체',flagged,'두',flagged?'alert':'','diag')}${tile('평균 비유일',Math.round(avg(rs,dim)),'일')}
   </section>
-  ${V.big&&SPK[V.big]?bigChart(ser,V.big):`<section class="panel"><h2>월별 흐름 <span class="hint">(${DATES.length}회 검정 누적, 녹색 띠는 정상 범위 · 그래프를 누르면 크게 봅니다)</span></h2><div class="sparks">
-    ${Object.entries(SPK).map(([k,[t,fmt,band]])=>`<div class="sparkbtn" role="button" tabindex="0" data-big="${k}" aria-label="${t} 크게 보기">${spark(ser,k,t,fmt,band)}</div>`).join('')}
-  </div></section>`}
-  <section class="panel"><h2>비유일령 구간별 (${V.date})</h2><div class="tbl"><table>
-    <thead><tr><th>구간</th><th>두수</th><th>유량 kg</th><th>유지방 %</th><th>유단백 %</th><th>F/P</th><th>MUN</th><th>체세포 20만↑</th></tr></thead><tbody>${bands}</tbody></table></div></section>`;
+  ${V.big&&SPK[V.big]?`${bigChart(ser,V.big)}${bandsPanel}`:`<div class="grid2">${sparksPanel}${bandsPanel}</div>`}`;
 }
 
 function cowBtn(r,why){return `<button class="cowbtn" data-cow="${esc(r.id)}" title="${esc(why)}">${esc(r.id)} <small>${r.p}산·${dim(r)}일 · ${esc(why)}</small></button>`}
