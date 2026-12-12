@@ -322,6 +322,21 @@ if(/github\.io$/.test(location.hostname)){
   addEventListener('appinstalled',()=>{INSTALL=null;if(V.tab==='data')render()});
 }
 const KEY='dhi-note-v1';
+// 목장별 검정 기록은 용량이 커서 localStorage(10MB) 대신 IndexedDB에 저장. RECMEM은 동기 읽기용 메모리 캐시(부팅 때 IDB에서 다 읽어 둠), 쓰기는 캐시+IDB 동시.
+let RECMEM=new Map(),RECDB=null;
+function recGet(code){const v=RECMEM.get(code);return v==null?null:v}
+function recSet(code,str){RECMEM.set(code,str);if(RECDB)try{RECDB.transaction('recs','readwrite').objectStore('recs').put(str,code)}catch(e){}}
+function recDel(code){RECMEM.delete(code);if(RECDB)try{RECDB.transaction('recs','readwrite').objectStore('recs').delete(code)}catch(e){}}
+function lsRecKeys(){const pre=KEY+':',keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(pre)===0)keys.push(k)}return keys}
+function migrateLS(){try{for(const k of lsRecKeys()){const v=localStorage.getItem(k);if(v!=null)recSet(k.slice((KEY+':').length),v)}}catch(e){}} // IDB로 복사만. localStorage는 다음 부팅(IDB 확정 후)에 정리
+function purgeLS(){try{for(const k of lsRecKeys())localStorage.removeItem(k)}catch(e){}}
+function bootDB(){return new Promise(res=>{let req;try{req=indexedDB.open('dhi-note',1)}catch(e){return res()}
+  req.onupgradeneeded=e=>{try{e.target.result.createObjectStore('recs')}catch(x){}};
+  req.onerror=()=>res();
+  req.onsuccess=e=>{RECDB=e.target.result;let cur;try{cur=RECDB.transaction('recs','readonly').objectStore('recs').openCursor()}catch(x){return res()}
+    cur.onsuccess=ev=>{const c=ev.target.result;if(c){RECMEM.set(c.key,c.value);c.continue()}else{if(RECMEM.size)purgeLS();else migrateLS();res()}};
+    cur.onerror=()=>{if(!RECMEM.size)migrateLS();res()}};
+});}
 const V={tab:'sum',date:null,cow:null,metric:'m',trend:'f',sort:'id',csort:'id',links:true,span:6,nfarm:0,ntpl:'daily',nday:null,ntext:null};
 // 목장별 저장: 목장 목록은 HKEY, 목장마다 자료는 KEY+':'+목장번호. 목장이 없으면 예시 목장(저장 안 함)을 보여 줌.
 const HKEY='dhi-note-herds',CKEY='dhi-note-cur';
@@ -330,16 +345,18 @@ try{HERDS=JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){}
 const saveHerds=()=>{try{localStorage.setItem(HKEY,JSON.stringify(HERDS))}catch(e){}};
 const herdName=()=>(HERDS.find(h=>h.code===CUR)||{}).name||'';
 function loadHerd(code){
-  let s=null;try{s=JSON.parse(localStorage.getItem(KEY+':'+code))}catch(e){}
+  let s=null;try{s=JSON.parse(recGet(code))}catch(e){}
   S=s&&Array.isArray(s.recs)?s:{sample:false,recs:[],ev:[]};if(!Array.isArray(S.ev))S.ev=[];S.sample=false;
   CUR=code;V.date=null;try{localStorage.setItem(CKEY,code)}catch(e){}
 }
 function ensureHerd(code,name){const isNew=!HERDS.some(h=>h.code===code);if(isNew){HERDS.push({code,name});saveHerds()}if(CUR!==code||S.sample)loadHerd(code);return isNew}
 function showSample(){S={sample:true,...sample()};CUR=null;V.date=null;try{localStorage.removeItem(CKEY)}catch(e){}}
-try{const old=JSON.parse(localStorage.getItem(KEY)); // earlier single-farm data becomes the first 목장
-  if(old&&Array.isArray(old.recs)&&old.recs.length&&!HERDS.length){localStorage.setItem(KEY+':my',JSON.stringify(old));HERDS=[{code:'my',name:'내 목장'}];saveHerds();localStorage.removeItem(KEY)}}catch(e){}
-if(HERDS.length){let c=null;try{c=localStorage.getItem(CKEY)}catch(e){}loadHerd(HERDS.some(h=>h.code===c)?c:HERDS[0].code)}
-const save=()=>{if(S.sample||!CUR)return;try{localStorage.setItem(KEY+':'+CUR,JSON.stringify(S))}catch(e){}};
+function initData(){ // IndexedDB를 다 읽어 RECMEM을 채운 뒤 부팅에서 호출
+  try{const old=JSON.parse(localStorage.getItem(KEY)); // earlier single-farm data becomes the first 목장
+    if(old&&Array.isArray(old.recs)&&old.recs.length&&!HERDS.length){recSet('my',JSON.stringify(old));HERDS=[{code:'my',name:'내 목장'}];saveHerds();localStorage.removeItem(KEY)}}catch(e){}
+  if(HERDS.length){let c=null;try{c=localStorage.getItem(CKEY)}catch(e){}loadHerd(HERDS.some(h=>h.code===c)?c:HERDS[0].code)}
+}
+const save=()=>{if(S.sample||!CUR)return;try{recSet(CUR,JSON.stringify(S))}catch(e){}};
 let DATES=[],IDX=new Map();
 function reindex(){IDX=new Map(S.recs.map(r=>[r.d+'|'+r.id,r]));DATES=[...new Set(S.recs.map(r=>r.d))].sort();if(!DATES.includes(V.date))V.date=DATES[DATES.length-1]||null}
 const dim=r=>dn(r.d)-dn(r.cd);
@@ -787,7 +804,7 @@ function noticeText(tpl,farm){
 const BETA=(()=>{try{const q=new URLSearchParams(location.search).get('beta');if(q==='1')localStorage.setItem('dhi-note-beta','1');if(q==='0')localStorage.removeItem('dhi-note-beta');return localStorage.getItem('dhi-note-beta')==='1'}catch(e){return false}})();
 // Runs fn with another 목장's data loaded as S, then restores the current one.
 function withHerd(code,fn){
-  const kS=S,kC=CUR;let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':'+code))}catch(e){}
+  const kS=S,kC=CUR;let d=null;try{d=JSON.parse(recGet(code))}catch(e){}
   S={sample:false,recs:(d&&d.recs)||[],ev:(d&&d.ev)||[]};CUR=code;
   try{return fn()}finally{S=kS;CUR=kC}
 }
@@ -846,7 +863,7 @@ const readHerdFields=px=>{
 const herdInfo=h=>[h.kind?`${h.kind} 사양가`:'',h.feed?`사료 ${h.feed}`:''].filter(Boolean).join(' · ');
 function herdPanel(){
   if(!HERDS.length)return `<section class="panel"><h2>목장</h2><p style="margin:0">아직 등록된 목장이 없습니다. 개량사업소 검정 엑셀을 올리면 파일 이름의 목장 번호로 목장이 자동 등록되고, 목장마다 자료가 따로 저장됩니다.</p></section>`;
-  const n=c=>{try{const s=JSON.parse(localStorage.getItem(KEY+':'+c));return new Set(s.recs.map(r=>r.d)).size}catch(e){return 0}};
+  const n=c=>{try{const s=JSON.parse(recGet(c));return new Set(s.recs.map(r=>r.d)).size}catch(e){return 0}};
   const rows=HERDS.map(h=>`<tr><td>${esc(h.name)}${h.code===CUR?' <span class="chip ok">보는 중</span>':''}</td><td style="text-align:left">${h.kind?`${esc(h.kind)} 사양가`:'<span class="na">–</span>'}</td><td style="text-align:left">${h.feed?esc(h.feed):'<span class="na">–</span>'}</td><td class="num">${/^\d+$/.test(h.code)?esc(h.code):'–'}</td><td class="num">${n(h.code)}회</td>
     <td>${h.code===CUR?'':`<button class="btn" data-hopen="${esc(h.code)}">열기</button> `}<button class="btn danger" data-hdel="${esc(h.code)}">삭제</button></td></tr>`).join('');
   return `<section class="panel"><h2>목장</h2>
@@ -858,7 +875,7 @@ function herdPanel(){
 // ---- 자료 파일: 이 브라우저의 모든 목장 자료를 JSON 파일 하나로 저장/불러오기 (다른 PC·브라우저로 옮길 때) ----
 function exportAll(){
   save();
-  const herds=HERDS.map(h=>{let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':'+h.code))}catch(e){}return{code:h.code,name:h.name,alias:h.alias||[],kind:h.kind||'',feed:h.feed||'',recs:(d&&d.recs)||[],ev:(d&&d.ev)||[],ration:loadJSON(RKEY+h.code,null)}});
+  const herds=HERDS.map(h=>{let d=null;try{d=JSON.parse(recGet(h.code))}catch(e){}return{code:h.code,name:h.name,alias:h.alias||[],kind:h.kind||'',feed:h.feed||'',recs:(d&&d.recs)||[],ev:(d&&d.ev)||[],ration:loadJSON(RKEY+h.code,null)}});
   const feeds=loadJSON(FKEY,[]);
   return{app:'dhi-note',ver:2,saved:new Date().toISOString().slice(0,10),herds,contacts:FARMS,feeds:Array.isArray(feeds)?feeds:[]};
 }
@@ -882,10 +899,10 @@ function importAll(o){
     if(!h||!h.code||!Array.isArray(h.recs))continue;
     const code=String(h.code),recs=h.recs.filter(r=>r&&normDate(r.d)&&normDate(r.cd)&&r.id!=null&&[r.m,r.f,r.pr,r.mun,r.scc,r.p].every(v=>isFinite(v))).map(r=>({d:r.d,id:String(r.id),p:+r.p,cd:r.cd,m:+r.m,f:+r.f,pr:+r.pr,mun:+r.mun,scc:+r.scc}));
     const ev=(Array.isArray(h.ev)?h.ev:[]).filter(e=>e&&e.id!=null&&EV.includes(e.t)&&normDate(e.d)).map(e=>({id:String(e.id),t:e.t,d:e.d,...(+e.n>1?{n:+e.n}:{})}));
-    let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':'+code))}catch(e){}
+    let d=null;try{d=JSON.parse(recGet(code))}catch(e){}
     const m=new Map(((d&&d.recs)||[]).map(r=>[r.d+'|'+r.id,r]));for(const r of recs)m.set(r.d+'|'+r.id,r);
     const em=new Map(((d&&d.ev)||[]).map(x=>[x.id+'|'+x.t+'|'+x.d,x]));for(const x of ev)em.set(x.id+'|'+x.t+'|'+x.d,x);
-    localStorage.setItem(KEY+':'+code,JSON.stringify({sample:false,recs:[...m.values()],ev:[...em.values()]}));
+    recSet(code,JSON.stringify({sample:false,recs:[...m.values()],ev:[...em.values()]}));
     if(h.ration&&Array.isArray(h.ration.rows)){const cur=loadJSON(RKEY+code,null)||{rows:[]},okRow=x=>x&&typeof x.name==='string'&&isFinite(x.kg),hm=new Map((cur.hist||[]).map(x=>[x.date,x]));
       for(const x of Array.isArray(h.ration.hist)?h.ration.hist:[])if(x&&normDate(x.date)&&Array.isArray(x.rows))hm.set(x.date,{...x,rows:x.rows.filter(okRow)});
       if(!cur.rows.length)cur.rows=h.ration.rows.filter(okRow);cur.hist=[...hm.values()];localStorage.setItem(RKEY+code,JSON.stringify(cur))}
@@ -1306,7 +1323,7 @@ const DCIC_URL='https://www.dcic.co.kr/';
 function dueHerds(today){
   const T0=dn(today),out=[];
   for(const h of HERDS){
-    let dates=[];try{const o=JSON.parse(localStorage.getItem(KEY+':'+h.code));dates=[...new Set((o&&o.recs||[]).map(r=>r.d))].sort()}catch(e){}
+    let dates=[];try{const o=JSON.parse(recGet(h.code));dates=[...new Set((o&&o.recs||[]).map(r=>r.d))].sort()}catch(e){}
     const days=dates.slice(-6).map(d=>+d.slice(8,10)).sort((a,b)=>a-b),day=+h.day||days[days.length>>1];
     if(!day)continue;
     for(const k of [-1,0,1]){
@@ -1319,7 +1336,7 @@ function dueHerds(today){
 }
 function duePanel(){
   if(!HERDS.length)return '';
-  const L=dueHerds(todayStr()),unk=HERDS.filter(h=>!h.day&&!localStorage.getItem(KEY+':'+h.code)).length;
+  const L=dueHerds(todayStr()),unk=HERDS.filter(h=>!h.day&&!recGet(h.code)).length;
   return `<section class="panel"><h2>이번 주 받을 목장 <span class="hint">평소 검정일 앞뒤 7일 · 아직 자료 없음</span></h2>
     ${L.length?`<div class="tbl"><table><thead><tr><th>목장</th><th>검정코드</th><th>평소 검정일</th><th></th></tr></thead><tbody>${L.map(({h,E,g})=>`<tr><td>${esc(h.name||h.code)}</td><td class="num">${esc(h.code)}</td><td class="num">${E.slice(5)} <small class="na">${g<0?`${-g}일 후`:g?`${g}일 지남`:'오늘'}</small></td><td><button class="btn" data-copycode="${esc(h.code)}">코드 복사</button></td></tr>`).join('')}</tbody></table></div>`
       :'<p style="margin:0">지금 받을 목장이 없습니다.</p>'}
@@ -1755,7 +1772,7 @@ $('#view').addEventListener('click',async e=>{
   if(t.dataset.del){if(armed(t,'한 번 더 누르면 삭제')){S.recs=S.recs.filter(r=>r.d!==t.dataset.del);save();render()}return}
   if(t.id==='jsave'){const {x,done}=downloadAll();done.then(()=>{$('#jmsg').textContent=`목장 ${x.herds.length}곳`+(x.feeds.length?`, 원료 ${x.feeds.length}개`:'')+` 자료를 "검정노트_자료_${x.saved}.json"으로 저장했습니다. 다운로드 폴더를 확인하세요.`}).catch(err=>{$('#jmsg').textContent=err&&err.code==='declined'?'저장을 취소했습니다.':'이 화면에서는 파일로 저장할 수 없습니다. GitHub 주소로 열어서 저장해 주세요.'});return}
   if(t.dataset.hopen){loadHerd(t.dataset.hopen);render();return}
-  if(t.dataset.hdel){if(armed(t,'한 번 더 누르면 이 목장 자료 삭제')){const c=t.dataset.hdel;try{localStorage.removeItem(KEY+':'+c)}catch(err){}HERDS=HERDS.filter(h=>h.code!==c);saveHerds();if(CUR===c){if(HERDS.length)loadHerd(HERDS[0].code);else showSample()}render()}return}
+  if(t.dataset.hdel){if(armed(t,'한 번 더 누르면 이 목장 자료 삭제')){const c=t.dataset.hdel;try{recDel(c)}catch(err){}HERDS=HERDS.filter(h=>h.code!==c);saveHerds();if(CUR===c){if(HERDS.length)loadHerd(HERDS[0].code);else showSample()}render()}return}
   if(t.id==='hsave'){
     const n=$('#hname').value.trim(),h=HERDS.find(x=>x.code===CUR);if(!h)return;
     if(!n){$('#hmsg').textContent='목장 이름을 넣어 주세요.';return}
@@ -1896,7 +1913,7 @@ function showGate(st,msg){
 let GPOLL=0;
 function openApp(){document.body.classList.add('ok');render();syncTeamFeeds()}
 if(APPROVE_URL)$('#view').innerHTML='<p class="hint" style="text-align:center;margin:80px 0">젖소 검정노트 · 사용 승인 확인 중…</p>';
-gate().then(ok=>{if(ok)openApp()});
+bootDB().then(()=>{initData();return gate()}).then(ok=>{if(ok)openApp()});
 </script>
 
 </body></html>
