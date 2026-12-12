@@ -1417,6 +1417,11 @@ function vData(){
     <div class="row"><button class="btn primary" id="jsave"${HERDS.length||loadJSON(FKEY,[]).length?'':' disabled'}>자료 파일로 저장</button>
       <label class="btn" for="jfile">자료 파일 불러오기<input type="file" id="jfile" accept=".json,application/json" style="display:none"></label></div>
     <p id="jmsg" class="hint" role="status"></p></section>
+  ${APPROVE_URL?`<section class="panel"><h2>자동 동기화 (내 PC ↔ 휴대폰)</h2>
+    <p class="hint" style="margin-top:0">내 PC와 휴대폰에 <b>같은 동기화 코드</b>를 넣으면, PC에서 받은 검정 자료가 휴대폰에서도 같아집니다. 열 때마다 자동으로 받아오고, PC가 새 자료를 넣으면 올립니다. 코드는 본인만 아는 암호처럼 정하세요(남이 알면 자료를 봅니다). 자료는 관리자 구글 드라이브에 코드별 파일로 저장됩니다.</p>
+    <div class="row"><label class="field" for="synccode" style="flex:1">동기화 코드<input id="synccode" class="btn" style="cursor:text" maxlength="40" value="${esc(syncCode())}" placeholder="예: hong-farm-2026"></label></div>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="syncsave">코드 저장</button><button class="btn" id="syncnow">지금 올리고 받기</button></div>
+    <p id="syncmsg" class="hint" role="status"></p></section>`:''}
   <section class="panel"><h2>저장된 검정${S.sample?'':` <span class="hint">${esc(herdName())}</span>`}</h2><div class="tbl"><table><thead><tr><th>검정일</th><th>두수</th><th></th></tr></thead><tbody>${months||'<tr><td colspan="3">아직 기록이 없습니다.</td></tr>'}</tbody></table></div></section>
   <section class="panel"><h2>백업 (CSV)</h2><p class="hint" style="margin-top:0">지금 고른 목장의 자료입니다. 복사해 메모장이나 엑셀에 붙여넣어 보관하세요.</p>
     <textarea id="out" rows="5" readonly spellcheck="false">${esc(toCSV())}</textarea>
@@ -1605,6 +1610,7 @@ async function runQueue(){
   if(m){if(QN>1)m.textContent=`파일 ${QN}개 처리 결과\n`+QLOG.join('\n');else if(QLOG[0]&&QLOG[0].startsWith('✗'))m.textContent=QLOG[0].slice(QCUR.length+4)}
   QN=0;QLOG=[];
   await enforceQuota();
+  syncPush().catch(()=>{}); // 동기화 코드가 있으면 받은 자료를 올려 다른 기기(휴대폰)와 맞춤
 }
 // 확인 화면(칸 맞추기·처음 보는 목장)이 끝나면 다음 파일로
 function resumeQueue(done){if(!QN)return;QLOG.push(done?`✓ ${QCUR}: ${(($('#msg')||{}).textContent||'').split('\n')[0]}`:`– ${QCUR}: 취소`);runQueue()}
@@ -1825,6 +1831,14 @@ $('#view').addEventListener('click',async e=>{
     mergeRecords(P.R.ok,P.R.ev,P.R.err,(target?'':`"${name}" 목장을 등록했습니다. `)+importNote(P.R));resumeQueue(true);return;
   }
   if(t.dataset.del){if(armed(t,'한 번 더 누르면 삭제')){S.recs=S.recs.filter(r=>r.d!==t.dataset.del);save();render()}return}
+  if(t.id==='syncsave'){const v=$('#synccode').value.trim();
+    if(v&&!/^[\w가-힣-]{4,40}$/.test(v)){$('#syncmsg').textContent='코드는 4~40자, 한글·영문·숫자·- 만 됩니다.';return}
+    if(v)localStorage.setItem(SYNCKEY,v);else localStorage.removeItem(SYNCKEY);
+    $('#syncmsg').textContent=v?'코드를 저장했습니다. 이제 앱을 열 때마다 자동으로 받아옵니다.':'코드를 지웠습니다.';return}
+  if(t.id==='syncnow'){const k=syncCode();if(!k){$('#syncmsg').textContent='먼저 동기화 코드를 저장해 주세요.';return}
+    $('#syncmsg').textContent='동기화 중…';
+    syncPush().then(syncPull).then(()=>{$('#syncmsg').textContent='동기화했습니다.'})
+      .catch(()=>{$('#syncmsg').textContent='동기화하지 못했습니다. 승인 상태와 인터넷 연결을 확인해 주세요.'});return}
   if(t.id==='jsave'){const {x,done}=downloadAll();done.then(()=>{$('#jmsg').textContent=`목장 ${x.herds.length}곳`+(x.feeds.length?`, 원료 ${x.feeds.length}개`:'')+` 자료를 "검정노트_자료_${x.saved}.json"으로 저장했습니다. 다운로드 폴더를 확인하세요.`}).catch(err=>{$('#jmsg').textContent=err&&err.code==='declined'?'저장을 취소했습니다.':'이 화면에서는 파일로 저장할 수 없습니다. GitHub 주소로 열어서 저장해 주세요.'});return}
   if(t.dataset.hopen){loadHerd(t.dataset.hopen);V.hedit=true;render();return}
   if('htoggle'in t.dataset){V.hedit=!V.hedit;render();return}
@@ -1939,6 +1953,14 @@ function syncTeamFeeds(){
     if(V.tab==='ration'){render();const m=$('#fmsg');if(m)m.textContent=`팀 원료 ${nf.length}개를 받았습니다.`}
   }).catch(()=>{});
 }
+// ---- 자동 동기화: 같은 '동기화 코드'를 넣은 기기끼리 자료를 공유(관리자 구글 드라이브에 코드별 파일). PC가 올리고 휴대폰이 받음. 승인된 기기만. ----
+const SYNCKEY='dhi-note-sync';
+const syncCode=()=>localStorage.getItem(SYNCKEY)||'';
+async function syncPull(){const k=syncCode();if(!APPROVE_URL||!k)return;
+  const x=await askApprove({action:'getdata',id:approval().id,key:k});if(!x||!x.ok)throw new Error((x&&x.error)||'fail');
+  if(!x.data)return;importAll(JSON.parse(x.data));render();}
+async function syncPush(){const k=syncCode();if(!APPROVE_URL||!k)return;
+  const x=await askApprove({action:'putdata',id:approval().id,key:k,data:JSON.stringify(exportAll())});if(!x||!x.ok)throw new Error((x&&x.error)||'fail');}
 async function gate(){
   if(!APPROVE_URL)return true;
   const a=approval();
@@ -1967,7 +1989,7 @@ function showGate(st,msg){
       .then(x=>{if(!x.ok)throw new Error(x.error);showGate(okSt(x.status)?'대기':x.status)}).catch(()=>{rq.disabled=false;$('#gmsg').textContent='보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'})};
 }
 let GPOLL=0;
-function openApp(){document.body.classList.add('ok');render();syncTeamFeeds()}
+function openApp(){document.body.classList.add('ok');render();syncTeamFeeds();syncPull().catch(()=>{})}
 if(APPROVE_URL)$('#view').innerHTML='<p class="hint" style="text-align:center;margin:80px 0">젖소 검정노트 · 사용 승인 확인 중…</p>';
 bootDB().then(()=>{initData();enforceQuota();return gate()}).then(ok=>{if(ok){openApp();fsBoot()}});
 </script>
