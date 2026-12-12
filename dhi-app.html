@@ -1424,6 +1424,10 @@ function vData(){
     <div class="row"><label class="field" for="synccode" style="flex:1">동기화 코드<input id="synccode" class="btn" style="cursor:text" maxlength="40" value="${esc(syncCode())}" placeholder="예: hong-farm-2026"></label></div>
     <div class="row" style="margin-top:8px"><button class="btn primary" id="syncsave">코드 저장</button><button class="btn" id="syncnow">지금 올리고 받기</button></div>
     <p id="syncmsg" class="hint" role="status"></p></section>`:''}
+  ${APPROVE_URL?`<section class="panel"><h2>이 기기</h2>
+    <p class="hint" style="margin-top:0">로그아웃하면 승인 화면으로 돌아갑니다. 다시 쓰려면 관리자 승인이 필요합니다. 이 기기에 저장된 자료는 지워지지 않습니다(동기화 코드는 그대로 남습니다).</p>
+    <div class="row"><button class="btn" id="logout">로그아웃</button><button class="btn danger" id="wipe">이 기기 자료 지우기</button></div>
+    <p class="hint" style="margin:6px 0 0">'자료 지우기'는 이 기기에 저장된 목장·검정·배합비를 모두 지웁니다(되돌릴 수 없음). 동기화 코드로 올려둔 자료는 서버에 남아 다시 받을 수 있습니다.</p></section>`:''}
   <section class="panel"><h2>저장된 검정${S.sample?'':` <span class="hint">${esc(herdName())}</span>`}</h2><div class="tbl"><table><thead><tr><th>검정일</th><th>두수</th><th></th></tr></thead><tbody>${months||'<tr><td colspan="3">아직 기록이 없습니다.</td></tr>'}</tbody></table></div></section>
   <section class="panel"><h2>백업 (CSV)</h2><p class="hint" style="margin-top:0">지금 고른 목장의 자료입니다. 복사해 메모장이나 엑셀에 붙여넣어 보관하세요.</p>
     <textarea id="out" rows="5" readonly spellcheck="false">${esc(toCSV())}</textarea>
@@ -1833,6 +1837,12 @@ $('#view').addEventListener('click',async e=>{
     mergeRecords(P.R.ok,P.R.ev,P.R.err,(target?'':`"${name}" 목장을 등록했습니다. `)+importNote(P.R));resumeQueue(true);return;
   }
   if(t.dataset.del){if(armed(t,'한 번 더 누르면 삭제')){S.recs=S.recs.filter(r=>r.d!==t.dataset.del);save();render()}return}
+  if(t.id==='logout'){localStorage.removeItem(AKEY);location.reload();return}
+  if(t.id==='wipe'){if(!confirm('이 기기에 저장된 목장·검정·배합비 자료를 모두 지웁니다. 되돌릴 수 없습니다. 지울까요?'))return;
+    const keep=new Set([AKEY,'dhi-note-approve-url',SYNCKEY,FVKEY]);
+    for(const k of Object.keys(localStorage))if(k.indexOf('dhi-note')===0&&!keep.has(k))localStorage.removeItem(k);
+    try{indexedDB.deleteDatabase('dhi-note')}catch(e){}
+    location.reload();return}
   if(t.id==='syncsave'){const v=$('#synccode').value.trim();
     if(v&&!/^[\w가-힣-]{4,40}$/.test(v)){$('#syncmsg').textContent='코드는 4~40자, 한글·영문·숫자·- 만 됩니다.';return}
     if(v)localStorage.setItem(SYNCKEY,v);else localStorage.removeItem(SYNCKEY);
