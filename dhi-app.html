@@ -379,7 +379,7 @@ async function enforceQuota(){try{
     if(est.usage>=prev)break; // 브라우저 추정이 안 줄면 과삭제 막으려 중단(다음 기회에 다시 확인)
   }
 }catch(e){}}
-const V={tab:'sum',date:null,cow:null,metric:'m',trend:'f',sort:'id',csort:'id',links:true,span:6,nfarm:0,ntpl:'daily',nday:null,ntext:null};
+const V={tab:'sum',date:null,cow:null,metric:'m',trend:'f',sort:'id',csort:'id',links:true,span:6,nfarm:0,ntpl:'daily',nday:null,ntext:null,hedit:false};
 // 목장별 저장: 목장 목록은 HKEY, 목장마다 자료는 KEY+':'+목장번호. 목장이 없으면 예시 목장(저장 안 함)을 보여 줌.
 const HKEY='dhi-note-herds',CKEY='dhi-note-cur';
 let S={sample:true,...sample()},HERDS=[],CUR=null;
@@ -911,8 +911,8 @@ function herdPanel(){
   const n=c=>{try{const s=JSON.parse(recGet(c));return new Set(s.recs.map(r=>r.d)).size}catch(e){return 0}};
   const editRow=`<tr class="hedit"><td colspan="6">${herdEditForm()}</td></tr>`;
   const rows=HERDS.map(h=>{const tr=`<tr><td>${esc(h.name)}${h.code===CUR?' <span class="chip ok">보는 중</span>':''}</td><td style="text-align:left">${h.kind?`${esc(h.kind)} 사양가`:'<span class="na">–</span>'}</td><td style="text-align:left">${h.feed?esc(h.feed):'<span class="na">–</span>'}</td><td class="num">${/^\d+$/.test(h.code)?esc(h.code):'–'}</td><td class="num">${n(h.code)}회</td>
-    <td>${h.code===CUR?'':`<button class="btn" data-hopen="${esc(h.code)}">열기</button> `}<button class="btn danger" data-hdel="${esc(h.code)}">삭제</button></td></tr>`;
-    return (h.code===CUR&&!S.sample)?tr+editRow:tr}).join('');
+    <td>${h.code===CUR?`<button class="btn" data-htoggle>${V.hedit?'접기':'정보 고치기'}</button> `:`<button class="btn" data-hopen="${esc(h.code)}">열기</button> `}<button class="btn danger" data-hdel="${esc(h.code)}">삭제</button></td></tr>`;
+    return (h.code===CUR&&!S.sample&&V.hedit)?tr+editRow:tr}).join('');
   return `<section class="panel"><h2>목장</h2>
     <p class="hint" style="margin-top:0">개량사업소 파일 이름의 목장 번호로 어느 목장 자료인지 알아서 나눠 넣습니다. 목장마다 자료가 따로 저장됩니다.</p>
     <div class="tbl"><table><thead><tr><th>목장 이름</th><th style="text-align:left">사양가</th><th style="text-align:left">사료회사</th><th>목장 번호</th><th>검정</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
@@ -1757,7 +1757,7 @@ $('#view').addEventListener('keydown',e=>{const t=e.target.closest('.sparkbtn');
 $('#date').addEventListener('change',e=>{V.date=e.target.value;V.ntext=null;render()});
 document.addEventListener('dragover',e=>{if(V.tab==='data'&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
 document.addEventListener('drop',e=>{if(V.tab!=='data'||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();queueFiles(e.dataTransfer.files)});
-$('#herd').addEventListener('change',e=>{if(HERDS.some(h=>h.code===e.target.value)){loadHerd(e.target.value);V.ntext=null;V.imp=null;V.pend=null;render()}});
+$('#herd').addEventListener('change',e=>{if(HERDS.some(h=>h.code===e.target.value)){loadHerd(e.target.value);V.ntext=null;V.imp=null;V.pend=null;V.hedit=false;render()}});
 $('#view').addEventListener('input',e=>{if(e.target.id==='ntext'){V.ntext=e.target.value;const b=bytes(V.ntext);$('#nbytes').textContent=`${b}바이트 · ${b<=90?'단문(SMS)':b<=2000?'장문(LMS)':'2,000바이트 초과'}`}});
 $('#view').addEventListener('change',e=>{
   const t=e.target;
@@ -1820,7 +1820,8 @@ $('#view').addEventListener('click',async e=>{
   }
   if(t.dataset.del){if(armed(t,'한 번 더 누르면 삭제')){S.recs=S.recs.filter(r=>r.d!==t.dataset.del);save();render()}return}
   if(t.id==='jsave'){const {x,done}=downloadAll();done.then(()=>{$('#jmsg').textContent=`목장 ${x.herds.length}곳`+(x.feeds.length?`, 원료 ${x.feeds.length}개`:'')+` 자료를 "검정노트_자료_${x.saved}.json"으로 저장했습니다. 다운로드 폴더를 확인하세요.`}).catch(err=>{$('#jmsg').textContent=err&&err.code==='declined'?'저장을 취소했습니다.':'이 화면에서는 파일로 저장할 수 없습니다. GitHub 주소로 열어서 저장해 주세요.'});return}
-  if(t.dataset.hopen){loadHerd(t.dataset.hopen);render();return}
+  if(t.dataset.hopen){loadHerd(t.dataset.hopen);V.hedit=true;render();return}
+  if('htoggle'in t.dataset){V.hedit=!V.hedit;render();return}
   if(t.dataset.hdel){if(armed(t,'한 번 더 누르면 이 목장 자료 삭제')){const c=t.dataset.hdel;try{recDel(c)}catch(err){}HERDS=HERDS.filter(h=>h.code!==c);saveHerds();if(CUR===c){if(HERDS.length)loadHerd(HERDS[0].code);else showSample()}render()}return}
   if(t.id==='hsave'){
     const n=$('#hname').value.trim(),h=HERDS.find(x=>x.code===CUR);if(!h)return;
