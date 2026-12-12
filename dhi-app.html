@@ -920,7 +920,7 @@ function herdPanel(){
 // ---- 자료 파일: 이 브라우저의 모든 목장 자료를 JSON 파일 하나로 저장/불러오기 (다른 PC·브라우저로 옮길 때) ----
 function exportAll(){
   save();
-  const herds=HERDS.map(h=>{let d=null;try{d=JSON.parse(recGet(h.code))}catch(e){}return{code:h.code,name:h.name,alias:h.alias||[],kind:h.kind||'',feed:h.feed||'',recs:(d&&d.recs)||[],ev:(d&&d.ev)||[],ration:loadJSON(RKEY+h.code,null)}});
+  const herds=HERDS.map(h=>{let d=null;try{d=JSON.parse(recGet(h.code))}catch(e){}return{code:h.code,name:h.name,alias:h.alias||[],kind:h.kind||'',feed:h.feed||'',agent:h.agent||'',day:+h.day||0,recs:(d&&d.recs)||[],ev:(d&&d.ev)||[],ration:loadJSON(RKEY+h.code,null)}});
   const feeds=loadJSON(FKEY,[]);
   return{app:'dhi-note',ver:2,saved:new Date().toISOString().slice(0,10),herds,contacts:FARMS,feeds:Array.isArray(feeds)?feeds:[]};
 }
@@ -951,7 +951,9 @@ function importAll(o){
     if(h.ration&&Array.isArray(h.ration.rows)){const cur=loadJSON(RKEY+code,null)||{rows:[]},okRow=x=>x&&typeof x.name==='string'&&isFinite(x.kg),hm=new Map((cur.hist||[]).map(x=>[x.date,x]));
       for(const x of Array.isArray(h.ration.hist)?h.ration.hist:[])if(x&&normDate(x.date)&&Array.isArray(x.rows))hm.set(x.date,{...x,rows:x.rows.filter(okRow)});
       if(!cur.rows.length)cur.rows=h.ration.rows.filter(okRow);cur.hist=[...hm.values()];localStorage.setItem(RKEY+code,JSON.stringify(cur))}
-    if(!HERDS.some(x=>x.code===code))HERDS.push({code,name:String(h.name||`목장 ${code}`),alias:(Array.isArray(h.alias)?h.alias:[]).map(String),kind:KINDS.includes(h.kind)?h.kind:'',feed:String(h.feed||'')});
+    const hd=(+h.day>=1&&+h.day<=31)?+h.day:0,ag=String(h.agent||''),fe=String(h.feed||''),kd=KINDS.includes(h.kind)?h.kind:'',ex=HERDS.find(x=>x.code===code);
+    if(!ex)HERDS.push({code,name:String(h.name||`목장 ${code}`),alias:(Array.isArray(h.alias)?h.alias:[]).map(String),kind:kd,feed:fe,...(ag?{agent:ag}:{}),...(hd?{day:hd}:{})});
+    else{if(ag&&!ex.agent)ex.agent=ag;if(hd&&!ex.day)ex.day=hd;if(kd&&!ex.kind)ex.kind=kd;if(fe&&!ex.feed)ex.feed=fe;} // 이미 있는 목장은 빈 칸만 채움(내가 넣은 값은 안 지움)
     nh++;nr+=recs.length;ne+=ev.length;
   }
   saveHerds();
