@@ -1532,7 +1532,7 @@ function queueFiles(list){
 async function runQueue(){
   while(Q.length&&!V.imp&&!V.pend){
     const f=Q.shift();QCUR=f.name;const m=$('#msg');if(m)m.textContent=`읽는 중 ${QN-Q.length}/${QN}: ${f.name}`;
-    try{await readUpload(f);if(!V.imp&&!V.pend){const t=(($('#msg')||{}).textContent||'').split('\n')[0];QLOG.push(`${/넣었|추가했|등록했/.test(t)?'✓':'✗'} ${f.name}: ${t}`)}}
+    try{await readUpload(f);if(!V.imp&&!V.pend){const t=(($('#msg')||{}).textContent||'').split('\n')[0];QLOG.push(`${/넣었|추가했|등록했|넘겼/.test(t)?'✓':'✗'} ${f.name}: ${t}`)}}
     catch(err){QLOG.push(`✗ ${f.name}: ${err.message||err}`)}
   }
   const m=$('#msg');
@@ -1581,8 +1581,10 @@ async function readUpload(f){
   // 개량사업소 검정 양식처럼 필요한 열이 모두 잡히면 확인 화면 없이 바로 넣음; 빠진 열이 있을 때만 칸 맞추기 화면을 보여 줌.
   V.imp.code=herdCode(f.name);
   const M=best.M,R=convertImp(V.imp);
-  if(['id','p','m','f','pr','mun','scc'].every(k=>M[k]!=null)&&(M.cd!=null||M.dim!=null)&&R.ok.length){
-    const I=V.imp;V.imp=null;finishImport(I,R);return;
+  if(['id','p','m','f','pr','mun','scc'].every(k=>M[k]!=null)&&(M.cd!=null||M.dim!=null)){
+    const I=V.imp;V.imp=null;
+    if(R.ok.length){finishImport(I,R);return;}
+    const mo=$('#msg');if(mo)mo.textContent=`${I.name}: 검정 못한 달이라 넘겼습니다(유량 0).`;return; // 0두 = 검정 없는 달, 확인 없이 건너뜀
   }
   render();
 }
