@@ -1396,6 +1396,7 @@ function vData(){
   return `${APPROVE_URL&&approval().admin?'<section class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0">관리자</h2><p class="hint" style="margin:2px 0 0">사용 승인 요청을 보고 승인·거절합니다.</p></div><a class="btn primary" href="admin.html" style="text-decoration:none">관리자 화면 열기</a></section>':''}${duePanel()}<section class="panel"><h2>검정성적 올리기</h2>
     <p style="margin-top:0">젖소개량사업소에서 받은 검정 엑셀 파일을 고치지 말고 그대로 고르면 바로 들어갑니다. 매달 올리면 기록이 쌓이고, 같은 달을 다시 올리면 새 값으로 바뀝니다.</p>
     <label class="field" for="file">검정 엑셀 파일 고르기 (여러 개 한 번에 가능)<input type="file" id="file" multiple accept=".xlsx,.xls,.csv,.txt"></label><p class="hint" style="margin:4px 0 0">여러 목장·여러 달 파일을 한꺼번에 고르거나 이 화면에 끌어다 놓으면, 목장 번호로 나눠 차례로 넣습니다. DAIRYCLOUD '목장목록' 파일을 올리면 목장들이 한 번에 등록됩니다(이 브라우저에만 저장).</p>
+    <p class="hint" style="margin:4px 0 0"><a href="herd-template.xlsx" download>목장 등록 양식(엑셀) 받기</a> — 목장조합코드·목장명·사료회사·사양가구분(기존/목표)·평소검정일을 채워 여기에 올리면 목장과 정보가 한 번에 등록되고, 자동 다운로드용 평소 검정일도 함께 들어갑니다.</p>
     <p id="msg" role="status"></p>${impPanel()}${pendPanel()}
     <details style="margin-top:12px"><summary>직접 붙여넣기 · 번식 기록 올리기</summary>
     <p>엑셀에서 열 순서를 아래와 같이 맞춘 뒤 복사해 붙여넣으세요.</p>
@@ -1610,22 +1611,25 @@ function resumeQueue(done){if(!QN)return;QLOG.push(done?`✓ ${QCUR}: ${(($('#ms
 function farmList(sheets){
   for(const rows of sheets)for(let i=0;i<Math.min(rows.length,10);i++){
     const h=(rows[i]||[]).map(x=>String(x).trim()),c=h.indexOf('목장조합코드'),n=h.indexOf('목장명');
-    if(c>=0&&n>=0)return {rows:rows.slice(i+1),c,n,a:h.indexOf('특약점')};
+    // 사료회사·사양가구분(기존/목표)·평소검정일 칸이 있으면 함께 읽어 목장 정보를 한 번에 채운다(열 이름에 아래 낱말이 들어가면 됨).
+    if(c>=0&&n>=0)return {rows:rows.slice(i+1),c,n,a:h.indexOf('특약점'),f:h.findIndex(x=>x.includes('사료')),k:h.findIndex(x=>x.includes('사양가')),d:h.findIndex(x=>x.includes('검정일'))};
   }
   return null;
 }
 function importFarms(L){
   let add=0,had=0,bad=0;
+  const g=(r,i)=>i>=0?String(r[i]??'').trim():'';
+  const pick=r=>{const o={},fe=g(r,L.f);if(fe)o.feed=fe;const kd=g(r,L.k);if(KINDS.includes(kd))o.kind=kd;const dy=parseInt(g(r,L.d),10);if(dy>=1&&dy<=31)o.day=dy;return o};
   for(const r of L.rows){
-    const code=String(r[L.c]??'').replace(/\D/g,''),name=String(r[L.n]??'').trim(),agent=L.a>=0?String(r[L.a]??'').trim():'';
+    const code=String(r[L.c]??'').replace(/\D/g,''),name=String(r[L.n]??'').trim(),agent=g(r,L.a),info=pick(r);
     if(!code||!name){if(name)bad++;continue}
     const h=HERDS.find(x=>x.code===code||(x.alias||[]).includes(code));
-    if(h){had++;if(agent&&!h.agent)h.agent=agent;continue}
+    if(h){had++;if(agent&&!h.agent)h.agent=agent;Object.assign(h,info);continue} // 빈 칸은 pick에서 빠지므로 기존 값을 덮지 않음
     const nm=HERDS.some(x=>x.name===name)?`${name}(${code})`:name; // 이름이 겹치면 코드를 붙여 구분
-    HERDS.push({code,name:nm,agent});add++;
+    HERDS.push({code,name:nm,agent,...info});add++;
   }
   saveHerds();render();
-  $('#msg').textContent=`목장 목록을 등록했습니다: 새 목장 ${add}곳`+(had?`, 이미 있던 목장 ${had}곳`:'')+(bad?`, 목장조합코드가 없어 뺀 목장 ${bad}곳`:'')+'. 목록은 이 브라우저에만 저장됩니다.';
+  $('#msg').textContent=`목장 목록을 등록했습니다: 새 목장 ${add}곳`+(had?`, 이미 있던 목장 ${had}곳`:'')+(bad?`, 목장조합코드가 없어 뺀 목장 ${bad}곳`:'')+'. 사료회사·사양가·평소 검정일 칸이 있으면 함께 반영됩니다. 목록은 이 브라우저에만 저장됩니다.';
 }
 async function readUpload(f){
   const buf=await f.arrayBuffer(),u=new Uint8Array(buf);let sheets,txt=null;
