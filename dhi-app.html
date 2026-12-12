@@ -39,6 +39,7 @@ main{display:grid;gap:18px;padding-block:20px 56px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
 .banner{background:var(--accent-soft);border-radius:8px;padding:10px 14px;font-size:.9rem}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
 .tile{padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer} button.tile:hover{border-color:var(--accent)} button.tile em{color:var(--accent)}
 .tile span{display:block;font-size:.78rem;color:var(--muted);letter-spacing:.02em}
@@ -915,7 +916,7 @@ function herdPanel(){
     return (h.code===CUR&&!S.sample&&V.hedit)?tr+editRow:tr}).join('');
   return `<section class="panel"><h2>목장</h2>
     <p class="hint" style="margin-top:0">개량사업소 파일 이름의 목장 번호로 어느 목장 자료인지 알아서 나눠 넣습니다. 목장마다 자료가 따로 저장됩니다.</p>
-    <div class="tbl"><table><thead><tr><th>목장 이름</th><th style="text-align:left">사양가</th><th style="text-align:left">사료회사</th><th>목장 번호</th><th>검정</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    <div class="tbl"${HERDS.length>8?' style="max-height:380px;overflow:auto"':''}><table><thead><tr><th>목장 이름</th><th style="text-align:left">사양가</th><th style="text-align:left">사료회사</th><th>목장 번호</th><th>검정</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 // ---- 자료 파일: 이 브라우저의 모든 목장 자료를 JSON 파일 하나로 저장/불러오기 (다른 PC·브라우저로 옮길 때) ----
 function exportAll(){
@@ -1414,6 +1415,7 @@ function vData(){
     <div class="row" style="margin-top:10px"><button class="btn primary" id="add">붙여넣은 내용 추가</button></div></details></section>
   ${INSTALL?`<section class="panel"><h2>PC에 앱으로 설치</h2><p class="hint" style="margin-top:0">설치하면 바탕화면·시작 메뉴에 아이콘이 생기고 브라우저 없이 창으로 열립니다. 인터넷이 없어도 열리며, 자료는 지금 브라우저와 같이 씁니다.</p><button class="btn primary" id="install">앱으로 설치</button></section>`:''}
   ${herdPanel()}${feedList()}
+  <div class="grid2">
   <section class="panel"><h2>자료 파일 (다른 PC·브라우저로 옮기기)</h2>
     <p class="hint" style="margin-top:0">자료는 이 PC의 이 브라우저에만 저장됩니다. 다른 PC나 브라우저에서도 보려면 <b>자료 파일로 저장</b>해서 구글 드라이브, 네이버 MYBOX, USB, 카톡 '나에게 보내기' 등에 두고, 다른 곳에서 <b>자료 파일 불러오기</b>로 넣으세요. 모든 목장 자료(검정·번식·배합비 이력)와 <b>원료 성분표</b>가 파일 하나에 들어가고, 불러오면 지금 자료에 합쳐집니다(지워지지 않음). 회사 제품 성분이 들어 있으니 회사 밖으로 보내지 마세요.</p>
     <div class="row"><button class="btn primary" id="jsave"${HERDS.length||loadJSON(FKEY,[]).length?'':' disabled'}>자료 파일로 저장</button>
@@ -1428,10 +1430,11 @@ function vData(){
     <p class="hint" style="margin-top:0">로그아웃하면 승인 화면으로 돌아갑니다. 다시 쓰려면 관리자 승인이 필요합니다. 이 기기에 저장된 자료는 지워지지 않습니다(동기화 코드는 그대로 남습니다).</p>
     <div class="row"><button class="btn" id="logout">로그아웃</button><button class="btn danger" id="wipe">이 기기 자료 지우기</button></div>
     <p class="hint" style="margin:6px 0 0">'자료 지우기'는 이 기기에 저장된 목장·검정·배합비를 모두 지웁니다(되돌릴 수 없음). 동기화 코드로 올려둔 자료는 서버에 남아 다시 받을 수 있습니다.</p></section>`:''}
-  <section class="panel"><h2>저장된 검정${S.sample?'':` <span class="hint">${esc(herdName())}</span>`}</h2><div class="tbl"><table><thead><tr><th>검정일</th><th>두수</th><th></th></tr></thead><tbody>${months||'<tr><td colspan="3">아직 기록이 없습니다.</td></tr>'}</tbody></table></div></section>
+  <section class="panel"><h2>저장된 검정${S.sample?'':` <span class="hint">${esc(herdName())}</span>`}</h2><div class="tbl" style="max-height:300px;overflow:auto"><table><thead><tr><th>검정일</th><th>두수</th><th></th></tr></thead><tbody>${months||'<tr><td colspan="3">아직 기록이 없습니다.</td></tr>'}</tbody></table></div></section>
   <section class="panel"><h2>백업 (CSV)</h2><p class="hint" style="margin-top:0">지금 고른 목장의 자료입니다. 복사해 메모장이나 엑셀에 붙여넣어 보관하세요.</p>
     <textarea id="out" rows="5" readonly spellcheck="false">${esc(toCSV())}</textarea>
     <div class="row" style="margin-top:8px"><button class="btn" id="copy">전체 복사</button></div></section>
+  </div>
   <p class="note">데이터는 이 브라우저에만 저장됩니다. 다른 기기나 다른 사람에게는 보이지 않고, 브라우저 데이터를 지우면 사라집니다. 정기적으로 백업하세요.</p>`;
 }
 
