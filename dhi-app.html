@@ -911,7 +911,7 @@ function herdPanel(){
   const n=c=>{try{const s=JSON.parse(recGet(c));return new Set(s.recs.map(r=>r.d)).size}catch(e){return 0}};
   const editRow=`<tr class="hedit"><td colspan="6">${herdEditForm()}</td></tr>`;
   const rows=HERDS.map(h=>{const tr=`<tr><td>${esc(h.name)}${h.code===CUR?' <span class="chip ok">보는 중</span>':''}</td><td style="text-align:left">${h.kind?`${esc(h.kind)} 사양가`:'<span class="na">–</span>'}</td><td style="text-align:left">${h.feed?esc(h.feed):'<span class="na">–</span>'}</td><td class="num">${/^\d+$/.test(h.code)?esc(h.code):'–'}</td><td class="num">${n(h.code)}회</td>
-    <td>${h.code===CUR?`<button class="btn" data-htoggle>${V.hedit?'접기':'정보 고치기'}</button> `:`<button class="btn" data-hopen="${esc(h.code)}">열기</button> `}<button class="btn danger" data-hdel="${esc(h.code)}">삭제</button></td></tr>`;
+    <td>${h.code===CUR?(V.hedit?`<button class="btn" data-htoggle>접기</button> `:''):`<button class="btn" data-hopen="${esc(h.code)}">열기</button> `}<button class="btn danger" data-hdel="${esc(h.code)}">삭제</button></td></tr>`;
     return (h.code===CUR&&!S.sample&&V.hedit)?tr+editRow:tr}).join('');
   return `<section class="panel"><h2>목장</h2>
     <p class="hint" style="margin-top:0">개량사업소 파일 이름의 목장 번호로 어느 목장 자료인지 알아서 나눠 넣습니다. 목장마다 자료가 따로 저장됩니다.</p>
