@@ -879,13 +879,14 @@ const herdInfo=h=>[h.kind?`${h.kind} 사양가`:'',h.feed?`사료 ${h.feed}`:'']
 function herdPanel(){
   if(!HERDS.length)return `<section class="panel"><h2>목장</h2><p style="margin:0">아직 등록된 목장이 없습니다. 개량사업소 검정 엑셀을 올리면 파일 이름의 목장 번호로 목장이 자동 등록되고, 목장마다 자료가 따로 저장됩니다.</p></section>`;
   const n=c=>{try{const s=JSON.parse(recGet(c));return new Set(s.recs.map(r=>r.d)).size}catch(e){return 0}};
-  const rows=HERDS.map(h=>`<tr><td>${esc(h.name)}${h.code===CUR?' <span class="chip ok">보는 중</span>':''}</td><td style="text-align:left">${h.kind?`${esc(h.kind)} 사양가`:'<span class="na">–</span>'}</td><td style="text-align:left">${h.feed?esc(h.feed):'<span class="na">–</span>'}</td><td class="num">${/^\d+$/.test(h.code)?esc(h.code):'–'}</td><td class="num">${n(h.code)}회</td>
-    <td>${h.code===CUR?'':`<button class="btn" data-hopen="${esc(h.code)}">열기</button> `}<button class="btn danger" data-hdel="${esc(h.code)}">삭제</button></td></tr>`).join('');
+  const editRow=`<tr class="hedit"><td colspan="6"><h3 style="font-size:.95rem;margin:2px 0 6px">이 목장 정보 고치기</h3><div class="row"><label class="field" for="hname">목장 이름<input id="hname" class="btn" style="cursor:text" value="${esc(herdName())}" autocomplete="off"></label>
+      ${herdFields('h',HERDS.find(x=>x.code===CUR))}<button class="btn" id="hsave">저장</button></div><p id="hmsg" class="hint" role="status"></p></td></tr>`;
+  const rows=HERDS.map(h=>{const tr=`<tr><td>${esc(h.name)}${h.code===CUR?' <span class="chip ok">보는 중</span>':''}</td><td style="text-align:left">${h.kind?`${esc(h.kind)} 사양가`:'<span class="na">–</span>'}</td><td style="text-align:left">${h.feed?esc(h.feed):'<span class="na">–</span>'}</td><td class="num">${/^\d+$/.test(h.code)?esc(h.code):'–'}</td><td class="num">${n(h.code)}회</td>
+    <td>${h.code===CUR?'':`<button class="btn" data-hopen="${esc(h.code)}">열기</button> `}<button class="btn danger" data-hdel="${esc(h.code)}">삭제</button></td></tr>`;
+    return (h.code===CUR&&!S.sample)?tr+editRow:tr}).join('');
   return `<section class="panel"><h2>목장</h2>
     <p class="hint" style="margin-top:0">개량사업소 파일 이름의 목장 번호로 어느 목장 자료인지 알아서 나눠 넣습니다. 목장마다 자료가 따로 저장됩니다.</p>
-    <div class="tbl"><table><thead><tr><th>목장 이름</th><th style="text-align:left">사양가</th><th style="text-align:left">사료회사</th><th>목장 번호</th><th>검정</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-    ${CUR&&!S.sample?`<h3 style="font-size:.95rem;margin:14px 0 6px">지금 목장 정보 고치기</h3><div class="row"><label class="field" for="hname">목장 이름<input id="hname" class="btn" style="cursor:text" value="${esc(herdName())}" autocomplete="off"></label>
-      ${herdFields('h',HERDS.find(x=>x.code===CUR))}<button class="btn" id="hsave">저장</button></div><p id="hmsg" class="hint" role="status"></p>`:''}</section>`;
+    <div class="tbl"><table><thead><tr><th>목장 이름</th><th style="text-align:left">사양가</th><th style="text-align:left">사료회사</th><th>목장 번호</th><th>검정</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 // ---- 자료 파일: 이 브라우저의 모든 목장 자료를 JSON 파일 하나로 저장/불러오기 (다른 PC·브라우저로 옮길 때) ----
 function exportAll(){
