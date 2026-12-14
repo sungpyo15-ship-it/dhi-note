@@ -2044,7 +2044,12 @@ console.assert(RULES.find(x=>x.tag==='sccchr').test({scc:350},150,{scc:300})&&!R
 // shortcut: 화면 잠금일 뿐 공개 코드라 개발자 도구로 우회 가능(자료는 각자 브라우저에만 있음). 진짜 보안이 필요하면 로그인 서버로 바꿀 것.
 const APPROVE_URL=localStorage.getItem('dhi-note-approve-url')||'https://script.google.com/macros/s/AKfycbwPk2IaISx-Nmd0hAht3CTJ4XzgERWEfHhwOuynUipglwpIFLUEv6ATaXKv_FomN9kj/exec';
 const AKEY='dhi-note-approval',AOK_DAYS=7;
-function approval(){const a=loadJSON(AKEY,{});if(!a.id){a.id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,14);localStorage.setItem(AKEY,JSON.stringify(a))}return a}
+function kHash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return 'c'+(h>>>0).toString(36)}
+// 기기 코드(동기화 코드)를 정해 두면 그 코드에서 기기 id를 만든다 → 폰·PC·브라우저가 바뀌거나 저장이 지워져도 같은 코드만 넣으면 같은 기기로 인식(재승인 불필요).
+function approval(){const a=loadJSON(AKEY,{});const c=localStorage.getItem(SYNCKEY),want=c?kHash(c):null;
+  if(want){if(a.id!==want){a.id=want;a.ok=false;localStorage.setItem(AKEY,JSON.stringify(a))}}
+  else if(!a.id){a.id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,14);localStorage.setItem(AKEY,JSON.stringify(a))}
+  return a}
 const saveApproval=a=>localStorage.setItem(AKEY,JSON.stringify(a));
 async function askApprove(body){const r=await fetch(APPROVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);const x=await r.json();if(x&&x.status!=null)x.status=String(x.status).replace(/\s/g,'');return x} // 시트에 '승인 '처럼 공백이 들어가도 인정
 const okSt=st=>st==='승인'||st==='관리자';
@@ -2083,14 +2088,20 @@ function showGate(st,msg){
   if(st==='대기')box(`<p>승인 요청을 보냈습니다. 관리자가 승인하면 <b>저절로 열립니다</b>(이 화면을 열어 두세요).</p><div class="row"><button class="btn primary" id="grecheck">승인됐는지 다시 확인</button></div>`);
   else if(st==='거절')box(`<p>사용이 승인되지 않았습니다. 관리자에게 문의하세요.</p>`);
   else if(st==='offline')box(`<p>승인 여부를 확인하려면 인터넷 연결이 필요합니다. 연결한 뒤 다시 열어 주세요.</p><div class="row"><button class="btn primary" id="grecheck">다시 확인</button></div>`);
-  else box(`<p>이 앱은 승인받은 사람만 쓸 수 있습니다. 이름과 소속을 넣고 승인을 요청하세요.</p>
+  else box(`<p>이 앱은 승인받은 사람만 쓸 수 있습니다. <b>기기 코드</b>를 정해 두면 폰·PC·브라우저가 바뀌어도 다시 승인받지 않습니다(본인만 아는 암호처럼).</p>
+    <div class="row"><label class="field" for="gcode" style="flex:1">기기 코드 (PC·폰 공용)<input id="gcode" class="btn" style="cursor:text" maxlength="40" value="${esc(syncCode())}" placeholder="예: hong-2026"></label>
+    <button class="btn" id="gopen" style="align-self:flex-end">이 코드로 열기</button></div>
+    <p class="hint" style="margin:6px 0 2px">처음이면 아래에 이름·소속을 넣고 승인을 한 번만 요청하세요. 같은 코드를 PC·폰에 넣으면 그다음부터 자동입니다.</p>
     <div class="row"><label class="field" for="gname">이름<input id="gname" class="btn" style="cursor:text" maxlength="40" autocomplete="name"></label>
     <label class="field" for="gorg">소속 (특약점·지역)<input id="gorg" class="btn" style="cursor:text" maxlength="60"></label>
     <label class="field" for="gtel">연락처 (선택)<input id="gtel" class="btn" style="cursor:text" maxlength="20" inputmode="tel" autocomplete="tel"></label></div>
     <div class="row" style="margin-top:8px"><button class="btn primary" id="greq">승인 요청</button></div>`);
+  const setCode=()=>{const v=($('#gcode')||{}).value;if(v!=null){const t=v.trim();if(t)localStorage.setItem(SYNCKEY,t);else localStorage.removeItem(SYNCKEY)}};
+  const go=$('#gopen');if(go)go.onclick=()=>{setCode();$('#gmsg').textContent='확인 중…';gate().then(ok=>{if(ok)openApp();else if(!$('#gmsg').textContent)$('#gmsg').textContent='이 코드로 승인된 기록이 없습니다. 아래에서 승인을 요청하세요.'})};
   const rc=$('#grecheck');if(rc)rc.onclick=()=>{$('#gmsg').textContent='확인 중…';gate().then(ok=>{if(ok)openApp()})};
   const rq=$('#greq');if(rq)rq.onclick=()=>{const name=$('#gname').value.trim();if(!name){$('#gmsg').textContent='이름을 넣어 주세요.';return}
     rq.disabled=true;$('#gmsg').textContent='보내는 중…';
+    setCode(); // 기기 코드를 정했으면 그 코드로 기기 id를 만들어 요청 → 다음부터 같은 코드로 자동
     {const a=approval();a.name=name;a.org=$('#gorg').value.trim();saveApproval(a)}
     askApprove({action:'request',id:approval().id,name,org:$('#gorg').value.trim(),tel:$('#gtel').value.trim()})
       .then(x=>{if(!x.ok)throw new Error(x.error);showGate(okSt(x.status)?'대기':x.status)}).catch(()=>{rq.disabled=false;$('#gmsg').textContent='보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'})};
