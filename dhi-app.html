@@ -2020,7 +2020,8 @@ async function syncPull(){const k=syncCode();if(!APPROVE_URL||!k)return;
   const x=await askApprove({action:'getdata',id:approval().id,key:k});if(!x||!x.ok)throw new Error((x&&x.error)||'fail');
   if(!x.data)return;importAll(JSON.parse(x.data));render();}
 async function syncPush(){const k=syncCode();if(!APPROVE_URL||!k)return;
-  const x=await askApprove({action:'putdata',id:approval().id,key:k,data:JSON.stringify(exportAll())});if(!x||!x.ok)throw new Error((x&&x.error)||'fail');}
+  const d=exportAll();if(!d.herds.length)return; // 빈 자료로 서버의 다른 기기(PC) 자료를 덮지 않음: 아이폰에서 '지금 동기화'를 눌러도 올리지 않고 받기만
+  const x=await askApprove({action:'putdata',id:approval().id,key:k,data:JSON.stringify(d)});if(!x||!x.ok)throw new Error((x&&x.error)||'fail');}
 async function gate(){
   if(!APPROVE_URL)return true;
   const a=approval();
