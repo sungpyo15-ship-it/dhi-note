@@ -2044,7 +2044,8 @@ console.assert(RULES.find(x=>x.tag==='sccchr').test({scc:350},150,{scc:300})&&!R
 // shortcut: 화면 잠금일 뿐 공개 코드라 개발자 도구로 우회 가능(자료는 각자 브라우저에만 있음). 진짜 보안이 필요하면 로그인 서버로 바꿀 것.
 const APPROVE_URL=localStorage.getItem('dhi-note-approve-url')||'https://script.google.com/macros/s/AKfycbwPk2IaISx-Nmd0hAht3CTJ4XzgERWEfHhwOuynUipglwpIFLUEv6ATaXKv_FomN9kj/exec';
 const AKEY='dhi-note-approval',AOK_DAYS=7;
-function kHash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return 'c'+(h>>>0).toString(36)}
+// 서버는 기기ID가 [a-z0-9-]{16,64}라야 받는다. 코드에서 길이 고정 26자 id를 만든다.
+function kHash(s){const h=seed=>{let x=seed>>>0;for(let i=0;i<s.length;i++)x=(Math.imul(x,33)+s.charCodeAt(i))>>>0;return x.toString(36).padStart(7,'0')};return 'dev-'+h(5381)+'-'+h(52711)+'-'+h(104729)}
 // 기기 코드(동기화 코드)를 정해 두면 그 코드에서 기기 id를 만든다 → 폰·PC·브라우저가 바뀌거나 저장이 지워져도 같은 코드만 넣으면 같은 기기로 인식(재승인 불필요).
 function approval(){const a=loadJSON(AKEY,{});const c=localStorage.getItem(SYNCKEY),want=c?kHash(c):null;
   if(want){if(a.id!==want){a.id=want;a.ok=false;localStorage.setItem(AKEY,JSON.stringify(a))}}
