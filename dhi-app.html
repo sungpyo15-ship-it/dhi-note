@@ -476,7 +476,7 @@ function vSum(){
   const sparksPanel=`<section class="panel"><h2>월별 흐름 <span class="hint">(${DATES.length}회 검정 누적, 녹색 띠는 정상 범위 · 그래프를 누르면 크게 봅니다)</span></h2><div class="sparks">
     ${Object.entries(SPK).map(([k,[t,fmt,band]])=>`<div class="sparkbtn" role="button" tabindex="0" data-big="${k}" aria-label="${t} 크게 보기">${spark(ser,k,t,fmt,band)}</div>`).join('')}
   </div></section>`;
-  return `${CUR&&!S.sample?`<section class="panel">${feedList()}${herdEditForm()}</section>`:''}<div class="row" style="margin-bottom:10px;flex-wrap:wrap;align-items:center;gap:12px"><span class="hint">설명자료 출력 항목:</span><label><input type="checkbox" id="vp_sum" checked> 핵심 요약</label><label><input type="checkbox" id="vp_cow" checked> 확인할 소</label><label><input type="checkbox" id="vp_repro"> 번식 일정</label><label><input type="checkbox" id="vp_ration"> 배합비 평가</label><button class="btn" id="visitprint">인쇄·PDF</button></div><section class="tiles">
+  return `${CUR&&!S.sample?`<section class="panel">${feedList()}${herdEditForm()}</section>`:''}<div class="row" style="margin-bottom:10px;flex-wrap:wrap;align-items:center;gap:12px"><span class="hint">설명자료 출력 항목:</span><label><input type="checkbox" id="vp_sum" checked> 핵심 요약</label><label><input type="checkbox" id="vp_band"> 구간·산차별</label><label><input type="checkbox" id="vp_cow" checked> 확인할 소</label><label><input type="checkbox" id="vp_repro"> 번식 일정</label><label><input type="checkbox" id="vp_ration"> 배합비 평가</label><button class="btn" id="visitprint">인쇄·PDF</button></div><section class="tiles">
     ${tile('검정 두수',rs.length,'두','','cmp')}${tile('평균 유량',f1(avg(rs,r=>r.m)),'kg')}${tile('평균 유지방',f2(avg(rs,r=>r.f)),'%')}
     ${tile('평균 유단백',f2(avg(rs,r=>r.pr)),'%')}${tile('평균 MUN',f1(avg(rs,r=>r.mun)),'mg/dL')}
     ${tile('체세포 20만 초과',hi,'두',hi?'alert':'','scc')}${tile('주의 개체',flagged,'두',flagged?'alert':'','diag')}${tile('평균 비유일',Math.round(avg(rs,dim)),'일')}
@@ -1376,10 +1376,19 @@ function printVisit(){
   const rs=at(V.date),h=HERDS.find(x=>x.code===CUR),today=todayStr();
   let body='';
   if(want('sum')){const hi=rs.filter(r=>r.scc>T.scc).length;
-    body+=`<p class="pk">검정 ${rs.length}두 · 평균 유량 ${f1(avg(rs,r=>r.m))}kg · 유지방 ${f2(avg(rs,r=>r.f))}% · 유단백 ${f2(avg(rs,r=>r.pr))}% · MUN ${f1(avg(rs,r=>r.mun))} · 체세포 20만 초과 ${hi}두 · 평균 비유일 ${Math.round(avg(rs,dim))}일</p>`;}
+    const pi=DATES.indexOf(V.date),pv=pi>0?at(DATES[pi-1]):null,sg=(x,f)=>(x>=0?'+':'')+f(x);
+    const cmp=pv&&pv.length?` · <b>전월 대비</b> 유량 ${sg(avg(rs,r=>r.m)-avg(pv,r=>r.m),f1)}kg, 체세포 20만↑ ${sg(hi-pv.filter(r=>r.scc>T.scc).length,String)}두`:'';
+    body+=`<p class="pk">검정 ${rs.length}두 · 평균 유량 ${f1(avg(rs,r=>r.m))}kg · 유지방 ${f2(avg(rs,r=>r.f))}% · 유단백 ${f2(avg(rs,r=>r.pr))}% · MUN ${f1(avg(rs,r=>r.mun))} · 체세포 20만 초과 ${hi}두 · 평균 비유일 ${Math.round(avg(rs,dim))}일${cmp}</p>`;}
+  if(want('band')){
+    const brow=BANDS.map(([a,b,l])=>{const g=rs.filter(r=>{const D=dim(r);return D>=a&&D<=b});const c=x=>g.length?x:'–';
+      return `<tr><td>${l}</td><td class="n">${g.length}</td><td class="n">${c(f1(avg(g,r=>r.m)))}</td><td class="n">${c(f2(avg(g,r=>r.f)))}</td><td class="n">${c(f2(avg(g,r=>r.pr)))}</td><td class="n">${c(f1(avg(g,r=>r.mun)))}</td><td class="n">${g.filter(r=>r.scc>T.scc).length}</td></tr>`}).join('');
+    const ps=[...new Set(rs.map(r=>r.p))].sort((a,b)=>a-b);
+    const prow=ps.map(p=>{const g=rs.filter(r=>r.p===p);return `<tr><td class="n">${p}산</td><td class="n">${g.length}</td><td class="n">${f1(avg(g,r=>r.m))}</td><td class="n">${f2(avg(g,r=>r.f))}</td><td class="n">${f2(avg(g,r=>r.pr))}</td><td class="n">${Math.round(avg(g,dim))}</td></tr>`}).join('');
+    body+=`<h2>비유일령 구간별</h2><table><thead><tr><th>구간</th><th>두수</th><th>유량 kg</th><th>유지방 %</th><th>유단백 %</th><th>MUN</th><th>체세포 20만↑</th></tr></thead><tbody>${brow}</tbody></table>
+    <h2>산차별</h2><table><thead><tr><th>산차</th><th>두수</th><th>유량 kg</th><th>유지방 %</th><th>유단백 %</th><th>비유일</th></tr></thead><tbody>${prow}</tbody></table>`;}
   if(want('cow')){const flag=rs.filter(r=>diag(r).length).sort((a,b)=>byId(String(a.id),String(b.id)));
-    const rows=flag.map(r=>`<tr><td class="n">${esc(r.id)}</td><td class="n">${f1(r.m)}</td><td class="n">${r.scc||'–'}</td><td>${esc(diag(r).map(x=>x.name).join(', '))}</td></tr>`).join('');
-    body+=`<h2>확인할 소 (${flag.length}두)</h2>`+(flag.length?`<table><thead><tr><th>개체</th><th>유량 kg</th><th>체세포</th><th>확인 사항</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="pk">기준을 벗어난 소가 없습니다.</p>');}
+    const rows=flag.map(r=>`<tr><td class="n">${esc(r.id)}</td><td class="n">${r.p}산</td><td class="n">${dim(r)}</td><td class="n">${f1(r.m)}</td><td class="n">${f2(r.f)}</td><td class="n">${f2(r.pr)}</td><td class="n">${r.scc||'–'}</td><td>${esc(diag(r).map(x=>x.name).join(', '))}</td></tr>`).join('');
+    body+=`<h2>확인할 소 (${flag.length}두)</h2>`+(flag.length?`<table><thead><tr><th>개체</th><th>산차</th><th>비유일</th><th>유량 kg</th><th>유지방 %</th><th>유단백 %</th><th>체세포</th><th>확인 사항</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="pk">기준을 벗어난 소가 없습니다.</p>');}
   if(want('repro')){const REF=refDate(),R0=dn(REF),ids=[...new Set([...S.recs.map(r=>r.id),...S.ev.map(e=>e.id)])].sort(byId);
     const cows=ids.map(id=>rep(id,REF)).filter(c=>c&&c.status!=='도태');
     const G=[['분만 예정(30일 이내)',cows.filter(c=>c.due&&dn(c.due)-R0<=30)],['건유 예정(14일 이내)',cows.filter(c=>c.status==='임신'&&dn(c.dryDue)-R0<=14)],['임신 감정 필요',cows.filter(c=>c.status==='수정'&&R0-dn(c.lastSv.d)>=35)],['재발정 관찰',cows.filter(c=>c.status==='수정'&&R0-dn(c.lastSv.d)>=18&&R0-dn(c.lastSv.d)<=24)]].filter(g=>g[1].length);
