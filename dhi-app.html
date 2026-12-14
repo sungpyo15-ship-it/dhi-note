@@ -476,7 +476,7 @@ function vSum(){
   const sparksPanel=`<section class="panel"><h2>월별 흐름 <span class="hint">(${DATES.length}회 검정 누적, 녹색 띠는 정상 범위 · 그래프를 누르면 크게 봅니다)</span></h2><div class="sparks">
     ${Object.entries(SPK).map(([k,[t,fmt,band]])=>`<div class="sparkbtn" role="button" tabindex="0" data-big="${k}" aria-label="${t} 크게 보기">${spark(ser,k,t,fmt,band)}</div>`).join('')}
   </div></section>`;
-  return `${CUR&&!S.sample?`<section class="panel">${feedList()}${herdEditForm()}</section>`:''}<section class="tiles">
+  return `${CUR&&!S.sample?`<section class="panel">${feedList()}${herdEditForm()}</section>`:''}<div class="row" style="margin-bottom:10px"><button class="btn" id="visitprint">목장 설명자료 인쇄·PDF</button></div><section class="tiles">
     ${tile('검정 두수',rs.length,'두','','cmp')}${tile('평균 유량',f1(avg(rs,r=>r.m)),'kg')}${tile('평균 유지방',f2(avg(rs,r=>r.f)),'%')}
     ${tile('평균 유단백',f2(avg(rs,r=>r.pr)),'%')}${tile('평균 MUN',f1(avg(rs,r=>r.mun)),'mg/dL')}
     ${tile('체세포 20만 초과',hi,'두',hi?'alert':'','scc')}${tile('주의 개체',flagged,'두',flagged?'alert':'','diag')}${tile('평균 비유일',Math.round(avg(rs,dim)),'일')}
@@ -1370,6 +1370,19 @@ function printRation(){
     <p class="pn">가이드는 공개된 일반 기준(NRC 2001 등) 또는 사용자가 정한 값이며, 예측 섭취량·에너지 요구량은 NRC 2001 식에 의한 근사값입니다. 젖소 검정노트로 작성.</p>`;
   print();
 }
+// 목장 방문 설명용 한 장: 이번 검정 요약 + 확인할 소. 인쇄(또는 PDF 저장).
+function printVisit(){
+  const rs=at(V.date),h=HERDS.find(x=>x.code===CUR),today=todayStr();
+  const hi=rs.filter(r=>r.scc>T.scc).length,flag=rs.filter(r=>diag(r).length).sort(byId);
+  const rows=flag.map(r=>`<tr><td class="n">${esc(r.id)}</td><td class="n">${f1(r.m)}</td><td class="n">${r.scc||'–'}</td><td>${esc(diag(r).map(x=>x.name).join(', '))}</td></tr>`).join('');
+  let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.append(pa)}
+  pa.innerHTML=`<div class="ph"><div><h1>목장 검정 설명자료</h1><p>${S.sample?'예시 목장':esc(herdName())}${h&&herdInfo(h)?' · '+esc(herdInfo(h)):''}</p></div><p>검정일 ${V.date} · 작성일 ${today}</p></div>
+    <p class="pk">검정 ${rs.length}두 · 평균 유량 ${f1(avg(rs,r=>r.m))}kg · 유지방 ${f2(avg(rs,r=>r.f))}% · 유단백 ${f2(avg(rs,r=>r.pr))}% · MUN ${f1(avg(rs,r=>r.mun))} · 체세포 20만 초과 ${hi}두 · 평균 비유일 ${Math.round(avg(rs,dim))}일</p>
+    <h2>확인할 소 (${flag.length}두)</h2>
+    ${flag.length?`<table><thead><tr><th>개체</th><th>유량 kg</th><th>체세포</th><th>확인 사항</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="pk">기준을 벗어난 소가 없습니다.</p>'}
+    <p class="pn">젖소 검정노트로 작성. 수치는 개량사업소 검정성적 기준입니다.</p>`;
+  print();
+}
 // Effective ration: stored rows + animal overrides (r.a) applied over test defaults.
 function rationNow(){const r=getRation();if(r.a)for(const k of Object.keys(r.a))if(isFinite(r.a[k]))r.d[k]=r.a[k];return r}
 // 반자동 수집: 목장마다 평소 검정일(지난 검정일들의 '일'의 중앙값, 또는 목장 정보의 day)을 잡고,
@@ -1906,6 +1919,7 @@ $('#view').addEventListener('click',async e=>{
   if(t.dataset.gmode){const r=getRation();if(t.dataset.gmode==='auto')r.gmode='auto';else delete r.gmode;saveRation(r);render();return}
   if(t.id==='rundo'){const r=getRation();if(r.prev){r.rows=r.prev;delete r.prev;saveRation(r)}V.optmsg='';render();return}
   if(t.id==='rprint'){printRation();return}
+  if(t.id==='visitprint'){printVisit();return}
   if(t.id==='fxlsx'&&feedBase()!==EXFEEDS){const list=feedBase(),name=`원료_업로드_${todayStr()}.xlsx`;
     saveBlob(name,feedsXlsx(list)).then(()=>{$('#fmsg').textContent=`"${name}"(원료 ${list.length}종)을 받았습니다. 다운로드 폴더를 확인하세요.`}).catch(err=>{$('#fmsg').textContent=err&&err.code==='declined'?'받기를 취소했습니다.':'이 화면에서는 파일을 받을 수 없습니다. GitHub 주소로 열어서 받아 주세요.'});return}
   if(t.id==='fxlsx'){ // fetch the template file, then save it the same way as other downloads (works in the installed app and inside claude.ai)
