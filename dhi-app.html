@@ -1373,7 +1373,7 @@ function printRation(){
 // 목장 방문 설명용 한 장: 이번 검정 요약 + 확인할 소. 인쇄(또는 PDF 저장).
 function printVisit(){
   const rs=at(V.date),h=HERDS.find(x=>x.code===CUR),today=todayStr();
-  const hi=rs.filter(r=>r.scc>T.scc).length,flag=rs.filter(r=>diag(r).length).sort(byId);
+  const hi=rs.filter(r=>r.scc>T.scc).length,flag=rs.filter(r=>diag(r).length).sort((a,b)=>byId(String(a.id),String(b.id)));
   const rows=flag.map(r=>`<tr><td class="n">${esc(r.id)}</td><td class="n">${f1(r.m)}</td><td class="n">${r.scc||'–'}</td><td>${esc(diag(r).map(x=>x.name).join(', '))}</td></tr>`).join('');
   let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.append(pa)}
   pa.innerHTML=`<div class="ph"><div><h1>목장 검정 설명자료</h1><p>${S.sample?'예시 목장':esc(herdName())}${h&&herdInfo(h)?' · '+esc(herdInfo(h)):''}</p></div><p>검정일 ${V.date} · 작성일 ${today}</p></div>
