@@ -364,7 +364,10 @@ async function fsScan(ask){
   else{const m=$('#msg');if(m&&V.tab==='data'&&ask)m.textContent='연결된 폴더에 새 검정 파일이 없습니다.'}
 }
 async function fsConnect(){try{FSDIR=await window.showDirectoryPicker({id:'dhi-note',mode:'readwrite'});await fsSet('dir',FSDIR);await fsSet('done',[]);render();await fsScan(true)}catch(e){}}
-async function fsBoot(){if(!FS_OK)return;FSKV=await fsKV();FSDIR=await fsGet('dir');if(FSDIR){if(V.tab==='data')render();fsScan(false)}}
+async function fsBoot(){if(!FS_OK)return;FSKV=await fsKV();FSDIR=await fsGet('dir');if(FSDIR){if(V.tab==='data')render();fsScan(false);
+  // 권한이 풀린 재방문에선 열 때 바로 못 읽음(브라우저가 재요청에 사용자 제스처를 요구). 첫 탭/키 입력 한 번에 자동으로 재요청+읽기.
+  const g=()=>{document.removeEventListener('pointerdown',g);document.removeEventListener('keydown',g);fsScan(true)};
+  document.addEventListener('pointerdown',g);document.addEventListener('keydown',g)}}
 // 저장 용량이 90% 차면 전 목장 공통으로 가장 오래된 검정월부터 지워 80%까지 내림. 최근 검정이 우선 보관됨.
 async function enforceQuota(){try{
   if(!navigator.storage||!navigator.storage.estimate)return;
