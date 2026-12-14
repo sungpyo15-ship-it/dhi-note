@@ -476,7 +476,7 @@ function vSum(){
   const sparksPanel=`<section class="panel"><h2>월별 흐름 <span class="hint">(${DATES.length}회 검정 누적, 녹색 띠는 정상 범위 · 그래프를 누르면 크게 봅니다)</span></h2><div class="sparks">
     ${Object.entries(SPK).map(([k,[t,fmt,band]])=>`<div class="sparkbtn" role="button" tabindex="0" data-big="${k}" aria-label="${t} 크게 보기">${spark(ser,k,t,fmt,band)}</div>`).join('')}
   </div></section>`;
-  return `${CUR&&!S.sample?`<section class="panel">${feedList()}${herdEditForm()}</section>`:''}<div class="row" style="margin-bottom:10px"><button class="btn" id="visitprint">목장 설명자료 인쇄·PDF</button></div><section class="tiles">
+  return `${CUR&&!S.sample?`<section class="panel">${feedList()}${herdEditForm()}</section>`:''}<div class="row" style="margin-bottom:10px;flex-wrap:wrap;align-items:center;gap:12px"><span class="hint">설명자료 출력 항목:</span><label><input type="checkbox" id="vp_sum" checked> 핵심 요약</label><label><input type="checkbox" id="vp_cow" checked> 확인할 소</label><label><input type="checkbox" id="vp_repro"> 번식 일정</label><label><input type="checkbox" id="vp_ration"> 배합비 평가</label><button class="btn" id="visitprint">인쇄·PDF</button></div><section class="tiles">
     ${tile('검정 두수',rs.length,'두','','cmp')}${tile('평균 유량',f1(avg(rs,r=>r.m)),'kg')}${tile('평균 유지방',f2(avg(rs,r=>r.f)),'%')}
     ${tile('평균 유단백',f2(avg(rs,r=>r.pr)),'%')}${tile('평균 MUN',f1(avg(rs,r=>r.mun)),'mg/dL')}
     ${tile('체세포 20만 초과',hi,'두',hi?'alert':'','scc')}${tile('주의 개체',flagged,'두',flagged?'alert':'','diag')}${tile('평균 비유일',Math.round(avg(rs,dim)),'일')}
@@ -1370,17 +1370,29 @@ function printRation(){
     <p class="pn">가이드는 공개된 일반 기준(NRC 2001 등) 또는 사용자가 정한 값이며, 예측 섭취량·에너지 요구량은 NRC 2001 식에 의한 근사값입니다. 젖소 검정노트로 작성.</p>`;
   print();
 }
-// 목장 방문 설명용 한 장: 이번 검정 요약 + 확인할 소. 인쇄(또는 PDF 저장).
+// 목장 방문 설명용: 선택한 항목(요약·확인할 소·번식 일정·배합비)만 모아 한 장으로 인쇄/PDF.
 function printVisit(){
+  const want=k=>{const el=document.getElementById('vp_'+k);return!el||el.checked};
   const rs=at(V.date),h=HERDS.find(x=>x.code===CUR),today=todayStr();
-  const hi=rs.filter(r=>r.scc>T.scc).length,flag=rs.filter(r=>diag(r).length).sort((a,b)=>byId(String(a.id),String(b.id)));
-  const rows=flag.map(r=>`<tr><td class="n">${esc(r.id)}</td><td class="n">${f1(r.m)}</td><td class="n">${r.scc||'–'}</td><td>${esc(diag(r).map(x=>x.name).join(', '))}</td></tr>`).join('');
+  let body='';
+  if(want('sum')){const hi=rs.filter(r=>r.scc>T.scc).length;
+    body+=`<p class="pk">검정 ${rs.length}두 · 평균 유량 ${f1(avg(rs,r=>r.m))}kg · 유지방 ${f2(avg(rs,r=>r.f))}% · 유단백 ${f2(avg(rs,r=>r.pr))}% · MUN ${f1(avg(rs,r=>r.mun))} · 체세포 20만 초과 ${hi}두 · 평균 비유일 ${Math.round(avg(rs,dim))}일</p>`;}
+  if(want('cow')){const flag=rs.filter(r=>diag(r).length).sort((a,b)=>byId(String(a.id),String(b.id)));
+    const rows=flag.map(r=>`<tr><td class="n">${esc(r.id)}</td><td class="n">${f1(r.m)}</td><td class="n">${r.scc||'–'}</td><td>${esc(diag(r).map(x=>x.name).join(', '))}</td></tr>`).join('');
+    body+=`<h2>확인할 소 (${flag.length}두)</h2>`+(flag.length?`<table><thead><tr><th>개체</th><th>유량 kg</th><th>체세포</th><th>확인 사항</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="pk">기준을 벗어난 소가 없습니다.</p>');}
+  if(want('repro')){const REF=refDate(),R0=dn(REF),ids=[...new Set([...S.recs.map(r=>r.id),...S.ev.map(e=>e.id)])].sort(byId);
+    const cows=ids.map(id=>rep(id,REF)).filter(c=>c&&c.status!=='도태');
+    const G=[['분만 예정(30일 이내)',cows.filter(c=>c.due&&dn(c.due)-R0<=30)],['건유 예정(14일 이내)',cows.filter(c=>c.status==='임신'&&dn(c.dryDue)-R0<=14)],['임신 감정 필요',cows.filter(c=>c.status==='수정'&&R0-dn(c.lastSv.d)>=35)],['재발정 관찰',cows.filter(c=>c.status==='수정'&&R0-dn(c.lastSv.d)>=18&&R0-dn(c.lastSv.d)<=24)]].filter(g=>g[1].length);
+    const rows=G.map(([l,a])=>`<tr><td>${l}</td><td class="n">${a.length}</td><td>${esc(idsTxt(a))}</td></tr>`).join('');
+    body+=`<h2>번식 일정 (${REF} 기준)</h2>`+(G.length?`<table><thead><tr><th>항목</th><th>두수</th><th>개체</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="pk">지금 챙길 번식 일정이 없습니다.</p>');}
+  if(want('ration')){try{const lib=feedLib(),r=rationNow(),c=calcRation(r,lib),G=curGuides(r,c),d=r.d;
+    const feeds=c.items.map(x=>`<tr><td>${esc(x.name)}</td><td class="n">${f1(x.kg)}</td><td class="n">${f1(100*x.kg*x.f.dm/100/c.dmi)}</td></tr>`).join('');
+    const ev=evalRation(c,G).filter(e=>e.st!=='part'&&e.st!=='na').map(({g,v,st})=>`<tr><td>${g.l}</td><td class="n s-${st}"><b>${isFinite(v)?v.toFixed(g.dp):'–'}</b></td><td class="s-${st}">${ST_T[st]}</td></tr>`).join('');
+    body+=`<h2>배합비 평가</h2><p class="pk">유량 ${d.milk}kg · 사료비 ${Math.round(c.cost).toLocaleString()}원/두·일</p><table><thead><tr><th>원료</th><th>원물 kg</th><th>건물 %</th></tr></thead><tbody>${feeds}</tbody></table><table style="margin-top:6px"><thead><tr><th>항목</th><th>결과</th><th>평가</th></tr></thead><tbody>${ev}</tbody></table>`;
+  }catch(e){body+='<h2>배합비 평가</h2><p class="pk">배합비 자료가 없습니다.</p>';}}
+  if(!body){alert('출력할 항목을 하나 이상 선택하세요.');return}
   let pa=document.getElementById('printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.append(pa)}
-  pa.innerHTML=`<div class="ph"><div><h1>목장 검정 설명자료</h1><p>${S.sample?'예시 목장':esc(herdName())}${h&&herdInfo(h)?' · '+esc(herdInfo(h)):''}</p></div><p>검정일 ${V.date} · 작성일 ${today}</p></div>
-    <p class="pk">검정 ${rs.length}두 · 평균 유량 ${f1(avg(rs,r=>r.m))}kg · 유지방 ${f2(avg(rs,r=>r.f))}% · 유단백 ${f2(avg(rs,r=>r.pr))}% · MUN ${f1(avg(rs,r=>r.mun))} · 체세포 20만 초과 ${hi}두 · 평균 비유일 ${Math.round(avg(rs,dim))}일</p>
-    <h2>확인할 소 (${flag.length}두)</h2>
-    ${flag.length?`<table><thead><tr><th>개체</th><th>유량 kg</th><th>체세포</th><th>확인 사항</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="pk">기준을 벗어난 소가 없습니다.</p>'}
-    <p class="pn">젖소 검정노트로 작성. 수치는 개량사업소 검정성적 기준입니다.</p>`;
+  pa.innerHTML=`<div class="ph"><div><h1>목장 검정 설명자료</h1><p>${S.sample?'예시 목장':esc(herdName())}${h&&herdInfo(h)?' · '+esc(herdInfo(h)):''}</p></div><p>검정일 ${V.date} · 작성일 ${today}</p></div>`+body+`<p class="pn">젖소 검정노트로 작성. 수치는 개량사업소 검정성적 기준입니다.</p>`;
   print();
 }
 // Effective ration: stored rows + animal overrides (r.a) applied over test defaults.
