@@ -2074,6 +2074,17 @@ async function syncPull(){const k=syncCode();if(!APPROVE_URL||!k)return;
 async function syncPush(){const k=syncCode();if(!APPROVE_URL||!k)return;
   const d=exportAll();if(!d.herds.length)return; // 빈 자료로 서버의 다른 기기(PC) 자료를 덮지 않음: 아이폰에서 '지금 동기화'를 눌러도 올리지 않고 받기만
   const x=await askApprove({action:'putdata',id:approval().id,key:k,data:JSON.stringify(d)});if(!x||!x.ok)throw new Error((x&&x.error)||'fail');}
+// 완전 자동: PC 자동수집기가 받은 검정 .xls를 동기화 서버(key+'-x')에 올려 두면, 앱이 열릴 때 스스로 받아 읽어 넣는다(폴더 연결 없이, 휴대폰도). 읽고 나면 syncPush로 다른 기기에도 퍼진다.
+const RAWSIG='dhi-note-rawsig';
+async function syncPullFiles(){const k=syncCode();if(!APPROVE_URL||!k)return;
+  const x=await askApprove({action:'getdata',id:approval().id,key:k+'-x'});
+  if(!x||!x.ok||!x.data)return;
+  const sig=k+':'+x.data.length;if(localStorage.getItem(RAWSIG)===sig)return; // 바뀐 게 없으면 다시 안 읽음
+  let o;try{o=JSON.parse(x.data)}catch(e){return}
+  if(!o||!Array.isArray(o.files)||!o.files.length)return;
+  const files=o.files.map(f=>{try{return new File([Uint8Array.from(atob(f.b64),c=>c.charCodeAt(0))],String(f.name))}catch(e){return null}}).filter(Boolean);
+  localStorage.setItem(RAWSIG,sig);
+  if(files.length)queueFiles(files);}
 async function gate(){
   if(!APPROVE_URL)return true;
   const a=approval();
@@ -2108,7 +2119,7 @@ function showGate(st,msg){
       .then(x=>{if(!x.ok)throw new Error(x.error);showGate(okSt(x.status)?'대기':x.status)}).catch(()=>{rq.disabled=false;$('#gmsg').textContent='보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'})};
 }
 let GPOLL=0;
-function openApp(){document.body.classList.add('ok');render();syncTeamFeeds();syncPull().catch(()=>{})}
+function openApp(){document.body.classList.add('ok');render();syncTeamFeeds();syncPull().catch(()=>{}).then(()=>syncPullFiles().catch(()=>{}))}
 if(APPROVE_URL)$('#view').innerHTML='<p class="hint" style="text-align:center;margin:80px 0">젖소 검정노트 · 사용 승인 확인 중…</p>';
 bootDB().then(()=>{initData();enforceQuota();return gate()}).then(ok=>{if(ok){openApp();fsBoot()}});
 </script>
