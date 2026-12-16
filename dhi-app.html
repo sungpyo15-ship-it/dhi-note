@@ -393,7 +393,7 @@ async function enforceQuota(){try{
     if(est.usage>=prev)break; // 브라우저 추정이 안 줄면 과삭제 막으려 중단(다음 기회에 다시 확인)
   }
 }catch(e){}}
-const V={tab:'mon',date:null,cow:null,metric:'m',trend:'f',sort:'id',csort:'id',links:true,span:6,nfarm:0,ntpl:'daily',nday:null,ntext:null,hedit:false};
+const V={tab:'mon',date:null,cow:null,metric:'m',trend:'f',sort:'id',csort:'id',links:true,span:6,nfarm:0,ntpl:'daily',nday:null,ntext:null,hedit:false,rpick:null,rpickkind:'전체',rpickq:''};
 // 목장별 저장: 목장 목록은 HKEY, 목장마다 자료는 KEY+':'+목장번호. 목장이 없으면 예시 목장(저장 안 함)을 보여 줌.
 const HKEY='dhi-note-herds',CKEY='dhi-note-cur';
 let S={sample:true,...sample()},HERDS=[],CUR=null;
@@ -1352,7 +1352,7 @@ function vRation(){
       +kinds.map(k=>{const g=lib.filter(f=>(kinds.includes(f.kind)?f.kind:'첨가제')===k);return g.length?`<optgroup label="${k}">${g.map(f=>`<option value="${esc(f.name)}"${f.name===cur?' selected':''}>${esc(f.name)}</option>`).join('')}</optgroup>`:''}).join('')};
   const num=(attr,i,v,wd=70)=>`<input class="btn" style="width:${wd}px;text-align:right" type="number" min="0" step="0.1" ${attr}="${i}" value="${v??''}">`;
   const rows=r.rows.map((x,i)=>{const f=lib.find(y=>y.name===x.name),dm=f?x.kg*f.dm/100:NaN;
-    return `<tr><td style="text-align:left;white-space:normal;min-width:190px;max-width:380px"><div style="display:flex;gap:6px;align-items:center"><select class="btn" style="flex:1;min-width:120px;max-width:100%" data-rname="${i}" aria-label="원료 고르기">${feedOpts(x.name)}</select><button class="btn danger" style="padding:5px 9px;font-size:.8rem" data-rdel="${i}" aria-label="${esc(x.name||'이 원료')} 빼기">빼기</button></div>${!f&&x.name?'<span class="chip hi">성분표에 없음</span>':''}</td>
+    return `<tr><td style="text-align:left;white-space:normal;min-width:190px;max-width:380px"><div style="display:flex;gap:6px;align-items:center"><button type="button" class="btn" style="flex:1;min-width:120px;max-width:100%;text-align:left" data-rpick="${i}" aria-label="원료 고르기">${x.name?esc(x.name):'원료 고르기'}</button><button class="btn danger" style="padding:5px 9px;font-size:.8rem" data-rdel="${i}" aria-label="${esc(x.name||'이 원료')} 빼기">빼기</button></div>${!f&&x.name?'<span class="chip hi">성분표에 없음</span>':''}</td>
       <td class="num" data-l="원물 kg">${(()=>{const out=x.min>0&&x.kg<x.min?'최소 미달':x.max>0&&x.kg>x.max?'최대 초과':'';
         return out?num('data-rkg',i,x.kg,66).replace('style="','style="border-color:var(--hi,#c0392b);color:var(--hi,#c0392b);')+`<br><span class="chip hi">${out}</span>`:num('data-rkg',i,x.kg,66)})()}</td><td class="num" data-l="최소 kg">${num('data-rmin',i,x.min,58)}</td><td class="num" data-l="최대 kg">${num('data-rmax',i,x.max,58)}</td>
       <td class="num" data-l="가격 원/kg"><input class="btn" style="width:66px;text-align:right" type="number" min="0" step="1" data-rprice="${i}" value="${x.price??''}" placeholder="${f&&isFinite(f.price)?Math.round(f.price):'원/kg'}"></td>
@@ -1393,8 +1393,24 @@ function vRation(){
       <button class="btn primary" id="fxlsx">엑셀 양식 받기</button>${isEx?'':'<button class="btn danger" id="fclear">성분표 모두 지우기</button>'}${!isEx&&APPROVE_URL&&approval().admin?'<button class="btn" id="fshare">이 원료를 팀 기본값으로 올리기</button>':''}</div>
     <p id="fmsg" class="hint" role="status"></p>
     ${saved.length?`<details><summary>원료 목록 ${saved.length}개 (구분 고치기, 삭제)</summary><div class="tbl"><table><thead><tr><th style="text-align:left">원료</th><th>구분</th><th style="text-align:left">출처</th><th>건물 %</th><th>NEl</th><th>CP %</th><th>NDF %</th><th></th></tr></thead><tbody>${flist}</tbody></table></div></details>`:''}</details>`;
+  const KINDS=['배합사료','단미사료','조사료','첨가제'],kindOf=f=>KINDS.includes(f.kind)?f.kind:'첨가제';
+  const pickModal=()=>{
+    if(V.rpick==null)return '';
+    const q=(V.rpickq||'').trim().toLowerCase();
+    const sel=lib.filter(f=>V.rpickkind==='전체'||kindOf(f)===V.rpickkind);
+    const list=sel.map(f=>{const hide=q&&!f.name.toLowerCase().includes(q);
+      return `<button type="button" class="btn pickitem" data-rpicksel="${esc(f.name)}" data-nm="${esc(f.name.toLowerCase())}" style="display:${hide?'none':'block'};width:100%;text-align:left;margin:0 0 4px">${esc(f.name)} <small class="na">${esc(kindOf(f))}</small></button>`;}).join('');
+    const chips=['전체',...KINDS].map(k=>`<button type="button" class="btn${V.rpickkind===k?' primary':''}" style="padding:5px 10px;font-size:.84rem" data-rpickkind="${k}">${k}</button>`).join('');
+    return `<div style="position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:12px">
+      <div style="background:var(--surface);border-radius:10px;max-width:460px;width:100%;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 8px 30px rgba(0,0,0,.3)">
+        <div class="row" style="padding:12px 14px 0;justify-content:space-between;align-items:center"><b>원료 고르기</b><button type="button" class="btn" data-rpickclose="1">닫기</button></div>
+        <div class="row" style="padding:8px 14px 0;gap:4px;flex-wrap:wrap">${chips}</div>
+        <div style="padding:8px 14px 0"><input id="rpickq" class="btn" style="width:100%" type="search" placeholder="원료 이름 검색" value="${esc(V.rpickq||'')}"></div>
+        <div style="padding:10px 14px;overflow:auto">${list||'<p class="hint">해당 원료가 없습니다.</p>'}</div>
+      </div></div>`;
+  };
   return `<div class="seg" role="tablist" aria-label="배합비 보기"><button role="tab" data-rview="in" aria-selected="${V.rview!=='out'}" class="${V.rview!=='out'?'on':''}">① 급여량 짜기</button><button role="tab" data-rview="out" aria-selected="${V.rview==='out'}" class="${V.rview==='out'?'on':''}">② 배합 결과</button></div>
-  ${V.rview==='out'?OUTV:INV}`;
+  ${V.rview==='out'?OUTV:INV}${pickModal()}`;
 }
 // One-page evaluation sheet for the farm: printed (or saved as PDF) via the browser's print dialog.
 function printRation(){
@@ -1896,7 +1912,8 @@ $('#date').addEventListener('change',e=>{V.date=e.target.value;V.ntext=null;rend
 document.addEventListener('dragover',e=>{if(V.tab==='data'&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
 document.addEventListener('drop',e=>{if(V.tab!=='data'||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();queueFiles(e.dataTransfer.files)});
 $('#herd').addEventListener('change',e=>{if(HERDS.some(h=>h.code===e.target.value)){loadHerd(e.target.value);V.ntext=null;V.imp=null;V.pend=null;V.hedit=false;render()}});
-$('#view').addEventListener('input',e=>{if(e.target.id==='ntext'){V.ntext=e.target.value;const b=bytes(V.ntext);$('#nbytes').textContent=`${b}바이트 · ${b<=90?'단문(SMS)':b<=2000?'장문(LMS)':'2,000바이트 초과'}`}});
+$('#view').addEventListener('input',e=>{if(e.target.id==='ntext'){V.ntext=e.target.value;const b=bytes(V.ntext);$('#nbytes').textContent=`${b}바이트 · ${b<=90?'단문(SMS)':b<=2000?'장문(LMS)':'2,000바이트 초과'}`}
+  else if(e.target.id==='rpickq'){V.rpickq=e.target.value;const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.pickitem').forEach(b=>{b.style.display=(!q||b.dataset.nm.includes(q))?'block':'none'})}});
 $('#view').addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.rprice){const r=getRation(),v=parseFloat(t.value);r.rows[+t.dataset.rprice].price=v>=0?v:undefined;saveRation(r);render();return}
@@ -1935,6 +1952,10 @@ $('#view').addEventListener('click',async e=>{
   if(t.dataset.big!=null){V.big=t.dataset.big||null;render();const p=$('#view .tiles + .panel');if(p)p.scrollIntoView({block:'start'});return}
   if(t.dataset.cow){V.cow=t.dataset.cow;V.tab='cow';render();window.scrollTo(0,0);return}
   if(t.dataset.hgo){if(HERDS.some(h=>h.code===t.dataset.hgo)){loadHerd(t.dataset.hgo);V.tab='sum'}render();window.scrollTo(0,0);return}
+  if(t.dataset.rpick!=null){V.rpick=+t.dataset.rpick;V.rpickkind='전체';V.rpickq='';render();const s=$('#rpickq');if(s)s.focus();return}
+  if(t.dataset.rpickclose!=null){V.rpick=null;render();return}
+  if(t.dataset.rpickkind){V.rpickkind=t.dataset.rpickkind;render();const s=$('#rpickq');if(s)s.focus();return}
+  if(t.dataset.rpicksel!=null){const r=getRation();if(V.rpick!=null&&r.rows[V.rpick]){r.rows[V.rpick].name=t.dataset.rpicksel;saveRation(r)}V.rpick=null;render();return}
   if(t.dataset.go){const g=t.dataset.go;if(g==='scc'){V.tab='trend';V.trend='scc';V.sort='val'}else{V.tab=g;if(g==='cmp')V.csort='id'}render();window.scrollTo(0,0);return}
   if(t.id==='add'){const txt=$('#csv').value;if(txt.trim())addRecords(txt);else $('#msg').textContent='붙여넣은 내용이 없습니다.';return}
   if(t.id==='fsconnect'){fsConnect();return}
