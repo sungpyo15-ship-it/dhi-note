@@ -501,7 +501,9 @@ function vMon(){
     <td class="num">${r.rlast||(r.draft?'작성중':'—')}</td>
   </tr>`).join('');
   const stale=rows.filter(r=>r.stale).length;
+  const newest=rows.length?rows[0].last:null;
   return `<section class="panel"><h2>검정노트 요약 · 목장 ${HERDS.length}곳</h2>
+    <p class="kv" style="margin:0 0 6px">가장 최근 검정성적 <b>${newest||'—'}</b>${newest&&rows[0].h?` · ${esc(rows[0].h.name||rows[0].h.code)}`:''}</p>
     <p class="hint">목장 이름을 누르면 상세로 이동합니다. 마지막 검정이 45일을 넘은 목장은 주황색으로 표시됩니다${stale?` (지연 ${stale}곳)`:''}.</p>
     <div class="tbl"><table><thead><tr><th style="text-align:left">목장</th><th>최신 검정일</th><th>검정 월수</th><th>배합비 수</th><th>최신 배합비</th></tr></thead><tbody>${tr}</tbody></table></div></section>`;
 }
