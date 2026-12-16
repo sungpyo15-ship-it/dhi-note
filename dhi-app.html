@@ -997,9 +997,11 @@ function importAll(o){
     const code=String(h.code),recs=h.recs.filter(r=>r&&normDate(r.d)&&normDate(r.cd)&&r.id!=null&&[r.m,r.f,r.pr,r.mun,r.scc,r.p].every(v=>isFinite(v))).map(r=>({d:r.d,id:String(r.id),p:+r.p,cd:r.cd,m:+r.m,f:+r.f,pr:+r.pr,mun:+r.mun,scc:+r.scc}));
     const ev=(Array.isArray(h.ev)?h.ev:[]).filter(e=>e&&e.id!=null&&EV.includes(e.t)&&normDate(e.d)).map(e=>({id:String(e.id),t:e.t,d:e.d,...(+e.n>1?{n:+e.n}:{})}));
     let d=null;try{d=JSON.parse(recGet(code))}catch(e){}
+    const prevLast=((d&&d.recs)||[]).reduce((a,r)=>r.d>a?r.d:a,'');
     const m=new Map(((d&&d.recs)||[]).map(r=>[r.d+'|'+r.id,r]));for(const r of recs)m.set(r.d+'|'+r.id,r);
     const em=new Map(((d&&d.ev)||[]).map(x=>[x.id+'|'+x.t+'|'+x.d,x]));for(const x of ev)em.set(x.id+'|'+x.t+'|'+x.d,x);
-    recSet(code,JSON.stringify({sample:false,recs:[...m.values()],ev:[...em.values()],up:(recs.length?todayStr():(d&&d.up)||undefined)}));
+    const newArr=[...m.values()],newLast=newArr.reduce((a,r)=>r.d>a?r.d:a,'');
+    recSet(code,JSON.stringify({sample:false,recs:newArr,ev:[...em.values()],up:(newLast&&newLast>prevLast?todayStr():(d&&d.up)||undefined)}));
     if(h.ration&&Array.isArray(h.ration.rows)){const cur=loadJSON(RKEY+code,null)||{rows:[]},okRow=x=>x&&typeof x.name==='string'&&isFinite(x.kg),hm=new Map((cur.hist||[]).map(x=>[x.date,x]));
       for(const x of Array.isArray(h.ration.hist)?h.ration.hist:[])if(x&&normDate(x.date)&&Array.isArray(x.rows))hm.set(x.date,{...x,rows:x.rows.filter(okRow)});
       if(!cur.rows.length)cur.rows=h.ration.rows.filter(okRow);cur.hist=[...hm.values()];localStorage.setItem(RKEY+code,JSON.stringify(cur))}
@@ -1622,9 +1624,13 @@ function mergeRecords(ok,ev,err,note){
   if(!ok.length&&!ev.length){msg.textContent='추가할 행이 없습니다.'+(err.length?'\n'+err.slice(0,8).join('\n'):'');return}
   const wasSample=S.sample;
   if(wasSample)ensureHerd('my'+Date.now().toString(36),'내 목장'); // no 목장 code (e.g. pasted CSV): a new unnamed 목장
+  const prevLast=S.recs.reduce((a,r)=>r.d>a?r.d:a,''); // 최신 검정일(반영 전)
   const m=new Map(S.recs.map(r=>[r.d+'|'+r.id,r]));for(const r of ok)m.set(r.d+'|'+r.id,r);
   const e=new Map(S.ev.map(x=>[x.id+'|'+x.t+'|'+x.d,x]));for(const x of ev)e.set(x.id+'|'+x.t+'|'+x.d,x);
-  S.recs=[...m.values()];S.ev=[...e.values()];if(ok.length)S.up=todayStr();save();reindex();V.date=DATES[DATES.length-1]||null;render();
+  S.recs=[...m.values()];S.ev=[...e.values()];
+  const newLast=S.recs.reduce((a,r)=>r.d>a?r.d:a,'');
+  if(newLast&&newLast>prevLast)S.up=todayStr(); // 새 검정일이 처음 들어온 날만 기록(재다운로드는 유지)
+  save();reindex();V.date=DATES[DATES.length-1]||null;render();
   $('#msg').textContent=`[${herdName()}] `+(note||`검정 ${ok.length}행, 번식 기록 ${ev.length}행을 추가했습니다.`)+(err.length?`\n건너뛴 행 ${err.length}개:\n`+err.slice(0,8).join('\n'):'');
 }
 // ---- 엑셀 파일 올리기: 외부 라이브러리 없이 .xlsx(zip+XML)를 풀고, 열 이름으로 칸을 찾음 ----
