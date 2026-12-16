@@ -491,11 +491,13 @@ function vMon(){
     const hist=(rat&&Array.isArray(rat.hist)?rat.hist:[]).filter(x=>x&&x.date);
     const rlast=hist.length?hist.map(x=>x.date).sort().pop():null;
     const draft=!!(rat&&Array.isArray(rat.rows)&&rat.rows.length);
-    return {h,last,ago,months:dates.length,rc:hist.length,rlast,draft,stale:last!=null&&ago>45};
+    const up=(d&&d.up)||null;
+    return {h,last,ago,months:dates.length,rc:hist.length,rlast,draft,up,stale:last!=null&&ago>45};
   }).sort((a,b)=>(b.last||'').localeCompare(a.last||''));
   const tr=rows.map(r=>`<tr>
     <td style="text-align:left"><button class="cowbtn" data-hgo="${esc(r.h.code)}">${esc(r.h.name||r.h.code)}</button></td>
     <td class="num"${r.stale?' style="background:var(--warn-soft)"':''}>${r.last||'—'}${r.last!=null?`<br><small style="color:var(--${r.stale?'warn':'muted'})">${r.ago}일 전</small>`:''}</td>
+    <td class="num">${r.up||'—'}</td>
     <td class="num">${r.months}</td>
     <td class="num">${r.rc}${r.draft&&!r.rc?'<br><small style="color:var(--muted)">작성중</small>':''}</td>
     <td class="num">${r.rlast||(r.draft?'작성중':'—')}</td>
@@ -504,8 +506,8 @@ function vMon(){
   const newest=rows.length?rows[0].last:null;
   return `<section class="panel"><h2>검정노트 요약 · 목장 ${HERDS.length}곳</h2>
     <p class="kv" style="margin:0 0 6px">가장 최근 검정성적 <b>${newest||'—'}</b>${newest&&rows[0].h?` · ${esc(rows[0].h.name||rows[0].h.code)}`:''}</p>
-    <p class="hint">목장 이름을 누르면 상세로 이동합니다. 마지막 검정이 45일을 넘은 목장은 주황색으로 표시됩니다${stale?` (지연 ${stale}곳)`:''}.</p>
-    <div class="tbl"><table><thead><tr><th style="text-align:left">목장</th><th>최신 검정일</th><th>검정 월수</th><th>배합비 수</th><th>최신 배합비</th></tr></thead><tbody>${tr}</tbody></table></div></section>`;
+    <p class="hint">목장 이름을 누르면 상세로 이동합니다. "앱 반영일"은 그 목장 검정자료를 이 앱에 마지막으로 받은 날짜입니다. 마지막 검정이 45일을 넘은 목장은 주황색으로 표시됩니다${stale?` (지연 ${stale}곳)`:''}.</p>
+    <div class="tbl"><table><thead><tr><th style="text-align:left">목장</th><th>최신 검정일</th><th>앱 반영일</th><th>검정 월수</th><th>배합비 수</th><th>최신 배합비</th></tr></thead><tbody>${tr}</tbody></table></div></section>`;
 }
 function vSum(){
   const rs=at(V.date),flagged=rs.filter(r=>diag(r).length).length,hi=rs.filter(r=>r.scc>T.scc).length;
@@ -997,7 +999,7 @@ function importAll(o){
     let d=null;try{d=JSON.parse(recGet(code))}catch(e){}
     const m=new Map(((d&&d.recs)||[]).map(r=>[r.d+'|'+r.id,r]));for(const r of recs)m.set(r.d+'|'+r.id,r);
     const em=new Map(((d&&d.ev)||[]).map(x=>[x.id+'|'+x.t+'|'+x.d,x]));for(const x of ev)em.set(x.id+'|'+x.t+'|'+x.d,x);
-    recSet(code,JSON.stringify({sample:false,recs:[...m.values()],ev:[...em.values()]}));
+    recSet(code,JSON.stringify({sample:false,recs:[...m.values()],ev:[...em.values()],up:(recs.length?todayStr():(d&&d.up)||undefined)}));
     if(h.ration&&Array.isArray(h.ration.rows)){const cur=loadJSON(RKEY+code,null)||{rows:[]},okRow=x=>x&&typeof x.name==='string'&&isFinite(x.kg),hm=new Map((cur.hist||[]).map(x=>[x.date,x]));
       for(const x of Array.isArray(h.ration.hist)?h.ration.hist:[])if(x&&normDate(x.date)&&Array.isArray(x.rows))hm.set(x.date,{...x,rows:x.rows.filter(okRow)});
       if(!cur.rows.length)cur.rows=h.ration.rows.filter(okRow);cur.hist=[...hm.values()];localStorage.setItem(RKEY+code,JSON.stringify(cur))}
@@ -1622,7 +1624,7 @@ function mergeRecords(ok,ev,err,note){
   if(wasSample)ensureHerd('my'+Date.now().toString(36),'내 목장'); // no 목장 code (e.g. pasted CSV): a new unnamed 목장
   const m=new Map(S.recs.map(r=>[r.d+'|'+r.id,r]));for(const r of ok)m.set(r.d+'|'+r.id,r);
   const e=new Map(S.ev.map(x=>[x.id+'|'+x.t+'|'+x.d,x]));for(const x of ev)e.set(x.id+'|'+x.t+'|'+x.d,x);
-  S.recs=[...m.values()];S.ev=[...e.values()];save();reindex();V.date=DATES[DATES.length-1]||null;render();
+  S.recs=[...m.values()];S.ev=[...e.values()];if(ok.length)S.up=todayStr();save();reindex();V.date=DATES[DATES.length-1]||null;render();
   $('#msg').textContent=`[${herdName()}] `+(note||`검정 ${ok.length}행, 번식 기록 ${ev.length}행을 추가했습니다.`)+(err.length?`\n건너뛴 행 ${err.length}개:\n`+err.slice(0,8).join('\n'):'');
 }
 // ---- 엑셀 파일 올리기: 외부 라이브러리 없이 .xlsx(zip+XML)를 풀고, 열 이름으로 칸을 찾음 ----
