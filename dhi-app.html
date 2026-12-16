@@ -229,6 +229,7 @@ table{font-size:.95rem}th{font-size:.84rem}
     <label class="field" for="date">검정일<select id="date"></select></label></div>
   </div>
   <nav class="wrap tabs" id="tabs" aria-label="보기">
+    <button data-tab="mon">검정노트 요약</button>
     <button data-tab="sum">목장 요약</button>
     <button data-tab="herd">우군 분석</button>
     <button data-tab="diag">진단</button>
@@ -392,7 +393,7 @@ async function enforceQuota(){try{
     if(est.usage>=prev)break; // 브라우저 추정이 안 줄면 과삭제 막으려 중단(다음 기회에 다시 확인)
   }
 }catch(e){}}
-const V={tab:'sum',date:null,cow:null,metric:'m',trend:'f',sort:'id',csort:'id',links:true,span:6,nfarm:0,ntpl:'daily',nday:null,ntext:null,hedit:false};
+const V={tab:'mon',date:null,cow:null,metric:'m',trend:'f',sort:'id',csort:'id',links:true,span:6,nfarm:0,ntpl:'daily',nday:null,ntext:null,hedit:false};
 // 목장별 저장: 목장 목록은 HKEY, 목장마다 자료는 KEY+':'+목장번호. 목장이 없으면 예시 목장(저장 안 함)을 보여 줌.
 const HKEY='dhi-note-herds',CKEY='dhi-note-cur';
 let S={sample:true,...sample()},HERDS=[],CUR=null;
@@ -476,6 +477,33 @@ function bigChart(ser,k){
     <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${title} 월별 추이 크게 보기">${g}</svg>
     <div class="tbl" style="margin-top:10px"><table style="max-width:560px"><thead><tr><th>검정일</th><th>두수</th><th>${title}</th><th>직전 대비</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="hint">점에 마우스를 올리면 검정일과 두수가 나옵니다. 빨간 칸은 정상 범위를 벗어난 달입니다.</p></section>`;
+}
+function vMon(){
+  if(!HERDS.length)return `<section class="panel"><h2>검정노트 요약</h2><p>등록된 목장이 없습니다. <button class="btn" data-go="data">데이터 탭에서 검정자료 올리기</button></p></section>`;
+  const now=Date.now();
+  const rows=HERDS.map(h=>{
+    let d=null;try{d=JSON.parse(recGet(h.code))}catch(e){}
+    const recs=(d&&Array.isArray(d.recs))?d.recs:[];
+    const dates=[...new Set(recs.map(r=>r.d).filter(Boolean))].sort();
+    const last=dates[dates.length-1]||null;
+    const ago=last?Math.floor((now-Date.parse(last))/864e5):null;
+    const rat=loadJSON(RKEY+h.code,null);
+    const hist=(rat&&Array.isArray(rat.hist)?rat.hist:[]).filter(x=>x&&x.date);
+    const rlast=hist.length?hist.map(x=>x.date).sort().pop():null;
+    const draft=!!(rat&&Array.isArray(rat.rows)&&rat.rows.length);
+    return {h,last,ago,months:dates.length,rc:hist.length,rlast,draft,stale:last!=null&&ago>45};
+  }).sort((a,b)=>(b.last||'').localeCompare(a.last||''));
+  const tr=rows.map(r=>`<tr>
+    <td style="text-align:left"><button class="cowbtn" data-hgo="${esc(r.h.code)}">${esc(r.h.name||r.h.code)}</button></td>
+    <td class="num"${r.stale?' style="background:var(--warn-soft)"':''}>${r.last||'—'}${r.last!=null?`<br><small style="color:var(--${r.stale?'warn':'muted'})">${r.ago}일 전</small>`:''}</td>
+    <td class="num">${r.months}</td>
+    <td class="num">${r.rc}${r.draft&&!r.rc?'<br><small style="color:var(--muted)">작성중</small>':''}</td>
+    <td class="num">${r.rlast||(r.draft?'작성중':'—')}</td>
+  </tr>`).join('');
+  const stale=rows.filter(r=>r.stale).length;
+  return `<section class="panel"><h2>검정노트 요약 · 목장 ${HERDS.length}곳</h2>
+    <p class="hint">목장 이름을 누르면 상세로 이동합니다. 마지막 검정이 45일을 넘은 목장은 주황색으로 표시됩니다${stale?` (지연 ${stale}곳)`:''}.</p>
+    <div class="tbl"><table><thead><tr><th style="text-align:left">목장</th><th>최신 검정일</th><th>검정 월수</th><th>배합비 수</th><th>최신 배합비</th></tr></thead><tbody>${tr}</tbody></table></div></section>`;
 }
 function vSum(){
   const rs=at(V.date),flagged=rs.filter(r=>diag(r).length).length,hi=rs.filter(r=>r.scc>T.scc).length;
@@ -1838,7 +1866,7 @@ function decode(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf
 
 function render(){
   reindex();
-  if(!DATES.length&&V.tab!=='help')V.tab='data';
+  if(!DATES.length&&V.tab!=='help'&&V.tab!=='mon')V.tab='data';
   const rs=at(V.date);
   $('#herd').innerHTML=HERDS.length?HERDS.map(h=>`<option value="${esc(h.code)}"${h.code===CUR?' selected':''}>${esc(h.name)}</option>`).join('')+(S.sample?'<option selected>예시 목장</option>':''):'<option>예시 목장</option>';
   $('#herd').disabled=!HERDS.length;
@@ -1848,7 +1876,7 @@ function render(){
   $('#date').innerHTML=DATES.slice().reverse().map(d=>`<option${d===V.date?' selected':''}>${d}</option>`).join('');
   document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===V.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const banner=S.sample&&V.tab!=='help'?'<div class="banner">지금 보이는 것은 예시 데이터입니다. 데이터 탭에서 우리 목장 검정성적을 올리면 예시는 지워지고 실제 기록으로 바뀝니다.</div>':'';
-  const fn={sum:vSum,herd:vHerd,diag:vDiag,repro:vRepro,cow:vCow,trend:vTrend,cmp:vCmp,notice:vNotice,ration:vRation,data:vData,help:vHelp}[V.tab];
+  const fn={mon:vMon,sum:vSum,herd:vHerd,diag:vDiag,repro:vRepro,cow:vCow,trend:vTrend,cmp:vCmp,notice:vNotice,ration:vRation,data:vData,help:vHelp}[V.tab];
   $('#view').innerHTML=banner+fn();
 }
 
@@ -1906,6 +1934,7 @@ $('#view').addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-cow],[data-big]');if(!t)return;
   if(t.dataset.big!=null){V.big=t.dataset.big||null;render();const p=$('#view .tiles + .panel');if(p)p.scrollIntoView({block:'start'});return}
   if(t.dataset.cow){V.cow=t.dataset.cow;V.tab='cow';render();window.scrollTo(0,0);return}
+  if(t.dataset.hgo){if(HERDS.some(h=>h.code===t.dataset.hgo)){loadHerd(t.dataset.hgo);V.tab='sum'}render();window.scrollTo(0,0);return}
   if(t.dataset.go){const g=t.dataset.go;if(g==='scc'){V.tab='trend';V.trend='scc';V.sort='val'}else{V.tab=g;if(g==='cmp')V.csort='id'}render();window.scrollTo(0,0);return}
   if(t.id==='add'){const txt=$('#csv').value;if(txt.trim())addRecords(txt);else $('#msg').textContent='붙여넣은 내용이 없습니다.';return}
   if(t.id==='fsconnect'){fsConnect();return}
