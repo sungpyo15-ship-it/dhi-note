@@ -1020,8 +1020,11 @@ function importAll(o){
   let nra=0;const rmiss=[];
   for(const rr of (Array.isArray(o.rations)?o.rations:[])){
     if(!rr||typeof rr.name!=='string'||!Array.isArray(rr.rows))continue;
-    const nm=rr.name.trim(),h=HERDS.find(x=>x.name===nm||(x.alias||[]).includes(nm));
-    if(!h){rmiss.push(nm);continue;}
+    const nm=rr.name.trim(),core=s=>String(s).replace(/\s*목장\s*$/,'').trim();
+    let hits=HERDS.filter(x=>x.name===nm||(x.alias||[]).includes(nm));
+    if(!hits.length){const a=core(nm);if(a.length>=2)hits=HERDS.filter(x=>{const b=core(x.name);return b.length>=2&&(a===b||a.includes(b)||b.includes(a))})}
+    if(hits.length!==1){rmiss.push(nm+(hits.length>1?'(여러 목장과 겹침)':''));continue;}
+    const h=hits[0];
     const okRow=x=>x&&typeof x.name==='string'&&isFinite(+x.kg),rows=rr.rows.filter(okRow).map(x=>{const y={name:String(x.name).slice(0,80),kg:+x.kg};if(x.price!=null&&x.price!==''&&isFinite(+x.price)&&+x.price>=0)y.price=+x.price;if(typeof x.kind==='string'&&x.kind.trim())y.kind=x.kind.trim().slice(0,12);if(x.mm===true)y.mm=true;if(typeof x.note==='string'&&x.note.trim())y.note=x.note.trim().slice(0,60);return y});
     const cur=loadJSON(RKEY+h.code,null)||{};cur.rows=rows;localStorage.setItem(RKEY+h.code,JSON.stringify(cur));nra++;
   }
@@ -1385,6 +1388,14 @@ function vRation(){
   const ST=Math.max(1,parseInt(r.vstep,10)||5),SP=Math.max(0,parseInt(r.vspan,10)||10);
   const VS=[];for(let v=N-SP;v<=N+SP;v+=ST){if(v>0)VS.push(v)}if(N>0&&VS.indexOf(N)<0){VS.push(N);VS.sort((a,b)=>a-b)}
   const MP=Math.max(0,parseFloat(r.milkprice)||0);
+  // 출력용 행(원물 kg·단가 기준). 성분표에 없는 원료도 포함해 가져온 목장도 나옴. 멀티믹스 합치기 선택 시 mm 원료를 한 줄로.
+  const feedBy0=new Map(lib.map(f=>[f.name,f])),rprc=x=>rowPrice(x,feedBy0.get(x.name)),rkind=x=>{const f=feedBy0.get(x.name);return(f&&f.kind)||x.kind||'기타'};
+  const MERGE=!!r.mergemm;
+  const dispRows=()=>{const src=r.rows.filter(x=>x.name&&x.kg>0);if(!MERGE)return src.map(x=>({name:x.name,kg:x.kg,price:rprc(x),kind:rkind(x)}));
+    const out=[];let mm=null;for(const x of src){if(x.mm){if(!mm){mm={name:'멀티믹스',kg:0,_c:0,kind:'배합사료'};out.push(mm)}mm.kg+=x.kg;mm._c+=isFinite(rprc(x))?x.kg*rprc(x):0}else out.push({name:x.name,kg:x.kg,price:rprc(x),kind:rkind(x)})}if(mm)mm.price=mm.kg?mm._c/mm.kg:NaN;return out};
+  const DR=dispRows(),rowCost=x=>isFinite(x.price)?x.kg*x.price:0,DKG=DR.reduce((s,x)=>s+x.kg,0),DCOST=DR.reduce((s,x)=>s+rowCost(x),0);
+  const income=d.milk*MP,EORD=['조사료','배합사료','단미사료','첨가제','기타'];
+  const econBody=()=>EORD.map(k=>DR.filter(x=>x.kind===k)).filter(a=>a.length).map(a=>a.map((x,i)=>`<tr>${i===0?`<td rowspan="${a.length}">${esc(x.kind)}</td>`:''}<td class="l">${esc(x.name)}</td><td class="n">${f1(x.kg)}</td><td class="n">${isFinite(x.price)?Math.round(x.price).toLocaleString():'–'}</td><td class="n">${isFinite(x.price)?Math.round(rowCost(x)).toLocaleString():'–'}</td><td class="n">${DCOST?Math.round(100*rowCost(x)/DCOST):0}%</td></tr>`).join('')).join('');
   const OUTV=`<section class="panel"><h2>배합비 <span class="hint">${S.sample?'예시 목장':esc(herdName())} · 두당 하루</span></h2>
     <div class="tbl"><table class="rmix"><thead><tr><th style="text-align:left">원료</th><th>원물 kg</th><th>건물 kg</th><th>건물 비율</th><th>사료비 원</th></tr></thead><tbody>${c.items.map(x=>`<tr><td style="text-align:left">${esc(x.name)}</td><td class="num">${f1(x.kg)}</td><td class="num">${f1(x.kg*x.f.dm/100)}</td><td class="num">${c.dmi?f1(100*x.kg*x.f.dm/100/c.dmi)+'%':'–'}</td><td class="num">${isFinite(rowPrice(x,x.f))?Math.round(x.kg*rowPrice(x,x.f)).toLocaleString():'–'}</td></tr>`).join('')||'<tr><td colspan="5">급여량을 먼저 넣으세요.</td></tr>'}</tbody>
     <tfoot><tr><td><b>합계</b></td><td class="num"><b>${f1(c.AF)}</b></td><td class="num"><b>${f1(c.dmi)}</b></td><td class="num">100%</td><td class="num"><b>${Math.round(c.cost).toLocaleString()}</b></td></tr></tfoot></table></div>
