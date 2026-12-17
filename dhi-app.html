@@ -990,9 +990,9 @@ function downloadAll(){
 // 밖에서 온 원료 목록(자료 파일·팀 원료)은 이름이 있고 건물 > 0인 줄만, 아는 항목만 숫자로 받음
 const cleanFeeds=list=>(Array.isArray(list)?list:[]).filter(f=>f&&typeof f.name==='string'&&f.name.trim()&&+f.dm>0).map(f=>{const x={name:f.name.trim().slice(0,80),kind:['배합사료','단미사료','조사료','첨가제'].includes(f.kind)?f.kind:'단미사료',src:String(f.src||'').slice(0,300)};for(const k of Object.keys(FCOL))if(!['name','kind','src'].includes(k)&&isFinite(+f[k])&&f[k]!==null&&f[k]!=='')x[k]=+f[k];return x});
 function importAll(o){
-  if(!o||o.app!=='dhi-note'||!Array.isArray(o.herds))throw new Error('검정노트 자료 파일이 아닙니다. "자료 파일로 저장"으로 만든 .json 파일을 골라 주세요.');
+  if(!o||o.app!=='dhi-note'||(!Array.isArray(o.herds)&&!Array.isArray(o.rations)))throw new Error('검정노트 자료 파일이 아닙니다. "자료 파일로 저장"으로 만든 .json 파일을 골라 주세요.');
   let nh=0,nr=0,ne=0;
-  for(const h of o.herds){
+  for(const h of (Array.isArray(o.herds)?o.herds:[])){
     if(!h||!h.code||!Array.isArray(h.recs))continue;
     const code=String(h.code),recs=h.recs.filter(r=>r&&normDate(r.d)&&normDate(r.cd)&&r.id!=null&&[r.m,r.f,r.pr,r.mun,r.scc,r.p].every(v=>isFinite(v))).map(r=>({d:r.d,id:String(r.id),p:+r.p,cd:r.cd,m:+r.m,f:+r.f,pr:+r.pr,mun:+r.mun,scc:+r.scc}));
     const ev=(Array.isArray(h.ev)?h.ev:[]).filter(e=>e&&e.id!=null&&EV.includes(e.t)&&normDate(e.d)).map(e=>({id:String(e.id),t:e.t,d:e.d,...(+e.n>1?{n:+e.n}:{})}));
@@ -1016,8 +1016,17 @@ function importAll(o){
   // 원료 성분표: 이름이 있고 건물 > 0인 줄만, 아는 항목만 숫자로 받음 (같은 이름은 파일 값으로 바뀜)
   const nf=cleanFeeds(o.feeds);
   if(nf.length)mergeFeeds(nf);
+  // 배합비만 담긴 파일: 목장 이름/별칭으로 맞춰 배합비 덮어씀(기존 저장 이력 hist는 유지). 소·검정 자료는 안 건드림.
+  let nra=0;const rmiss=[];
+  for(const rr of (Array.isArray(o.rations)?o.rations:[])){
+    if(!rr||typeof rr.name!=='string'||!Array.isArray(rr.rows))continue;
+    const nm=rr.name.trim(),h=HERDS.find(x=>x.name===nm||(x.alias||[]).includes(nm));
+    if(!h){rmiss.push(nm);continue;}
+    const okRow=x=>x&&typeof x.name==='string'&&isFinite(+x.kg),rows=rr.rows.filter(okRow).map(x=>{const y={name:String(x.name).slice(0,80),kg:+x.kg};if(x.price!=null&&x.price!==''&&isFinite(+x.price)&&+x.price>=0)y.price=+x.price;if(typeof x.kind==='string'&&x.kind.trim())y.kind=x.kind.trim().slice(0,12);if(x.mm===true)y.mm=true;if(typeof x.note==='string'&&x.note.trim())y.note=x.note.trim().slice(0,60);return y});
+    const cur=loadJSON(RKEY+h.code,null)||{};cur.rows=rows;localStorage.setItem(RKEY+h.code,JSON.stringify(cur));nra++;
+  }
   if(HERDS.length)loadHerd(CUR&&HERDS.some(h=>h.code===CUR)?CUR:HERDS[0].code);
-  return{nh,nr,ne,nf:nf.length};
+  return{nh,nr,ne,nf:nf.length,nra,rmiss};
 }
 // ---- 배합비: 사료 성분표(엑셀)를 올리고 두당 하루 급여량(원물 kg)을 넣으면 건물 기준 영양 농도와 가이드 대비 평가를 냄 ----
 // Feed specs live only in this browser (FKEY); they are never part of the app's code. Guides are public textbook ranges, editable.
@@ -1375,6 +1384,7 @@ function vRation(){
   const N=Math.max(0,parseInt(r.cows,10)||0);
   const ST=Math.max(1,parseInt(r.vstep,10)||5),SP=Math.max(0,parseInt(r.vspan,10)||10);
   const VS=[];for(let v=N-SP;v<=N+SP;v+=ST){if(v>0)VS.push(v)}if(N>0&&VS.indexOf(N)<0){VS.push(N);VS.sort((a,b)=>a-b)}
+  const MP=Math.max(0,parseFloat(r.milkprice)||0);
   const OUTV=`<section class="panel"><h2>배합비 <span class="hint">${S.sample?'예시 목장':esc(herdName())} · 두당 하루</span></h2>
     <div class="tbl"><table class="rmix"><thead><tr><th style="text-align:left">원료</th><th>원물 kg</th><th>건물 kg</th><th>건물 비율</th><th>사료비 원</th></tr></thead><tbody>${c.items.map(x=>`<tr><td style="text-align:left">${esc(x.name)}</td><td class="num">${f1(x.kg)}</td><td class="num">${f1(x.kg*x.f.dm/100)}</td><td class="num">${c.dmi?f1(100*x.kg*x.f.dm/100/c.dmi)+'%':'–'}</td><td class="num">${isFinite(rowPrice(x,x.f))?Math.round(x.kg*rowPrice(x,x.f)).toLocaleString():'–'}</td></tr>`).join('')||'<tr><td colspan="5">급여량을 먼저 넣으세요.</td></tr>'}</tbody>
     <tfoot><tr><td><b>합계</b></td><td class="num"><b>${f1(c.AF)}</b></td><td class="num"><b>${f1(c.dmi)}</b></td><td class="num">100%</td><td class="num"><b>${Math.round(c.cost).toLocaleString()}</b></td></tr></tfoot></table></div>
@@ -1579,7 +1589,7 @@ function vData(){
   <div class="grid2">
   ${INSTALL?`<section class="panel"><h2>PC에 앱으로 설치</h2><p class="hint" style="margin-top:0">설치하면 바탕화면·시작 메뉴에 아이콘이 생기고 브라우저 없이 창으로 열립니다. 인터넷이 없어도 열리며, 자료는 지금 브라우저와 같이 씁니다.</p><button class="btn primary" id="install">앱으로 설치</button></section>`:''}
   <section class="panel"><h2>자료 파일 (다른 PC·브라우저로 옮기기)</h2>
-    <p class="hint" style="margin-top:0">자료는 이 PC의 이 브라우저에만 저장됩니다. 다른 PC나 브라우저에서도 보려면 <b>자료 파일로 저장</b>해서 구글 드라이브, 네이버 MYBOX, USB, 카톡 '나에게 보내기' 등에 두고, 다른 곳에서 <b>자료 파일 불러오기</b>로 넣으세요. 모든 목장 자료(검정·번식·배합비 이력)와 <b>원료 성분표</b>가 파일 하나에 들어가고, 불러오면 지금 자료에 합쳐집니다(지워지지 않음). 회사 제품 성분이 들어 있으니 회사 밖으로 보내지 마세요.</p>
+    <p class="hint" style="margin-top:0">자료는 이 PC의 이 브라우저에만 저장됩니다. 다른 PC나 브라우저에서도 보려면 <b>자료 파일로 저장</b>해서 구글 드라이브, 네이버 MYBOX, USB, 카톡 '나에게 보내기' 등에 두고, 다른 곳에서 <b>자료 파일 불러오기</b>로 넣으세요. 모든 목장 자료(검정·번식·배합비 이력)와 <b>원료 성분표</b>가 파일 하나에 들어가고, 불러오면 지금 자료에 합쳐집니다(지워지지 않음). <b>배합비만 담긴 파일</b>도 여기서 불러오면 목장 이름으로 맞춰 배합비를 덮어씁니다. 회사 제품 성분이 들어 있으니 회사 밖으로 보내지 마세요.</p>
     <div class="row"><button class="btn primary" id="jsave"${HERDS.length||loadJSON(FKEY,[]).length?'':' disabled'}>자료 파일로 저장</button>
       <label class="btn" for="jfile">자료 파일 불러오기<input type="file" id="jfile" accept=".json,application/json" style="display:none"></label></div>
     <p id="jmsg" class="hint" role="status"></p></section>
@@ -1972,7 +1982,7 @@ $('#view').addEventListener('change',e=>{
       if(!feeds.length)throw new Error('넣을 원료가 없습니다. 제품명과 건물(DM)이 채워진 줄이 있는지 확인해 주세요.');
       const total=mergeFeeds(feeds);render();$('#fmsg').textContent=`원료 ${feeds.length}개를 불러왔습니다. 지금 원료는 모두 ${total}개입니다.`+' 가격은 아래 급여량 표의 "가격 원/kg" 칸에 넣으세요.';
     }).catch(err=>{$('#fmsg').textContent=err.message||String(err)});return}
-  if(t.id==='jfile'){const f=t.files[0];if(f)f.text().then(txt=>{let o;try{o=JSON.parse(txt)}catch(err){throw new Error('파일을 읽지 못했습니다. "자료 파일로 저장"으로 만든 .json 파일인지 확인해 주세요.')}const r=importAll(o);V.imp=null;render();$('#jmsg').textContent=`목장 ${r.nh}곳, 검정 ${r.nr}행, 번식 기록 ${r.ne}건`+(r.nf?`, 원료 ${r.nf}개`:'')+'를 불러왔습니다.'}).catch(err=>{$('#jmsg').textContent=err.message||String(err)});return}
+  if(t.id==='jfile'){const f=t.files[0];if(f)f.text().then(txt=>{let o;try{o=JSON.parse(txt)}catch(err){throw new Error('파일을 읽지 못했습니다. "자료 파일로 저장"으로 만든 .json 파일인지 확인해 주세요.')}const r=importAll(o);V.imp=null;render();const parts=[];if(r.nh)parts.push(`목장 ${r.nh}곳, 검정 ${r.nr}행, 번식 기록 ${r.ne}건`);if(r.nra)parts.push(`배합비 ${r.nra}곳`);if(r.nf)parts.push(`원료 ${r.nf}개`);let s=(parts.length?parts.join(', ')+'를 불러왔습니다.':'불러올 자료가 없습니다.');if(r.rmiss&&r.rmiss.length)s+=` 이름이 안 맞아 못 넣은 목장: ${r.rmiss.join(', ')}.`;$('#jmsg').textContent=s}).catch(err=>{$('#jmsg').textContent=err.message||String(err)});return}
   if(t.id==='file'){queueFiles(t.files);t.value='';return}
   if(t.dataset.map){V.imp.M[t.dataset.map]=t.value===''?null:+t.value;render();return}
   if(t.id==='impdate'){V.imp.date=t.value;render();return}
