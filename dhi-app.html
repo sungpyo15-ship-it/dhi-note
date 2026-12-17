@@ -1014,7 +1014,9 @@ function importAll(o){
   for(const c of Array.isArray(o.contacts)?o.contacts:[])if(c&&c.name&&c.phone&&!FARMS.some(f=>f.phone===c.phone))FARMS.push({name:String(c.name),owner:String(c.owner||''),phone:String(c.phone)});
   saveFarms();
   // 원료 성분표: 이름이 있고 건물 > 0인 줄만, 아는 항목만 숫자로 받음 (같은 이름은 파일 값으로 바뀜)
-  const nf=cleanFeeds(o.feeds);
+  const nf0=cleanFeeds(o.feeds);
+  // 배합비 파일(rations)의 원료 성분은 앱에 없는 원료만 추가(기존 원료 성분 우선, 같은 이름은 안 덮음). 전체 백업(herds)은 종전대로 파일 값 반영.
+  const nf=(Array.isArray(o.rations)&&!Array.isArray(o.herds))?(()=>{const have=new Set((loadJSON(FKEY,[])||[]).map(f=>f.name));return nf0.filter(f=>!have.has(f.name))})():nf0;
   if(nf.length)mergeFeeds(nf);
   // 배합비만 담긴 파일: 목장 이름/별칭으로 맞춰 배합비 덮어씀(기존 저장 이력 hist는 유지). 소·검정 자료는 안 건드림.
   let nra=0;const rmiss=[];
