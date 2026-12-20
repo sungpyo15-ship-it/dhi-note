@@ -1435,15 +1435,17 @@ function vRation(){
     <div class="tbl"><table class="rnut"><thead><tr><th>항목</th><th style="text-align:left">단위</th><th>가이드</th><th>배합 결과</th><th style="text-align:left">평가</th></tr></thead><tbody>${ev}</tbody></table></div>
     ${hid.length?`<p class="hint">원료 성분 값이 부족해 표에서 숨긴 항목: ${esc(hid.join(', '))} (값이 있는 원료가 배합 건물의 90%가 안 됨). 이런 항목은 최소비용 배합에서도 맞추지 않습니다.</p>`:''}
     ${AG?'<p class="hint">자동 기준은 목장마다 저장되는 선택이며, 값은 검정성적이 바뀌면 다시 계산됩니다. 직접 고치려면 <b>고정 기준</b>으로 바꾸세요.</p>':'<div class="row"><button class="btn" id="greset">가이드 기본값으로</button></div>'}</section>`;
-  const INV=`<section class="panel"><h2>급여량 짜기 <span class="hint">${S.sample?'예시 목장':esc(herdName())} · 두당 하루, 원물 kg</span></h2>
+  const INV=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;align-items:start">
+  <section class="panel" style="margin:0"><h2>급여량 짜기 <span class="hint">${S.sample?'예시 목장':esc(herdName())} · 두당 하루, 원물 kg</span></h2>
     <div class="tbl"><table class="rtbl"><thead><tr><th style="text-align:left">원료</th><th>원물 kg</th><th>최소 kg</th><th>최대 kg</th><th>가격 원/kg</th><th>건물 kg (비율)</th><th>사료비 원</th></tr></thead><tbody>${rows||'<tr><td colspan="7">원료를 추가하세요.</td></tr>'}</tbody>
     <tfoot><tr><td><b>합계</b></td><td class="num"><b>${f1(c.AF)}</b></td><td></td><td></td><td></td><td class="num"><b>${f1(c.dmi)}</b> <small class="na">100%</small></td><td class="num"><b>${Math.round(c.cost).toLocaleString()}</b>${c.costPriced?'':' <span class="na">(가격 없는 원료 제외)</span>'}</td></tr></tfoot></table></div>
     <div class="row" style="margin-top:8px"><button class="btn" id="radd">원료 추가</button><button class="btn primary" id="ropt">최소비용으로 맞추기</button>${r.prev?'<button class="btn" id="rundo">이전 급여량으로 되돌리기</button>':''}<button class="btn" data-rview="out">배합 결과 보기 →</button></div>
     <p id="optmsg" class="hint" role="status" style="white-space:pre-line">${esc(V.optmsg||'')}</p></section>
-  <section class="panel"><h2>영양 평가 <span class="hint">건물 기준 · 급여량 바꾸면 바로 반영</span></h2>
+  <section class="panel" style="margin:0"><h2>영양 평가 <span class="hint">건물 기준 · 급여량 바꾸면 바로 반영</span></h2>
     <p class="kv">${kvcells}</p>
     <div class="tbl"><table class="rnut"><thead><tr><th>항목</th><th style="text-align:left">단위</th><th>가이드</th><th>배합 결과</th><th style="text-align:left">평가</th></tr></thead><tbody>${ev2||'<tr><td colspan="5">급여량을 먼저 넣으세요.</td></tr>'}</tbody></table></div>
     ${hid.length?`<p class="hint">원료 값 부족으로 숨긴 항목: ${esc(hid.join(', '))}. 가이드 기준을 고치거나 자동 기준은 <b>② 배합 결과 → 영양 성분</b>에서 바꿉니다.</p>`:'<p class="hint">가이드 기준을 바꾸려면 <b>② 배합 결과 → 영양 성분</b>으로 가세요.</p>'}</section>
+  </div>
   <details class="panel fold" data-keep="cow"${V.op&&V.op.cow?' open':''}><summary><b>소 정보</b> <span class="hint">체중 ${d.bw} · 유량 ${d.milk} · 지방 ${d.fat} · 단백 ${d.prot} · 비유일 ${d.dim} (눌러서 고치기)</span></summary><div class="row">
     ${[['bw','체중 kg',d.bw],['milk','유량 kg',d.milk],['fat','유지방 %',d.fat],['prot','유단백 %',d.prot],['dim','비유일',d.dim]].map(([k,l,v])=>`<label class="field" for="a${k}">${l}<input id="a${k}" data-ani="${k}" class="btn" style="width:90px;text-align:right" type="number" step="any" value="${(r.a&&r.a[k])??v}"></label>`).join('')}</div></details>
   <details class="panel fold" data-keep="save"${V.op&&V.op.save?' open':''}><summary><b>날짜별 저장</b> <span class="hint">저장한 배합 ${(r.hist||[]).length}개</span></summary>
