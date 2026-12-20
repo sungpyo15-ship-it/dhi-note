@@ -76,11 +76,14 @@ details.spec{margin-top:3px;font-size:.78rem;color:var(--muted)} details.spec su
 .specgrid b{font-family:var(--sans);font-weight:600;color:var(--ink)}
 .rtbl th,.rtbl td.num{white-space:normal;padding-left:4px;padding-right:4px}
 @media (max-width:600px){.rtbl{width:100%}.rtbl thead{display:none}
-.rtbl tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rtbl tbody tr{display:grid;grid-template-columns:1fr 76px;align-items:center;gap:2px 8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .rtbl tbody td{display:block;padding:0;border:0;text-align:left;min-width:0!important;max-width:none!important}
-.rtbl tbody td:first-child{grid-column:1/-1}.rtbl tbody td:nth-child(n+6){display:none}
-.rtbl tbody td[data-l]::before{content:attr(data-l);display:block;font-size:.72rem;color:var(--muted);margin-bottom:2px}
-.rtbl tbody td input{width:100%!important;box-sizing:border-box}
+.rdash .rtbl tbody td:first-child{grid-column:1;display:flex;align-items:center;gap:6px;max-width:none!important}
+.rdash .rtbl tbody td:first-child button[data-rpick]{flex:1;min-width:0!important;text-align:left}
+.rtbl tbody td:nth-child(2){grid-column:2}
+.rtbl tbody td:nth-child(n+3){display:none}
+.rtbl tbody td[data-l]::before{display:none}
+.rdash .rtbl tbody td input{width:100%!important;box-sizing:border-box}
 .rtbl tfoot tr{display:flex;flex-wrap:wrap;gap:4px 12px;padding-top:8px}.rtbl tfoot td{padding:0;border:0}.rtbl tfoot td:empty{display:none}
 .rnut{width:100%}.rnut thead{display:none}
 .rnut tbody tr{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"n n e" "r u g";gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -1436,7 +1439,7 @@ function vRation(){
     <div class="tbl"><table class="rnut"><thead><tr><th>항목</th><th style="text-align:left">단위</th><th>가이드</th><th>배합 결과</th><th style="text-align:left">평가</th></tr></thead><tbody>${ev}</tbody></table></div>
     ${hid.length?`<p class="hint">원료 성분 값이 부족해 표에서 숨긴 항목: ${esc(hid.join(', '))} (값이 있는 원료가 배합 건물의 90%가 안 됨). 이런 항목은 최소비용 배합에서도 맞추지 않습니다.</p>`:''}
     ${AG?'<p class="hint">자동 기준은 목장마다 저장되는 선택이며, 값은 검정성적이 바뀌면 다시 계산됩니다. 직접 고치려면 <b>고정 기준</b>으로 바꾸세요.</p>':'<div class="row"><button class="btn" id="greset">가이드 기본값으로</button></div>'}</section>`;
-  const INV=`<style>.rdash h2{font-size:1rem;margin:0 0 6px}.rdash .panel{padding:10px}.rdash table{font-size:.82rem}.rdash th,.rdash td{padding:3px 5px}.rdash .kv{font-size:.8rem;gap:4px 10px;margin:4px 0}.rdash input.btn,.rdash select.btn{padding:3px 5px;font-size:.84rem}.rdash .hint{font-size:.72rem}.rdash button.btn{padding:5px 8px;font-size:.84rem}.rdash .row{gap:6px;margin-top:6px}.rdash .rtbl input.btn{width:46px!important}.rdash .rtbl td:first-child{min-width:110px!important;max-width:180px!important}.rdash .rtbl td:first-child button[data-rpick]{min-width:60px!important}.rdash .rtbl td:first-child button.danger{white-space:nowrap;padding:4px 6px}</style><div class="rdash" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px;align-items:start">
+  const INV=`<style>.rdash h2{font-size:1rem;margin:0 0 6px}.rdash .panel{padding:10px}.rdash table{font-size:.82rem}.rdash th,.rdash td{padding:3px 5px}.rdash .kv{font-size:.8rem;gap:4px 10px;margin:4px 0}.rdash input.btn,.rdash select.btn{padding:3px 5px;font-size:.84rem}.rdash .hint{font-size:.72rem}.rdash button.btn{padding:5px 8px;font-size:.84rem}.rdash .row{gap:6px;margin-top:6px}.rdash .rtbl input.btn{width:46px!important}.rdash .rtbl td:first-child{min-width:120px!important;max-width:none!important}.rdash .rtbl td:first-child button[data-rpick]{min-width:60px!important}.rdash .rtbl td:first-child button.danger{white-space:nowrap;padding:4px 6px}@media(min-width:820px){.rdash{grid-template-columns:1.6fr 1fr!important}}</style><div class="rdash" style="display:grid;grid-template-columns:1fr;gap:10px;align-items:start">
   <section class="panel" style="margin:0"><h2>급여량 짜기<span class="hint">${S.sample?'예시 목장':esc(herdName())} · 두당 하루, 원물 kg</span></h2>
     <div class="tbl"><table class="rtbl"><thead><tr><th style="text-align:left">원료</th><th>원물 kg</th><th>최소 kg</th><th>최대 kg</th><th>가격 원/kg</th><th>건물 kg (비율)</th><th>사료비 원</th></tr></thead><tbody>${rows||'<tr><td colspan="7">원료를 추가하세요.</td></tr>'}</tbody>
     <tfoot><tr><td><b>합계</b></td><td class="num"><b>${f1(c.AF)}</b></td><td></td><td></td><td></td><td class="num"><b>${f1(c.dmi)}</b> <small class="na">100%</small></td><td class="num"><b>${Math.round(c.cost).toLocaleString()}</b>${c.costPriced?'':' <span class="na">(가격 없는 원료 제외)</span>'}</td></tr></tfoot></table></div>
