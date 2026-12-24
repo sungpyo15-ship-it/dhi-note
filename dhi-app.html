@@ -1681,7 +1681,7 @@ function vData(){
       <label class="btn" for="jfile">자료 파일 불러오기<input type="file" id="jfile" accept=".json,application/json" style="display:none"></label></div>
     <p id="jmsg" class="hint" role="status"></p></section>
   <section class="panel"><h2>검정자료 받기 (이 PC)</h2>
-    <p class="hint" style="margin-top:0">이 PC에 설치된 DHI 도구 창을 엽니다. 창에서 '지금 받기' 또는 '과거 2년치'를 누르세요. 받은 자료는 이 화면을 새로고침하면 반영됩니다. 처음 누르면 '이 사이트가 DHI를 열려고 합니다' 확인창이 한 번 뜹니다(허용).</p>
+    <p class="hint" style="margin-top:0">이 PC에 설치된 받기 창을 엽니다. 검은 창이 뜨면 1(지금 받기) 또는 2(과거 2년치)를 입력하고 Enter. 받은 자료는 이 화면을 새로고침하면 반영됩니다. 처음 누르면 '이 사이트가 DHI를 열려고 합니다' 확인창이 한 번 뜹니다(허용). 버튼을 눌러도 안 뜨면 크롬을 완전히 껐다 다시 켜세요(또는 바탕화면 'DHI 검정자료 받기' 아이콘).</p>
     <div class="row"><a class="btn primary" href="dhi:now" role="button">DHI 도구 열기</a></div></section>
   ${APPROVE_URL?`<section class="panel"><h2>자동 동기화 (내 PC ↔ 휴대폰)</h2>
     <p class="hint" style="margin-top:0">내 PC와 휴대폰에 <b>같은 동기화 코드</b>를 넣으면, PC에서 받은 검정 자료가 휴대폰에서도 같아집니다. 열 때마다 자동으로 받아오고, PC가 새 자료를 넣으면 올립니다. 코드는 본인만 아는 암호처럼 정하세요(남이 알면 자료를 봅니다). 자료는 관리자 구글 드라이브에 코드별 파일로 저장됩니다.</p>
