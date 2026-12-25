@@ -38,7 +38,7 @@ textarea{width:100%;box-sizing:border-box;font-family:var(--mono);font-size:.82r
 main{display:grid;gap:18px;padding-block:20px 56px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
 .banner{background:var(--accent-soft);border-radius:8px;padding:10px 14px;font-size:.9rem}
-.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
 .tile{padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer} button.tile:hover{border-color:var(--accent)} button.tile em{color:var(--accent)}
@@ -498,12 +498,15 @@ function vMon(){
     const lastRecs=last?recs.filter(r=>r.d===last):[];
     const cows=lastRecs.length;
     const milk=cows?lastRecs.reduce((s,r)=>s+(+r.m||0),0)/cows:null;
-    return {h,last,ago,months:dates.length,rc:hist.length,rlast,draft,up,cows,milk,stale:last!=null&&ago>45};
+    const par=cows?lastRecs.reduce((s,r)=>s+(+r.p||0),0)/cows:null;
+    const pdist=[1,2,3,4,5].map(k=>lastRecs.filter(r=>k<5?r.p===k:r.p>=5).length);
+    return {h,last,ago,months:dates.length,rc:hist.length,rlast,draft,up,cows,milk,par,pdist,stale:last!=null&&ago>45};
   }).sort((a,b)=>(b.last||'').localeCompare(a.last||''));
   const tr=rows.map(r=>`<tr>
     <td style="text-align:left"><button class="cowbtn" data-hgo="${esc(r.h.code)}">${esc(r.h.name||r.h.code)}</button>${r.h.name?`<br><small style="color:var(--muted)">${esc(r.h.code)}</small>`:''}</td>
     <td class="num">${r.cows||'—'}</td>
     <td class="num">${r.cows?f1(r.milk):'—'}</td>
+    <td class="num">${r.cows?f1(r.par):'—'}${r.cows?`<br><small style="color:var(--muted)">${[1,2,3,4,5].map((k,i)=>r.pdist[i]?`${k<5?k+'산':'5산+'}${r.pdist[i]}`:'').filter(Boolean).join(' ')}</small>`:''}</td>
     <td class="num"${r.stale?' style="background:var(--warn-soft)"':''}>${r.last||'—'}${r.last!=null?`<br><small style="color:var(--${r.stale?'warn':'muted'})">${r.ago}일 전</small>`:''}</td>
     <td class="num">${r.up||'—'}</td>
     <td class="num">${r.months}</td>
@@ -515,7 +518,7 @@ function vMon(){
   return `<section class="panel"><h2>검정노트 요약 · 목장 ${HERDS.length}곳</h2>
     <p class="kv" style="margin:0 0 6px">가장 최근 검정성적 <b>${newest||'—'}</b>${newest&&rows[0].h?` · ${esc(rows[0].h.name||rows[0].h.code)}`:''}</p>
     <p class="hint">목장 이름을 누르면 상세로 이동합니다. "앱 반영일"은 그 목장 검정자료를 이 앱에 마지막으로 받은 날짜입니다. 마지막 검정이 45일을 넘은 목장은 주황색으로 표시됩니다${stale?` (지연 ${stale}곳)`:''}.</p>
-    <div class="tbl"><table><thead><tr><th style="text-align:left">목장</th><th>두수</th><th>유량(kg)</th><th>최신 검정일</th><th>앱 반영일</th><th>검정 월수</th><th>배합비 수</th><th>최신 배합비</th></tr></thead><tbody>${tr}</tbody></table></div></section>`;
+    <div class="tbl"><table><thead><tr><th style="text-align:left">목장</th><th>두수</th><th>유량(kg)</th><th>평균 산차</th><th>최신 검정일</th><th>앱 반영일</th><th>검정 월수</th><th>배합비 수</th><th>최신 배합비</th></tr></thead><tbody>${tr}</tbody></table></div></section>`;
 }
 function vSum(){
   const rs=at(V.date),flagged=rs.filter(r=>diag(r).length).length,hi=rs.filter(r=>r.scc>T.scc).length;
@@ -533,7 +536,7 @@ function vSum(){
     ${tile('평균 유단백',f2(avg(rs,r=>r.pr)),'%')}${tile('평균 MUN',f1(avg(rs,r=>r.mun)),'mg/dL')}
     ${tile('체세포 20만 초과',hi,'두',hi?'alert':'','scc')}${tile('주의 개체',flagged,'두',flagged?'alert':'','diag')}${tile('평균 비유일',Math.round(avg(rs,dim)),'일')}
   </section>
-  ${V.big&&SPK[V.big]?`${bigChart(ser,V.big)}${bandsPanel}`:`<div class="grid2">${sparksPanel}${bandsPanel}</div>`}`;
+  ${V.big&&SPK[V.big]?`${bigChart(ser,V.big)}${bandsPanel}`:`<div class="grid2">${parityCard(rs)}${sparksPanel}</div>${bandsPanel}`}`;
 }
 
 function cowBtn(r,why){return `<button class="cowbtn" data-cow="${esc(r.id)}" title="${esc(why)}">${esc(r.id)} <small>${r.p}산·${dim(r)}일 · ${esc(why)}</small></button>`}
@@ -667,10 +670,16 @@ function donut(parts,total){
   }
   return `<svg viewBox="0 0 220 220" role="img" aria-label="산차별 두수">${s}</svg>`;
 }
-function vHerd(){
-  const rs=at(V.date),n=rs.length;
+function parityCard(rs){
+  const n=rs.length;if(!n)return '';
   const parts=[1,2,3,4,5].map(k=>({c:PCOL[k-1],l:k<5?`${k}산`:'5산 이상',n:rs.filter(r=>k<5?r.p===k:r.p>=5).length})).filter(p=>p.n);
   const plist=parts.map(p=>`<div><i style="background:${p.c}"></i>${p.l} <b class="mono">${p.n}두</b> <span class="na">(${Math.round(100*p.n/n)}%)</span></div>`).join('');
+  return `<section class="panel"><h2>산차별 분포 <span class="hint">${V.date}</span></h2><div class="donutwrap">
+      <div style="position:relative">${donut(parts,n)}<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><span class="hint">평균 산차</span><b class="mono" style="font-size:1.4rem">${f1(avg(rs,r=>r.p))}</b><span class="hint">${n}두</span></div></div>
+      <div class="plist">${plist}</div></div></section>`;
+}
+function vHerd(){
+  const rs=at(V.date),n=rs.length;
   // protein × MUN quadrants
   const pg=r=>r.pr<T.protLo?2:r.pr>=T.protHi?0:1,mg=r=>r.mun<T.munLo?0:r.mun>T.munHi?2:1;
   const q=[0,1,2].map(i=>[0,1,2].map(j=>rs.filter(r=>pg(r)===i&&mg(r)===j)));
@@ -683,9 +692,7 @@ function vHerd(){
   const E=[[0,9000,'9,000kg 미만'],[9000,11000,'9,000~11,000kg'],[11000,13000,'11,000~13,000kg'],[13000,1e9,'13,000kg 이상']].map(([a,b,l])=>{
     const g=est.filter(o=>o.e>=a&&o.e<b).sort((x,y)=>y.e-x.e);
     return `<tr><td>${l}</td><td class="num">${g.length}</td><td class="num">${g.length?f1(avg(g,o=>o.r.m)):'–'}</td><td class="cell">${cowList(g.map(o=>o.r))}</td></tr>`}).join('');
-  return `<section class="panel"><h2>산차별 분포 <span class="hint">${V.date}</span></h2><div class="donutwrap">
-      <div style="position:relative">${donut(parts,n)}<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><span class="hint">평균 산차</span><b class="mono" style="font-size:1.4rem">${f1(avg(rs,r=>r.p))}</b><span class="hint">${n}두</span></div></div>
-      <div class="plist">${plist}</div></div></section>
+  return `${parityCard(rs)}
   <div class="grid2">
   <section class="panel"><h2>유단백 × MUN</h2>${scat(rs,{x:r=>r.mun,y:r=>r.pr,xr:[6,20],yr:[2.7,3.7],vx:[T.munLo,T.munHi],hy:[T.protLo,T.protHi],xl:'MUN (mg/dL)',yl:'유단백 (%)',tip:r=>`MUN ${f1(r.mun)} · 유단백 ${f2(r.pr)}%`})}${PLEG}
     <div class="tbl" style="margin-top:12px"><table class="quad"><thead><tr><th></th><th>MUN 낮음 (&lt;${T.munLo})</th><th>MUN 적정</th><th>MUN 높음 (&gt;${T.munHi})</th></tr></thead><tbody>
