@@ -499,14 +499,13 @@ function vMon(){
     const cows=lastRecs.length;
     const milk=cows?lastRecs.reduce((s,r)=>s+(+r.m||0),0)/cows:null;
     const par=cows?lastRecs.reduce((s,r)=>s+(+r.p||0),0)/cows:null;
-    const pdist=[1,2,3,4,5].map(k=>lastRecs.filter(r=>k<5?r.p===k:r.p>=5).length);
-    return {h,last,ago,months:dates.length,rc:hist.length,rlast,draft,up,cows,milk,par,pdist,stale:last!=null&&ago>45};
+    return {h,last,ago,months:dates.length,rc:hist.length,rlast,draft,up,cows,milk,par,stale:last!=null&&ago>45};
   }).sort((a,b)=>(b.last||'').localeCompare(a.last||''));
   const tr=rows.map(r=>`<tr>
     <td style="text-align:left"><button class="cowbtn" data-hgo="${esc(r.h.code)}">${esc(r.h.name||r.h.code)}</button>${r.h.name?`<br><small style="color:var(--muted)">${esc(r.h.code)}</small>`:''}</td>
     <td class="num">${r.cows||'—'}</td>
     <td class="num">${r.cows?f1(r.milk):'—'}</td>
-    <td class="num">${r.cows?f1(r.par):'—'}${r.cows?`<br><small style="color:var(--muted)">${[1,2,3,4,5].map((k,i)=>r.pdist[i]?`${k<5?k+'산':'5산+'}${r.pdist[i]}`:'').filter(Boolean).join(' ')}</small>`:''}</td>
+    <td class="num">${r.cows?f1(r.par):'—'}</td>
     <td class="num"${r.stale?' style="background:var(--warn-soft)"':''}>${r.last||'—'}${r.last!=null?`<br><small style="color:var(--${r.stale?'warn':'muted'})">${r.ago}일 전</small>`:''}</td>
     <td class="num">${r.up||'—'}</td>
     <td class="num">${r.months}</td>
@@ -534,9 +533,9 @@ function vSum(){
   return `${CUR&&!S.sample?`<section class="panel">${feedList()}${herdEditForm()}</section>`:''}<div class="row" style="margin-bottom:10px;flex-wrap:wrap;align-items:center;gap:12px"><span class="hint">설명자료 출력 항목:</span><label><input type="checkbox" id="vp_sum" checked> 핵심 요약</label><label><input type="checkbox" id="vp_band"> 구간·산차별</label><label><input type="checkbox" id="vp_cow" checked> 확인할 소</label><label><input type="checkbox" id="vp_repro"> 번식 일정</label><label><input type="checkbox" id="vp_ration"> 배합비 평가</label><button class="btn" id="visitprint">인쇄·PDF</button></div><section class="tiles">
     ${tile('검정 두수',rs.length,'두','','cmp')}${tile('평균 유량',f1(avg(rs,r=>r.m)),'kg')}${tile('평균 유지방',f2(avg(rs,r=>r.f)),'%')}
     ${tile('평균 유단백',f2(avg(rs,r=>r.pr)),'%')}${tile('평균 MUN',f1(avg(rs,r=>r.mun)),'mg/dL')}
-    ${tile('체세포 20만 초과',hi,'두',hi?'alert':'','scc')}${tile('주의 개체',flagged,'두',flagged?'alert':'','diag')}${tile('평균 비유일',Math.round(avg(rs,dim)),'일')}
+    ${tile('체세포 20만 초과',hi,'두',hi?'alert':'','scc')}${tile('주의 개체',flagged,'두',flagged?'alert':'','diag')}${tile('평균 비유일',Math.round(avg(rs,dim)),'일')}${tile('평균 산차',f1(avg(rs,r=>r.p)),'산')}
   </section>
-  ${V.big&&SPK[V.big]?`${bigChart(ser,V.big)}${bandsPanel}`:`<div class="grid2">${parityCard(rs)}${sparksPanel}</div>${bandsPanel}`}`;
+  ${V.big&&SPK[V.big]?`${bigChart(ser,V.big)}${bandsPanel}`:`<div class="grid2">${sparksPanel}${bandsPanel}</div>`}`;
 }
 
 function cowBtn(r,why){return `<button class="cowbtn" data-cow="${esc(r.id)}" title="${esc(why)}">${esc(r.id)} <small>${r.p}산·${dim(r)}일 · ${esc(why)}</small></button>`}
