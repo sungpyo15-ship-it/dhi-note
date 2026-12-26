@@ -234,6 +234,7 @@ table{font-size:.95rem}th{font-size:.84rem}
   <nav class="wrap tabs" id="tabs" aria-label="보기">
     <button data-tab="mon">검정노트 요약</button>
     <button data-tab="sum">목장 요약</button>
+    <button data-tab="board">목장 대시보드</button>
     <button data-tab="herd">우군 분석</button>
     <button data-tab="diag">진단</button>
     <button data-tab="repro">번식 분석</button>
@@ -676,6 +677,33 @@ function parityCard(rs){
   return `<section class="panel"><h2>산차별 분포 <span class="hint">${V.date}</span></h2><div class="donutwrap">
       <div style="position:relative">${donut(parts,n)}<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><span class="hint">평균 산차</span><b class="mono" style="font-size:1.4rem">${f1(avg(rs,r=>r.p))}</b><span class="hint">${n}두</span></div></div>
       <div class="plist">${plist}</div></div></section>`;
+}
+// 목장 대시보드: 요약표(S.sum) 공식 수치를 최신월 타일(전월 대비)+추이로 보여 준다.
+function vBoard(){
+  const sm=S.sum||[];
+  if(!sm.length)return `<section class="panel"><h2>목장 대시보드</h2><p>젖소개량사업소 <b>26개월 우군 검정성적 변화</b> 엑셀을 데이터 탭에서 올리면 목장 구성·유생산성·번식성적을 공식 수치로 보여 줍니다. 먼저 화면 위 "목장"에서 대상 목장을 고르고 올려 주세요.</p></section>`;
+  const L=sm[sm.length-1],P=sm[sm.length-2]||{},ymt=y=>`20${y.slice(0,2)}.${y.slice(2)}`;
+  const dry=o=>o.gyeong!=null&&o.milk!=null?o.gyeong-o.milk:null,pr=o=>o.gyeong&&o.preg!=null?100*o.preg/o.gyeong:null,fr=o=>o.gyeong&&o.first!=null?100*o.first/o.gyeong:null;
+  const arr=(c,p,dg,inv)=>{if(c==null||p==null)return '';const d=c-p;if(Math.abs(d)<(dg?0.05:0.5))return ' <span class="na">–</span>';const good=inv?d<0:d>0;return ` <span style="color:var(--${good?'good':'warn'})">${d>0?'▲':'▼'}${Math.abs(d).toFixed(dg||0)}</span>`};
+  const tile=(l,cv,pv,u,dg,inv,c)=>`<div class="tile ${c||''}"><span>${l}</span><b>${cv==null?'–':(+cv).toFixed(dg||0)}</b><small>${u}</small><em>전월${arr(cv,pv,dg,inv)}</em></div>`;
+  const sl=k=>{const a=sm.filter(o=>o[k]!=null&&isFinite(o[k]));if(a.length<2)return '';const w=240,h=40,v=a.map(o=>o[k]),lo=Math.min(...v),hi=Math.max(...v),rg=hi-lo||1,pts=a.map((o,i)=>`${(i/(a.length-1)*w).toFixed(1)},${(h-3-(o[k]-lo)/rg*(h-6)).toFixed(1)}`).join(' ');return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" role="img"><polyline fill="none" stroke="var(--accent)" stroke-width="1.5" points="${pts}"/></svg>`};
+  const prc=pr(L);
+  return `<section class="panel"><h2>목장 대시보드 <span class="hint">${ymt(L.ym)} 검정 · 최근 ${sm.length}개월 · 개량사업소 요약</span></h2>
+    <h3 style="margin:.6em 0 .3em">목장 구성</h3><div class="tiles">
+      ${tile('경산우',L.gyeong,P.gyeong,'두')}${tile('착유우',L.milk,P.milk,'두')}${tile('건유우',dry(L),dry(P),'두')}${tile('미경산우',L.heifer,P.heifer,'두')}${tile('초산우 비율',fr(L),fr(P),'%',0,true)}${tile('평균 산차',L.par,P.par,'산',1)}
+    </div>
+    <h3 style="margin:.9em 0 .3em">유생산성</h3><div class="tiles">
+      ${tile('평균 유량',L.milkkg,P.milkkg,'kg',1)}${tile('유지율',L.fat,P.fat,'%',2)}${tile('유단백',L.prot,P.prot,'%',2)}${tile('무지고형분',L.snf,P.snf,'%',2)}${tile('체세포',L.scc,P.scc,'천',0,true)}${tile('305일 유량',L.d305,P.d305,'kg',0)}
+    </div>
+    <h3 style="margin:.9em 0 .3em">번식성적</h3><div class="tiles">
+      ${tile('임신율',prc,pr(P),'%',0,false,prc==null?'':prc>=60?'ok':'warn')}${tile('수정 두수',L.serv,P.serv,'두')}${tile('임신 두수',L.preg,P.preg,'두')}${tile('평균 공태일',L.open,P.open,'일',0,true)}${tile('평균 착유일',L.mdim,P.mdim,'일')}${tile('분만 간격',L.ci,P.ci,'일',0,true)}
+    </div>
+    <h3 style="margin:.9em 0 .3em">추이 <span class="hint">(${sm.length}개월)</span></h3><div class="grid2">
+      <div class="panel" style="background:var(--bg)"><h2>경산·착유우 (두)</h2>${sl('gyeong')}${sl('milk')}</div>
+      <div class="panel" style="background:var(--bg)"><h2>임신 두수</h2>${sl('preg')}</div>
+      <div class="panel" style="background:var(--bg)"><h2>평균 유량 (kg)</h2>${sl('milkkg')}</div>
+      <div class="panel" style="background:var(--bg)"><h2>평균 공태일</h2>${sl('open')}</div>
+    </div></section>`;
 }
 function vHerd(){
   const rs=at(V.date),n=rs.length;
@@ -1906,6 +1934,22 @@ function farmList(sheets){
   }
   return null;
 }
+// 젖소개량사업소 '26개월 우군 검정성적 변화' 요약표: 머리글에 경산·임신 두수가 있는 시트를 검정월별로 읽는다. 파일에 목장코드가 없어 현재 선택 목장에 저장(S.sum).
+function parseSummary(sheets){
+  const norm=x=>String(x==null?'':x).replace(/\s/g,''),key=(h,...ks)=>h.findIndex(x=>{const s=norm(x);return ks.every(k=>s.includes(k))});
+  for(const rows of sheets)for(let i=0;i<Math.min(rows.length,15);i++){
+    const h=rows[i]||[];if(key(h,'경산')<0||key(h,'임신')<0)continue;
+    const cym=key(h,'검정월'),M={ym:cym>=0?cym:0,gyeong:key(h,'경산'),milk:key(h,'착유','두'),heifer:key(h,'미경산'),calv:key(h,'분만','두'),first:key(h,'초산','두'),milkkg:key(h,'유량'),fat:key(h,'유지'),prot:key(h,'단백'),snf:key(h,'고형'),scc:key(h,'체세포'),d305:key(h,'305'),serv:key(h,'수정'),preg:key(h,'임신'),open:key(h,'공태'),mdim:key(h,'착유','일'),mdry:key(h,'건유','일'),par:key(h,'평균','산'),ci:key(h,'분만','간격')};
+    const num=x=>{const n=parseFloat(String(x).replace(/,/g,''));return isFinite(n)?n:null},out=[];
+    for(const r of rows.slice(i+1)){
+      const ym=norm(r[M.ym]).replace(/\.0+$/,'');if(!/^\d{4}$/.test(ym))continue;
+      const o={ym};for(const k in M)if(k!=='ym'&&M[k]>=0)o[k]=num(r[M[k]]);
+      if(o.gyeong!=null)out.push(o);
+    }
+    if(out.length>=3)return out;
+  }
+  return null;
+}
 function importFarms(L){
   let add=0,had=0,bad=0;
   const g=(r,i)=>i>=0?String(r[i]??'').trim():'';
@@ -1927,6 +1971,9 @@ async function readUpload(f){
   else if(u[0]===0xD0&&u[1]===0xCF){try{sheets=xlsSheets(buf)}catch(e){throw new Error('이 .xls 파일을 읽지 못했습니다. 엑셀에서 열어 "다른 이름으로 저장 → Excel 통합 문서(*.xlsx)"로 저장한 뒤 다시 올려 주세요.')}}
   else{txt=decode(buf);sheets=/^\s*</.test(txt)?htmlSheets(txt):[textRows(txt)]}
   const FL=farmList(sheets);if(FL){importFarms(FL);return}
+  const SM=parseSummary(sheets);
+  if(SM){if(S.sample||!CUR){const m=$('#msg');if(m)m.textContent='요약표는 먼저 화면 위 "목장"에서 대상 목장을 고른 뒤 올려 주세요. (목장이 없으면 검정 개체 파일을 먼저 올려 등록하세요.)';return}
+    S.sum=SM;save();render();const m=$('#msg');if(m)m.textContent=`[${herdName()}] 26개월 요약 ${SM.length}개월분을 넣었습니다. "목장 대시보드" 탭에서 확인하세요.`;return;}
   if(txt!==null&&textRows(txt).some(c=>EV.includes(c[1]))){addRecords(txt);return} // breeding rows: fixed CSV format
   let best=null;
   for(const rows of sheets)for(let i=0;i<Math.min(rows.length,25);i++){
@@ -2030,7 +2077,7 @@ function decode(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf
 
 function render(){
   reindex();
-  if(!DATES.length&&V.tab!=='help'&&V.tab!=='mon')V.tab='data';
+  if(!DATES.length&&V.tab!=='help'&&V.tab!=='mon'&&V.tab!=='board')V.tab='data';
   const rs=at(V.date);
   $('#herd').innerHTML=HERDS.length?HERDS.map(h=>`<option value="${esc(h.code)}"${h.code===CUR?' selected':''}>${esc(h.name)}</option>`).join('')+(S.sample?'<option selected>예시 목장</option>':''):'<option>예시 목장</option>';
   $('#herd').disabled=!HERDS.length;
@@ -2040,7 +2087,7 @@ function render(){
   $('#date').innerHTML=DATES.slice().reverse().map(d=>`<option${d===V.date?' selected':''}>${d}</option>`).join('');
   document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===V.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const banner=S.sample&&V.tab!=='help'?'<div class="banner">지금 보이는 것은 예시 데이터입니다. 데이터 탭에서 우리 목장 검정성적을 올리면 예시는 지워지고 실제 기록으로 바뀝니다.</div>':'';
-  const fn={mon:vMon,sum:vSum,herd:vHerd,diag:vDiag,repro:vRepro,cow:vCow,trend:vTrend,cmp:vCmp,notice:vNotice,ration:vRation,data:vData,help:vHelp}[V.tab];
+  const fn={mon:vMon,sum:vSum,board:vBoard,herd:vHerd,diag:vDiag,repro:vRepro,cow:vCow,trend:vTrend,cmp:vCmp,notice:vNotice,ration:vRation,data:vData,help:vHelp}[V.tab];
   $('#view').innerHTML=banner+fn();
 }
 
@@ -2248,6 +2295,10 @@ console.assert(herdCode('NewEX11591160202611.xls')==='11591160'&&herdCode('NewEX
 {const D='2026-11-15',recs=[{d:D,id:'a'}],dry=[{d:D,id:'b'},{d:'2026-10-15',id:'c'}];
  const live=new Set([...recs.filter(r=>r.d===D).map(r=>r.id),...dry.filter(r=>r.d===D).map(r=>r.id)]);
  console.assert(live.size===2&&live.has('a')&&live.has('b')&&!live.has('c'),'번식 탭 경산우 = 그 달 로스터(착유@D + 건유@D)')}
+{const hdr=['검정월','','경산두수','착유두수','','','미경산두수','분만두수','초산두수','','','유량(kg)','','유지율','','단백율','','고형율','체세포','305일유량','','수정두수','','임신두수','','공태일수','','착유일수','건유일수','평균산차','분만간격'];
+ const row=(ym,gy,mk,pg,pa)=>[ym,'',gy,mk,'','',30,3,24,'','',36.6,'',4.1,'',3.3,'',8.8,96,12428,'',10,'',pg,'',134,'',221,58,pa,390];
+ const sm=parseSummary([[hdr,row('2609',65,59,38,2.1),row('2610',66,58,26,2.2),row('2611',67,55,31,2.2)]]);
+ console.assert(sm&&sm.length===3&&sm[2].ym==='2611'&&sm[2].gyeong===67&&sm[2].milk===55&&sm[2].preg===31&&sm[2].par===2.2&&sm[2].d305===12428,'요약표 파서')}
 {const M=guessCols(['관리번호','산차','분만일','유량(kg)','유지방 율(%)','유지방 량(kg)','유단백(%)','MUN','체세포(천/ml)','체세포 LS']);
  console.assert(M.id===0&&M.m===3&&M.f===4&&M.pr===6&&M.mun===7&&M.scc===8&&M.d===null,'excel header guess')}
 console.assert(toDate(25569+dn('2026-11-15'))==='2026-11-15'&&toDate('2026년 11월 5일')==='2026-11-05'&&toDate(20261115)==='2026-11-15','excel dates');
