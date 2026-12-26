@@ -825,9 +825,9 @@ function vRepro(){
     ['1차 수정 수태율',known.length?100*firstHit/known.length:NaN,'%','40% 이상',v=>v>=40,known.length,0],
     ['예상 분만간격',A(pg,c=>c.open)+280,'일','400일 이하',v=>v<=400,pg.length,0]]
     .map(([l,v,u,t,ok,n,dg])=>`<div class="tile ${isNaN(v)?'':ok(v)?'ok':'warn'}"><span>${l}</span><b>${isNaN(v)?'–':v.toFixed(dg)}</b><small>${u}</small><em>목표 ${t} · ${n}두 기준</em></div>`).join('');
-  // 임신율 = 임신우 ÷ 전체 소(착유우+건유우, 도태 제외). 건유우는 임신우로 봄
+  // 임신율 = 임신두수 ÷ 경산우(착유우+건유우, 도태·미경산 제외). 건유우는 임신우. DHI 기준 60%↑ 안정, 40%↓ 번식문제
   const pgN=cows.filter(c=>c.conc||c.status==='건유').length,pgR=cows.length?100*pgN/cows.length:NaN;
-  const prTile=`<div class="tile ${isNaN(pgR)?'':pgR>=50?'ok':'warn'}"><span>임신율</span><b>${isNaN(pgR)?'–':pgR.toFixed(0)}</b><small>%</small><em>목표 50% 이상 · 임신 ${pgN} / 전체 ${cows.length}두(건유 포함)</em></div>`;
+  const prTile=`<div class="tile ${isNaN(pgR)?'':pgR>=60?'ok':'warn'}"><span>임신율</span><b>${isNaN(pgR)?'–':pgR.toFixed(0)}</b><small>%</small><em>60% 이상 안정 · 40% 이하 번식문제 · 임신 ${pgN} / 경산우 ${cows.length}두</em></div>`;
   const ratio=(min,f,l)=>{const a=cows.filter(c=>c.D>min),k=a.filter(f).length;return `<tr><td>${l}</td><td class="num">${a.length?Math.round(100*k/a.length)+'%':'–'}</td><td class="num">${k} / ${a.length}두</td></tr>`};
   const cnt=['분만후','발정','수정','공태','임신','건유'].map(s=>`<span>${chip(s,ST[s])} <b>${cows.filter(c=>c.status===s).length}</b>두</span>`).join('');
   const lsv=c=>c.lastSv;
