@@ -1950,7 +1950,7 @@ function parseSummary(sheets){
   }
   return null;
 }
-// 요약표엔 목장명·코드가 없다(파일명 noname). 각 목장 개체 로스터의 최신월 경산두수와 대조해 어느 목장인지 찾는다.
+// 요약표엔 목장명·코드가 없다(이름은 jpeg 사진이라 앱이 못 읽음). 각 목장 개체의 최신월 검정성적(경산·착유·평균유량)과 대조해 — 비밀번호 맞추듯 모두 일치하면 그 목장으로 본다.
 function matchHerdBySummary(SM){
   const hits=[];
   for(const hd of HERDS){
@@ -1958,8 +1958,13 @@ function matchHerdBySummary(SM){
     if(!s||!Array.isArray(s.recs)||!s.recs.length)continue;
     const D=s.recs.reduce((a,r)=>r.d>a?r.d:a,''),ym=D.slice(2,4)+D.slice(5,7),row=SM.find(o=>o.ym===ym);
     if(!row||row.gyeong==null)continue;
-    const live=new Set([...s.recs.filter(r=>r.d===D).map(r=>r.id),...((s.dry||[]).filter(r=>r.d===D).map(r=>r.id))]);
-    if(Math.abs(live.size-row.gyeong)<=1)hits.push(hd.code);
+    const atD=s.recs.filter(r=>r.d===D),ids=new Set([...atD.map(r=>r.id),...((s.dry||[]).filter(r=>r.d===D).map(r=>r.id))]);
+    const milk=atD.filter(r=>+r.m>0),mk=milk.length,avg=mk?milk.reduce((a,r)=>a+(+r.m),0)/mk:0;
+    let ok=0,n=0;
+    n++;if(Math.abs(ids.size-row.gyeong)<=1)ok++;
+    if(row.milk!=null){n++;if(Math.abs(mk-row.milk)<=1)ok++}
+    if(row.milkkg!=null&&mk){n++;if(Math.abs(avg-row.milkkg)<=0.3)ok++}
+    if(n>=2&&ok===n)hits.push(hd.code); // 가능한 모든 항목이 일치해야(오배정 방지)
   }
   return hits.length===1?hits[0]:null;
 }
@@ -1997,7 +2002,7 @@ async function readUpload(f){
     const byName=matchHerdByName(f.name),bySum=byName?null:matchHerdBySummary(SM),match=byName||bySum,target=match||(!S.sample&&CUR?CUR:null);
     if(!target){const m=$('#msg');if(m)m.textContent='요약표의 목장을 찾지 못했습니다. 파일 이름을 목장 이름으로 바꾸거나, 화면 위 "목장"에서 대상 목장을 고른 뒤 다시 올려 주세요.';return}
     ensureHerd(target);S.sum=SM;save();render();
-    const m=$('#msg');if(m)m.textContent=`[${herdName()}] 26개월 요약 ${SM.length}개월분을 넣었습니다${byName?'(파일 이름으로 목장 배정)':bySum?'(경산두수로 목장 자동 배정)':''}. "목장 대시보드" 탭에서 확인하세요.`;return;}
+    const m=$('#msg');if(m)m.textContent=`[${herdName()}] 26개월 요약 ${SM.length}개월분을 넣었습니다${byName?'(파일 이름으로 목장 배정)':bySum?'(검정성적 대조로 목장 자동 배정)':''}. "목장 대시보드" 탭에서 확인하세요.`;return;}
   if(txt!==null&&textRows(txt).some(c=>EV.includes(c[1]))){addRecords(txt);return} // breeding rows: fixed CSV format
   let best=null;
   for(const rows of sheets)for(let i=0;i<Math.min(rows.length,25);i++){
