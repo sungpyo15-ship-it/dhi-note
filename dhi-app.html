@@ -814,13 +814,10 @@ function reproPanel(id){
 function vRepro(){
   if(!S.ev.length)return `<section class="panel"><h2>번식 분석</h2><p>번식 기록이 없습니다. 데이터 탭에서 분만·발정·수정·임신 기록을 올려 주세요.</p></section>`;
   const REF=refDate(true),R0=dn(REF),since=d=>R0-dn(d);
-  const ids=[...new Set([...S.recs.map(r=>r.id),...S.ev.map(e=>e.id)])].sort(byId);
-  // 경산우 = 현재 재고만. 누적된 과거 개체(판 소·폐사우)를 빼려고, 최근 활동(검정·건유·수정 등)이 75일 이내인 개체만 현재 우군으로 봄.
-  // shortcut: 75일 고정 창(검정 월 1회 + 건유기 감안). 검정 주기가 크게 바뀌면 조정.
-  const LT=DATES.filter(d=>dn(d)<=R0).pop()||REF,lo=dn(LT)-75,seen=new Map();
-  for(const r of S.recs)if(r.d<=LT){const v=seen.get(r.id)||0;if(dn(r.d)>v)seen.set(r.id,dn(r.d))}
-  for(const e of S.ev)if(e.d<=REF){const v=seen.get(e.id)||0;if(dn(e.d)>v)seen.set(e.id,dn(e.d))}
-  const cows=ids.map(id=>rep(id,REF)).filter(c=>c&&c.status!=='도태'&&(seen.get(c.id)||0)>=lo);
+  // 경산우 = 선택 검정월 그 달 로스터(착유우 recs@D + 건유우 S.dry@D). 개량사업소 공식 경산두수와 일치.
+  const D=DATES.filter(d=>dn(d)<=R0).pop()||REF;
+  const live=new Set([...S.recs.filter(r=>r.d===D).map(r=>r.id),...(S.dry||[]).filter(r=>r.d===D).map(r=>r.id)]);
+  const cows=[...live].sort(byId).map(id=>rep(id,REF)).filter(c=>c&&c.status!=='도태');
   const A=(a,f)=>a.length?avg(a,f):NaN;
   const fs=cows.filter(c=>c.sv.length),pg=cows.filter(c=>c.conc);
   const known=fs.filter(c=>c.conc||c.cnt>1||c.status==='공태'),firstHit=known.filter(c=>c.conc&&c.conc.d===c.sv[0].d).length;
@@ -1730,7 +1727,7 @@ function parseCSV(txt){
 }
 function toCSV(){return ['검정일,개체번호,산차,분만일,유량,유지방,유단백,MUN,체세포',...S.recs.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:byId(a.id,b.id)).map(r=>[r.d,r.id,r.p,r.cd,r.m,r.f,r.pr,r.mun,r.scc].join(',')),'','개체번호,구분,일자',...S.ev.slice().sort((a,b)=>byId(a.id,b.id)||(a.d<b.d?-1:1)).map(e=>[e.id,e.t,e.d,...(e.n?[e.n]:[])].join(','))].join('\n')}
 function addRecords(txt){const {ok,err,ev}=parseCSV(txt);mergeRecords(ok,ev,err)}
-function mergeRecords(ok,ev,err,note){
+function mergeRecords(ok,ev,err,note,dryrows){
   const msg=$('#msg');
   if(!ok.length&&!ev.length){msg.textContent='추가할 행이 없습니다.'+(err.length?'\n'+err.slice(0,8).join('\n'):'');return}
   const wasSample=S.sample;
@@ -1739,6 +1736,7 @@ function mergeRecords(ok,ev,err,note){
   const m=new Map(S.recs.map(r=>[r.d+'|'+r.id,r]));for(const r of ok)m.set(r.d+'|'+r.id,r);
   const e=new Map(S.ev.map(x=>[x.id+'|'+x.t+'|'+x.d,x]));for(const x of ev)e.set(x.id+'|'+x.t+'|'+x.d,x);
   S.recs=[...m.values()];S.ev=[...e.values()];
+  if(dryrows&&dryrows.length){const dm=new Map((S.dry||[]).map(x=>[x.d+'|'+x.id,x]));for(const x of dryrows)dm.set(x.d+'|'+x.id,x);S.dry=[...dm.values()]}
   const newLast=S.recs.reduce((a,r)=>r.d>a?r.d:a,'');
   if(newLast&&newLast>prevLast)S.up=todayStr(); // 새 검정일이 처음 들어온 날만 기록(재다운로드는 유지)
   save();reindex();V.date=DATES[DATES.length-1]||null;render();
@@ -1952,7 +1950,7 @@ async function readUpload(f){
 // Known 목장 번호 → straight in. New or missing number → ask the 목장 name once (V.pend panel), then remember number ↔ name.
 function finishImport(I,R){
   const known=I.code&&HERDS.find(h=>h.code===I.code||(h.alias||[]).includes(I.code));
-  if(known){ensureHerd(known.code);mergeRecords(R.ok,R.ev,R.err,importNote(R));return}
+  if(known){ensureHerd(known.code);mergeRecords(R.ok,R.ev,R.err,importNote(R),R.dryrows);return}
   const nameCol=I.heads.findIndex(h=>normH(h)==='명호'),cnt={};
   if(nameCol>=0)for(const r of I.data){const w=String(r[nameCol]??'').trim().split(/\s+/)[0];if(w&&!/\d/.test(w))cnt[w]=(cnt[w]||0)+1}
   const guess=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]; // e.g. 명호 "입지 398" → "입지"
@@ -1983,7 +1981,14 @@ function convertImp(I){
     const why=!d?'검정일이 없습니다':!cd?'분만일(또는 비유일수)이 없습니다':!(o.p>=1)?'산차가 없습니다':[o.m,o.f,o.pr,o.mun,o.scc].some(x=>!isFinite(x))||o.pr<=0?'숫자가 아닌 값이 있습니다':dn(cd)>dn(d)?'분만일이 검정일보다 늦습니다':'';
     if(why)err.push(`${o.id}: ${why}`);else ok.push(o);
   }
-  return{ok,err,skip,big,dry,ev:impEvents(I,cand)};
+  // 건유우(유량0)도 그 달 우군 로스터에 포함(개량사업소 경산우 = 착유+건유). 밀크 수치는 없으니 두수 집계용으로만 저장.
+  const dryrows=[];
+  for(const r of cand){
+    if(num(g(r,'m'))>0)continue;
+    const d=M.d!=null?toDate(g(r,'d')):normDate(I.date),cd=M.cd!=null?toDate(g(r,'cd')):null;
+    if(d&&cd&&dn(cd)<=dn(d))dryrows.push({d,id:String(g(r,'id')).trim().replace(/\.0+$/,''),cd});
+  }
+  return{ok,err,skip,big,dry,dryrows,ev:impEvents(I,cand)};
 }
 // Breeding events from DHI columns (pattern seen in 개량사업소 files):
 // 공태일수 = 최종수정일 − 분만일 only for confirmed-pregnant cows, 0 otherwise; 분만후첫수정일까지일수 counts the calving day (+1).
@@ -2130,7 +2135,7 @@ $('#view').addEventListener('click',async e=>{
     if(target){ // file had no or a different number: put it into the chosen 목장 and remember this number too
       ensureHerd(target);if(P.I.code){const h=HERDS.find(x=>x.code===target);h.alias=[...new Set([...(h.alias||[]),P.I.code])];saveHerds()}
     }else{const info=readHerdFields('p'),code=P.I.code||'h'+Date.now().toString(36);ensureHerd(code,name);Object.assign(HERDS.find(x=>x.code===code),info);saveHerds()}
-    mergeRecords(P.R.ok,P.R.ev,P.R.err,(target?'':`"${name}" 목장을 등록했습니다. `)+importNote(P.R));resumeQueue(true);return;
+    mergeRecords(P.R.ok,P.R.ev,P.R.err,(target?'':`"${name}" 목장을 등록했습니다. `)+importNote(P.R),P.R.dryrows);resumeQueue(true);return;
   }
   if(t.dataset.del){if(armed(t,'한 번 더 누르면 삭제')){S.recs=S.recs.filter(r=>r.d!==t.dataset.del);save();render()}return}
   if(t.id==='logout'){localStorage.removeItem(AKEY);location.reload();return}
@@ -2236,6 +2241,13 @@ console.assert(herdCode('NewEX11591160202611.xls')==='11591160'&&herdCode('NewEX
 {const ev=impEvents({heads:['단축명호','최근분만일','최종수정일자','촤종수정횟수','공태일수','분만후첫수정일까지일수','최근건유일','검정일'],M:{id:0,cd:1,d:7}},[['7','20260101','20260401','3','90','61','','20261115']]);
  const keep=S;S={recs:[],ev};const c=rep('7','2026-11-15');S=keep;
  console.assert(ev.length===4&&ev[1].d==='2026-03-02'&&c.status==='임신'&&c.nServ===3&&c.open===90,'excel breeding events')}
+{const I={M:{id:0,p:1,cd:2,d:3,m:4,f:5,pr:6,mun:7,scc:8},heads:['id','p','cd','d','m','f','pr','mun','scc'],date:'2026-11-15',
+  data:[['101','2','20260801','20261115','30','4','3.2','14','100'],['102','3','20260901','20261115','0','0','0','0','0']]};
+ const R=convertImp(I);
+ console.assert(R.ok.length===1&&R.ok[0].id==='101'&&R.dryrows.length===1&&R.dryrows[0].id==='102'&&R.dryrows[0].cd==='2026-09-01','건유우(유량0)를 로스터로 분리')}
+{const D='2026-11-15',recs=[{d:D,id:'a'}],dry=[{d:D,id:'b'},{d:'2026-10-15',id:'c'}];
+ const live=new Set([...recs.filter(r=>r.d===D).map(r=>r.id),...dry.filter(r=>r.d===D).map(r=>r.id)]);
+ console.assert(live.size===2&&live.has('a')&&live.has('b')&&!live.has('c'),'번식 탭 경산우 = 그 달 로스터(착유@D + 건유@D)')}
 {const M=guessCols(['관리번호','산차','분만일','유량(kg)','유지방 율(%)','유지방 량(kg)','유단백(%)','MUN','체세포(천/ml)','체세포 LS']);
  console.assert(M.id===0&&M.m===3&&M.f===4&&M.pr===6&&M.mun===7&&M.scc===8&&M.d===null,'excel header guess')}
 console.assert(toDate(25569+dn('2026-11-15'))==='2026-11-15'&&toDate('2026년 11월 5일')==='2026-11-05'&&toDate(20261115)==='2026-11-15','excel dates');
