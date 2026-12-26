@@ -100,7 +100,7 @@ svg{display:block;width:100%;height:auto;max-width:100%}
 .band{fill:var(--good-soft)} .grid{stroke:var(--line);stroke-width:1}
 .ln{fill:none;stroke:var(--data);stroke-width:2;stroke-linejoin:round}
 .pt{fill:var(--data)} .pt.end{stroke:var(--surface);stroke-width:2}
-.lbl{fill:var(--muted);font-size:11px;font-family:var(--mono)}
+.lbl{fill:var(--muted);font-size:11px;font-family:var(--mono);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
 .refl{fill:none;stroke:var(--ref);stroke-width:1.4;stroke-dasharray:5 4}
 .thr{stroke:var(--warn);stroke-width:1.2;stroke-dasharray:3 4}
 .l0{stroke:var(--data);fill:var(--data)} .l1{stroke:var(--leaf);fill:var(--leaf)} .l2{stroke:var(--ref);fill:var(--ref)}
@@ -125,7 +125,7 @@ td.low{color:var(--lowc);background:var(--low-soft);font-weight:600}
 .tile.ok b{color:var(--good)} .tile.warn b{color:var(--warn)}
 .kv{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;margin:0 0 10px}
 .kv b{font-family:var(--mono)}
-.dlbl{fill:var(--muted);font-size:9px;font-family:var(--mono);pointer-events:none}
+.dlbl{fill:var(--ink);font-size:9.5px;font-weight:500;font-family:var(--mono);pointer-events:none;paint-order:stroke;stroke:var(--surface);stroke-width:2.6px;stroke-linejoin:round;opacity:.9}
 .zone{fill:var(--data-soft)}
 .cowbtn.sm{padding:1px 5px;font-size:.76rem}
 td.cell{white-space:normal;text-align:left;vertical-align:top;min-width:140px}
@@ -242,7 +242,6 @@ table{font-size:.95rem}th{font-size:.84rem}
     <button data-tab="cmp">우군 유량·전월 비교</button>
     <button data-tab="notice">농가 알림</button>
     <button data-tab="ration">배합비</button>
-    <button data-tab="feeder">자동급이기</button>
     <button data-tab="data">데이터</button>
     <button data-tab="help">사용법</button>
   </nav>
@@ -647,11 +646,11 @@ function scat(rs,o){
   const pts=rs.map(r=>({r,cx:+x(o.x(r)),cy:+y(o.y(r))}));
   for(const p of pts)g+=`<circle class="dot pp${PC(p.r)}" data-cow="${esc(p.r.id)}" cx="${p.cx}" cy="${p.cy}" r="5"><title>${esc(p.r.id)} · ${p.r.p}산 · ${dim(p.r)}일 · ${o.tip(p.r)}</title></circle>`;
   // Label placement: try six spots around each dot; skip the label if all collide (the dot keeps its tooltip).
-  const taken=pts.map(p=>({x:p.cx-5,y:p.cy-5,w:10,h:10})),hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+  const taken=pts.map(p=>({x:p.cx-6,y:p.cy-6,w:12,h:12})),hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
   let hidden=0;
   for(const p of pts){
     const t=String(p.r.id),lw=t.length*5.6;
-    const spot=[[6,-13],[6,2],[-6-lw,-13],[-6-lw,2],[-lw/2,-17],[-lw/2,7]].map(([dx,dy])=>({x:p.cx+dx,y:p.cy+dy,w:lw,h:9}))
+    const spot=[[6,-13],[6,2],[-6-lw,-13],[-6-lw,2],[-lw/2,-17],[-lw/2,7]].map(([dx,dy])=>({x:p.cx+dx,y:p.cy+dy,w:lw+4,h:11}))
       .find(b=>b.x>=L&&b.x+b.w<=w-2&&b.y>=2&&b.y+b.h<=h-B&&!taken.some(o=>hit(o,b)));
     if(!spot){hidden++;continue}
     taken.push(spot);g+=`<text class="dlbl" x="${spot.x.toFixed(1)}" y="${(spot.y+8).toFixed(1)}">${esc(t)}</text>`;
@@ -824,13 +823,13 @@ function rep(id,REF){
     open:conc?dn(conc.d)-dn(cd):null,due:conc?ds(dn(conc.d)+280):null,dryDue:conc?ds(dn(conc.d)+220):null};
 }
 function bars(items){
-  const w=680,h=210,L=34,R=8,Tp=18,B=30,max=Math.max(1,...items.map(i=>i.v)),bw=(w-L-R)/items.length,y=v=>Tp+(h-Tp-B)*(1-v/max);
+  const dense=items.length>8,w=680,h=dense?226:210,L=34,R=8,Tp=18,B=dense?48:30,max=Math.max(1,...items.map(i=>i.v)),bw=(w-L-R)/items.length,y=v=>Tp+(h-Tp-B)*(1-v/max);
   let g=`<line class="grid" x1="${L}" x2="${w-R}" y1="${h-B}" y2="${h-B}"/>`;
   const st=Math.max(1,Math.round(niceStep(max/4)));
   for(let v=st;v<=max;v+=st)g+=`<line class="grid" x1="${L}" x2="${w-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="lbl" x="${L-6}" y="${(y(v)+4).toFixed(1)}" text-anchor="end">${v}</text>`;
   items.forEach((it,i)=>{const x0=L+i*bw+bw*0.18,cx=(L+i*bw+bw/2).toFixed(1);
     if(it.v)g+=`<rect class="bar${it.fut?' fut':''}" x="${x0.toFixed(1)}" y="${y(it.v).toFixed(1)}" width="${(bw*0.64).toFixed(1)}" height="${(h-B-y(it.v)).toFixed(1)}"><title>${it.l} ${it.v}두</title></rect><text class="lbl" x="${cx}" y="${(y(it.v)-4).toFixed(1)}" text-anchor="middle">${it.v}</text>`;
-    g+=`<text class="lbl" x="${cx}" y="${h-B+16}" text-anchor="middle">${it.l}</text>`});
+    {const Y=h-B+(dense?11:16);g+=dense?`<text class="lbl" x="${cx}" y="${Y}" text-anchor="end" transform="rotate(-45 ${cx} ${Y})" style="font-size:9.5px">${it.l}</text>`:`<text class="lbl" x="${cx}" y="${Y}" text-anchor="middle">${it.l}</text>`}});
   return `<svg viewBox="0 0 ${w} ${h}" role="img">${g}</svg>`;
 }
 function reproPanel(id){
@@ -1694,49 +1693,6 @@ function duePanel(){
     ${unk?`<p class="hint">평소 검정일을 아직 모르는 목장 ${unk}곳은 목록에 나오지 않습니다. 자료를 한 번 올리거나, 목장 정보에서 '평소 검정일'을 넣어 주세요.</p>`:''}
     <p class="hint">사이트에서 직접 로그인해 파일을 받은 뒤, 아래 '검정성적 올리기'에 한꺼번에 끌어다 놓으면 목장별로 들어가고 이 목록에서 빠집니다.</p></section>`;
 }
-// ---- 자동급이기 개체별 사료량 셋팅 (밀코 사료 권장량 방식) ----
-// TMR은 우군 평균, 개체 유량차는 자동급이기 농후사료 가감으로 보정.
-const FEEDKEY='dhi-note-feeder';
-function getFeeder(){const all=loadJSON(FEEDKEY,{});return {cdm:88,...(all[CUR||'_']||{})}}
-function saveFeeder(o){const all=loadJSON(FEEDKEY,{});all[CUR||'_']=o;try{localStorage.setItem(FEEDKEY,JSON.stringify(all))}catch(e){}}
-// 유량대별 농후사료(건물) 비율: 밀코 기준 저능력 <30kg 27.5%, 30~40kg 34.5%, 고능력 >40kg 37%
-function concRatio(milk){return milk<30?0.275:milk<=40?0.345:0.37}
-function feederRows(f){
-  const tmr=+f.tmr||0,moist=+f.moist||0,conc=+f.conc||0,cdm=Math.max(1,+f.cdm||88);
-  const tmrDM=tmr*(1-moist/100),tmrConcDM=tmrDM*conc/100; // 우군 평균 TMR이 공급하는 농후사료 건물 kg
-  return at(V.date).filter(r=>+r.m>0).map(r=>{
-    const milk=+r.m||0,dmi=8.9+0.406*milk; // 지침1 표12 유량별 건물섭취량 선형근사
-    const ratio=Math.min(concRatio(milk),0.60); // 농후사료 건물 최대 60% 상한
-    const targetConcDM=dmi*ratio,topDM=Math.max(0,targetConcDM-tmrConcDM);
-    const topAF=Math.round(topDM/(cdm/100)*10)/10; // 자동급이기 추가 농후사료 원물 kg(0.1 반올림)
-    return {id:r.id,p:r.p,milk,dmi,ratio,topAF,tmrConcDM};
-  }).sort((a,b)=>byId(a.id,b.id));
-}
-function feederCSV(){
-  const rows=feederRows(getFeeder());
-  const head='개체번호,유량(kg),자동급이기사료량(kg)';
-  const body=rows.map(r=>`${r.id},${r.milk},${r.topAF}`).join('\r\n');
-  saveText(`자동급이기_${S.sample?'예시':herdName()}_${V.date||''}.csv`,'\ufeff'+head+'\r\n'+body,'text/csv;charset=utf-8');
-}
-function vFeeder(){
-  if(!DATES.length)return `<section class="panel"><h2>자동급이기</h2><p>검정 자료가 없습니다. 데이터 탭에서 검정 엑셀을 올리면, 개체 유량으로 자동급이기 사료량을 산정합니다.</p></section>`;
-  const f=getFeeder(),rows=feederRows(f);
-  const n=(attr,v,ph,wd=90)=>`<input class="btn" style="width:${wd}px;text-align:right" type="number" min="0" step="0.1" ${attr} value="${v??''}" placeholder="${ph}">`;
-  const totAF=rows.reduce((s,r)=>s+r.topAF,0),over=rows.filter(r=>r.ratio>=0.60).length;
-  const body=rows.map(r=>`<tr><td>${esc(r.id)}</td><td class="num">${r.p??'–'}</td><td class="num">${r.milk}</td><td class="num">${f1(r.dmi)}</td><td class="num">${Math.round(r.ratio*100)}%</td><td class="num"><b>${f1(r.topAF)}</b></td></tr>`).join('');
-  return `<section class="panel"><h2>자동급이기 사료 셋팅 <span class="hint">${S.sample?'예시 목장':esc(herdName())} · ${V.date} 검정 · 착유우 ${rows.length}두</span></h2>
-    <p class="hint">TMR은 우군 평균으로 급여하고, 개체별 유량 차이는 자동급이기 농후사료 가감으로 보정합니다(밀코 사료 권장량 방식). 농후사료 건물 비율 최대 60% 상한.</p>
-    <div class="row">
-      <label class="field">TMR 급여량 kg/두${n('data-ftmr',f.tmr,'예 45')}</label>
-      <label class="field">TMR 수분 %${n('data-fmoist',f.moist,'예 50',70)}</label>
-      <label class="field">TMR 농후사료 비율 %${n('data-fconc',f.conc,'건물 기준 예 45',70)}</label>
-      <label class="field">농후사료 건물 %${n('data-fcdm',f.cdm,'88',70)}</label>
-    </div>
-    <p class="kv" style="margin-top:8px"><span>TMR 공급 농후(건물) <b>${f1((+f.tmr||0)*(1-(+f.moist||0)/100)*(+f.conc||0)/100)}</b> kg/두</span><span>자동급이기 합계 <b>${f1(totAF)}</b> kg/일</span>${over?`<span style="color:var(--accent)">60% 상한 적용 ${over}두</span>`:''}</p>
-    <div class="row" style="margin:8px 0"><button class="btn primary" id="feedcsv">개체별 사료량 CSV 내려받기</button></div>
-    <div class="tbl"><table><thead><tr><th>개체</th><th>산차</th><th>유량 kg</th><th>건물섭취 kg</th><th>농후비율</th><th>자동급이기 kg</th></tr></thead><tbody>${body||'<tr><td colspan="6">착유우가 없습니다.</td></tr>'}</tbody></table></div>
-    <details class="note"><summary>계산 기준</summary>건물섭취량 = 8.9 + 0.406 × 유량 (낙농사양관리지침 표12 근사). 농후사료 건물비율 = 유량 &lt;30kg 27.5%, 30~40kg 34.5%, &gt;40kg 37%, 최대 60%. 자동급이기 사료량 = (개체 목표 농후 건물 − TMR 공급 농후 건물) ÷ 농후사료 건물% × 100. 음수는 0으로 처리합니다. 정밀 사양·영양분석이 아니라 유량별 급여량 산정입니다.</details></section>`;
-}
 function vData(){
   const months=DATES.slice().reverse().map(d=>`<tr><td class="num">${d}</td><td class="num">${at(d).length}두</td><td><button class="btn danger" data-del="${d}">이 달 삭제</button></td></tr>`).join('');
   return `${APPROVE_URL&&approval().admin?'<section class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0">관리자</h2><p class="hint" style="margin:2px 0 0">사용 승인 요청을 보고 승인·거절합니다.</p></div><a class="btn primary" href="admin.html" style="text-decoration:none">관리자 화면 열기</a></section>':''}${duePanel()}<div class="grid2">
@@ -2164,7 +2120,7 @@ function render(){
   $('#date').innerHTML=DATES.slice().reverse().map(d=>`<option${d===V.date?' selected':''}>${d}</option>`).join('');
   document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===V.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const banner=S.sample&&V.tab!=='help'?'<div class="banner">지금 보이는 것은 예시 데이터입니다. 데이터 탭에서 우리 목장 검정성적을 올리면 예시는 지워지고 실제 기록으로 바뀝니다.</div>':'';
-  const fn={mon:vMon,sum:vSum,herd:vHerd,diag:vDiag,repro:vRepro,cow:vCow,trend:vTrend,cmp:vCmp,notice:vNotice,ration:vRation,feeder:vFeeder,data:vData,help:vHelp}[V.tab]||vMon;
+  const fn={mon:vMon,sum:vSum,herd:vHerd,diag:vDiag,repro:vRepro,cow:vCow,trend:vTrend,cmp:vCmp,notice:vNotice,ration:vRation,data:vData,help:vHelp}[V.tab]||vMon;
   $('#view').innerHTML=banner+fn();
 }
 
@@ -2188,9 +2144,6 @@ $('#view').addEventListener('input',e=>{if(e.target.id==='ntext'){V.ntext=e.targ
   else if(e.target.id==='rpickq'){V.rpickq=e.target.value;const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.pickitem').forEach(b=>{b.style.display=(!q||b.dataset.nm.includes(q))?'block':'none'})}});
 $('#view').addEventListener('change',e=>{
   const t=e.target;
-  if(t.dataset.ftmr!=null||t.dataset.fmoist!=null||t.dataset.fconc!=null||t.dataset.fcdm!=null){
-    const f=getFeeder(),v=parseFloat(t.value),k=t.dataset.ftmr!=null?'tmr':t.dataset.fmoist!=null?'moist':t.dataset.fconc!=null?'conc':'cdm';
-    f[k]=v>=0?v:undefined;saveFeeder(f);render();return}
   if(t.dataset.rcows!=null){const r=getRation(),v=parseInt(t.value,10);r.cows=v>0?v:undefined;saveRation(r);render();return}
   if(t.dataset.rvstep!=null){const r=getRation(),v=parseInt(t.value,10);r.vstep=v>0?v:undefined;saveRation(r);render();return}
   if(t.dataset.rvspan!=null){const r=getRation(),v=parseInt(t.value,10);r.vspan=v>=0?v:undefined;saveRation(r);render();return}
@@ -2242,7 +2195,6 @@ $('#view').addEventListener('click',async e=>{
   if(t.dataset.rpickkind){V.rpickkind=t.dataset.rpickkind;render();const s=$('#rpickq');if(s)s.focus();return}
   if(t.dataset.rpicksel!=null){const r=getRation();if(V.rpick!=null&&r.rows[V.rpick]){r.rows[V.rpick].name=t.dataset.rpicksel;saveRation(r)}V.rpick=null;render();return}
   if(t.dataset.go){const g=t.dataset.go;if(g==='scc'){V.tab='trend';V.trend='scc';V.sort='val'}else{V.tab=g;if(g==='cmp')V.csort='id'}render();window.scrollTo(0,0);return}
-  if(t.id==='feedcsv'){feederCSV();return}
   if(t.id==='add'){const txt=$('#csv').value;if(txt.trim())addRecords(txt);else $('#msg').textContent='붙여넣은 내용이 없습니다.';return}
   if(t.id==='fsconnect'){fsConnect();return}
   if(t.id==='fsscan'){fsScan(true);return}
