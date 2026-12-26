@@ -1963,6 +1963,14 @@ function matchHerdBySummary(SM){
   }
   return hits.length===1?hits[0]:null;
 }
+// 요약 파일명을 목장명으로 바꿔 받으면, 파일명에서 목장을 찾는다(확장자·(1)·날짜·'목장'·공백 무시).
+function herdKey(s){return String(s||'').replace(/\.[^.]+$/,'').replace(/\s*\(\d+\)\s*$/,'').replace(/\d{6,8}/g,'').replace(/목장/g,'').replace(/\s+/g,'').trim()}
+function matchHerdByName(fname){
+  const k=herdKey(fname);if(k.length<2)return null;
+  const hits=HERDS.filter(h=>{const n=herdKey(h.name);
+    return (n&&(n===k||n.includes(k)||k.includes(n)))||(h.alias||[]).some(a=>{const x=herdKey(a);return x&&(x===k||k.includes(x)||x.includes(k))})});
+  return hits.length===1?hits[0].code:null;
+}
 function importFarms(L){
   let add=0,had=0,bad=0;
   const g=(r,i)=>i>=0?String(r[i]??'').trim():'';
@@ -1986,10 +1994,10 @@ async function readUpload(f){
   const FL=farmList(sheets);if(FL){importFarms(FL);return}
   const SM=parseSummary(sheets);
   if(SM){
-    const match=matchHerdBySummary(SM),target=match||(!S.sample&&CUR?CUR:null);
-    if(!target){const m=$('#msg');if(m)m.textContent='요약표의 목장을 자동으로 찾지 못했습니다(검정 개체 자료가 있어야 대조 가능). 화면 위 "목장"에서 대상 목장을 고른 뒤 다시 올려 주세요.';return}
+    const byName=matchHerdByName(f.name),bySum=byName?null:matchHerdBySummary(SM),match=byName||bySum,target=match||(!S.sample&&CUR?CUR:null);
+    if(!target){const m=$('#msg');if(m)m.textContent='요약표의 목장을 찾지 못했습니다. 파일 이름을 목장 이름으로 바꾸거나, 화면 위 "목장"에서 대상 목장을 고른 뒤 다시 올려 주세요.';return}
     ensureHerd(target);S.sum=SM;save();render();
-    const m=$('#msg');if(m)m.textContent=`[${herdName()}] 26개월 요약 ${SM.length}개월분을 넣었습니다${match?'(경산두수로 목장 자동 배정)':''}. "목장 대시보드" 탭에서 확인하세요.`;return;}
+    const m=$('#msg');if(m)m.textContent=`[${herdName()}] 26개월 요약 ${SM.length}개월분을 넣었습니다${byName?'(파일 이름으로 목장 배정)':bySum?'(경산두수로 목장 자동 배정)':''}. "목장 대시보드" 탭에서 확인하세요.`;return;}
   if(txt!==null&&textRows(txt).some(c=>EV.includes(c[1]))){addRecords(txt);return} // breeding rows: fixed CSV format
   let best=null;
   for(const rows of sheets)for(let i=0;i<Math.min(rows.length,25);i++){
@@ -2315,6 +2323,7 @@ console.assert(herdCode('NewEX11591160202611.xls')==='11591160'&&herdCode('NewEX
  const row=(ym,gy,mk,pg,pa)=>[ym,'',gy,mk,'','',30,3,24,'','',36.6,'',4.1,'',3.3,'',8.8,96,12428,'',10,'',pg,'',134,'',221,58,pa,390];
  const sm=parseSummary([[hdr,row('2609',65,59,38,2.1),row('2610',66,58,26,2.2),row('2611',67,55,31,2.2)]]);
  console.assert(sm&&sm.length===3&&sm[2].ym==='2611'&&sm[2].gyeong===67&&sm[2].milk===55&&sm[2].preg===31&&sm[2].par===2.2&&sm[2].d305===12428,'요약표 파서')}
+console.assert(herdKey('입지목장 (1).xlsx')==='입지'&&herdKey('태석202611.xls')==='태석'&&herdKey('noname.xlsx')==='noname','파일명 목장키 정규화');
 {const M=guessCols(['관리번호','산차','분만일','유량(kg)','유지방 율(%)','유지방 량(kg)','유단백(%)','MUN','체세포(천/ml)','체세포 LS']);
  console.assert(M.id===0&&M.m===3&&M.f===4&&M.pr===6&&M.mun===7&&M.scc===8&&M.d===null,'excel header guess')}
 console.assert(toDate(25569+dn('2026-11-15'))==='2026-11-15'&&toDate('2026년 11월 5일')==='2026-11-05'&&toDate(20261115)==='2026-11-15','excel dates');
