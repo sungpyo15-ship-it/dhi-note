@@ -848,17 +848,17 @@ function vRepro(){
   const cows=[...live].sort(byId).map(id=>rep(id,REF)).filter(c=>c&&c.status!=='도태');
   const A=(a,f)=>a.length?avg(a,f):NaN;
   const fs=cows.filter(c=>c.sv.length),pg=cows.filter(c=>c.conc);
-  const known=fs.filter(c=>c.conc||c.cnt>1||c.status==='공태'),firstHit=known.filter(c=>c.conc&&c.conc.d===c.sv[0].d).length;
+  const known=fs.filter(c=>c.conc||c.cnt>1||c.status==='공태'),firstHit=known.filter(c=>c.conc&&c.conc.d===c.sv[0].d).length,within3=known.filter(c=>c.conc&&c.nServ<=3).length;
   const kpi=[['분만~첫 수정',A(fs,c=>dn(c.sv[0].d)-dn(c.cd)),'일','80일 이하',v=>v<=80,fs.length,0],
-    ['평균 공태일',A(pg,c=>c.open),'일','130일 이하',v=>v<=130,pg.length,0],
+    ['평균 공태일',A(pg,c=>c.open),'일','75일 이하',v=>v<=75,pg.length,0],
     ['수태당 수정횟수',A(pg,c=>c.nServ),'회','2.0회 이하',v=>v<=2,pg.length,1],
-    ['1차 수정 수태율',known.length?100*firstHit/known.length:NaN,'%','40% 이상',v=>v>=40,known.length,0],
+    ['1차 수정 수태율',known.length?100*firstHit/known.length:NaN,'%','50% 이상',v=>v>=50,known.length,0],
+    ['3회까지 수태율',known.length?100*within3/known.length:NaN,'%','75% 이상',v=>v>=75,known.length,0],
     ['예상 분만간격',A(pg,c=>c.open)+280,'일','400일 이하',v=>v<=400,pg.length,0]]
     .map(([l,v,u,t,ok,n,dg])=>`<div class="tile ${isNaN(v)?'':ok(v)?'ok':'warn'}"><span>${l}</span><b>${isNaN(v)?'–':v.toFixed(dg)}</b><small>${u}</small><em>목표 ${t} · ${n}두 기준</em></div>`).join('');
   // 임신율 = 임신두수 ÷ 경산우(착유우+건유우, 도태·미경산 제외). 건유우는 임신우. DHI 기준 60%↑ 안정, 40%↓ 번식문제
   const pgN=cows.filter(c=>c.conc||c.status==='건유').length,pgR=cows.length?100*pgN/cows.length:NaN;
   const prTile=`<div class="tile ${isNaN(pgR)?'':pgR>=60?'ok':'warn'}"><span>임신율</span><b>${isNaN(pgR)?'–':pgR.toFixed(0)}</b><small>%</small><em>60% 이상 안정 · 40% 이하 번식문제 · 임신 ${pgN} / 경산우 ${cows.length}두</em></div>`;
-  const ratio=(min,f,l)=>{const a=cows.filter(c=>c.D>min),k=a.filter(f).length;return `<tr><td>${l}</td><td class="num">${a.length?Math.round(100*k/a.length)+'%':'–'}</td><td class="num">${k} / ${a.length}두</td></tr>`};
   const cnt=['분만후','발정','수정','공태','임신','건유'].map(s=>`<span>${chip(s,ST[s])} <b>${cows.filter(c=>c.status===s).length}</b>두</span>`).join('');
   const lsv=c=>c.lastSv;
   const G=[['분만 예정 (30일 이내)','warn',cows.filter(c=>c.due&&dn(c.due)-R0<=30),c=>`예정 ${c.due}`,'분만실을 준비하고 분만 전 3주 사양(전환기)을 확인하세요.'],
@@ -883,7 +883,12 @@ function vRepro(){
       <td>${chip(c.status,ST[c.status]||'nt')}</td><td class="num${c.open>150?' bad':''}">${c.open??'–'}</td><td class="num">${c.due||'–'}</td><td class="num">${c.dryDue||'–'}</td></tr>`}).join('');
   return `<section class="panel"><h2>번식 성적 <span class="hint">기준일 ${REF} · ${cows.length}두</span></h2><div class="tiles">${prTile}${kpi}</div>
     <p class="kv" style="margin-top:14px">${cnt}</p>
-    <div class="tbl"><table style="max-width:520px"><tbody>${ratio(90,c=>c.sv.length,'분만 90일 초과 1차 수정우 비율')}${ratio(120,c=>c.conc,'분만 120일 초과 임신우 비율')}</tbody></table></div></section>
+    <div class="tbl"><table style="max-width:560px"><thead><tr><th style="text-align:left">항목 (개량사업소 번식분석 기준)</th><th>현수치</th><th>표준</th><th>두수</th></tr></thead><tbody>${[
+      ['분만 60일 초과 재귀발정우(미수정)',cows.filter(c=>c.D>60),c=>!c.sv.length,30],
+      ['분만 90일 초과 1차 수정우',cows.filter(c=>c.sv.length),c=>dn(c.sv[0].d)-dn(c.cd)>90,25],
+      ['분만 120일 초과 1차 수정우',cows.filter(c=>c.sv.length),c=>dn(c.sv[0].d)-dn(c.cd)>120,20]]
+      .map(([l,a,f,std])=>{const k=a.filter(f).length,pct=a.length?Math.round(100*k/a.length):null,bad=pct!=null&&pct>std;return `<tr><td style="text-align:left">${l}</td><td class="num${bad?' bad':''}">${pct==null?'–':pct+'%'}</td><td class="num">${std}% 이하</td><td class="num">${k} / ${a.length}두</td></tr>`}).join('')}</tbody></table></div>
+    <details class="note"><summary>지표 설명</summary>개량사업소 번식분석보고서의 수태율·공태·재발정 지표입니다. 번식율(경산우/전체)은 공식이 공개되지 않아 제외했습니다. 90·120일 초과는 1차 수정 시점 기준입니다.</details></section>
   <section class="panel"><h2>확인 대상 개체</h2>${G?`<div class="rules">${G}</div>`:'<p>지금 확인할 개체가 없습니다.</p>'}</section>
   <div class="grid2">
   <section class="panel"><h2>월별 분만 두수 <span class="hint">진한 막대는 실적, 점선 막대는 예정</span></h2>${calvB}</section>
