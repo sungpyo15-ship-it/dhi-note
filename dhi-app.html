@@ -234,7 +234,6 @@ table{font-size:.95rem}th{font-size:.84rem}
   <nav class="wrap tabs" id="tabs" aria-label="보기">
     <button data-tab="mon">검정노트 요약</button>
     <button data-tab="sum">목장 요약</button>
-    <button data-tab="board">목장 대시보드</button>
     <button data-tab="herd">우군 분석</button>
     <button data-tab="diag">진단</button>
     <button data-tab="repro">번식 분석</button>
@@ -2155,7 +2154,7 @@ function decode(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf
 
 function render(){
   reindex();
-  if(!DATES.length&&V.tab!=='help'&&V.tab!=='mon'&&V.tab!=='board')V.tab='data';
+  if(!DATES.length&&V.tab!=='help'&&V.tab!=='mon')V.tab='data';
   const rs=at(V.date);
   $('#herd').innerHTML=HERDS.length?HERDS.map(h=>`<option value="${esc(h.code)}"${h.code===CUR?' selected':''}>${esc(h.name)}</option>`).join('')+(S.sample?'<option selected>예시 목장</option>':''):'<option>예시 목장</option>';
   $('#herd').disabled=!HERDS.length;
@@ -2165,7 +2164,7 @@ function render(){
   $('#date').innerHTML=DATES.slice().reverse().map(d=>`<option${d===V.date?' selected':''}>${d}</option>`).join('');
   document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===V.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const banner=S.sample&&V.tab!=='help'?'<div class="banner">지금 보이는 것은 예시 데이터입니다. 데이터 탭에서 우리 목장 검정성적을 올리면 예시는 지워지고 실제 기록으로 바뀝니다.</div>':'';
-  const fn={mon:vMon,sum:vSum,board:vBoard,herd:vHerd,diag:vDiag,repro:vRepro,cow:vCow,trend:vTrend,cmp:vCmp,notice:vNotice,ration:vRation,feeder:vFeeder,data:vData,help:vHelp}[V.tab];
+  const fn={mon:vMon,sum:vSum,herd:vHerd,diag:vDiag,repro:vRepro,cow:vCow,trend:vTrend,cmp:vCmp,notice:vNotice,ration:vRation,feeder:vFeeder,data:vData,help:vHelp}[V.tab]||vMon;
   $('#view').innerHTML=banner+fn();
 }
 
