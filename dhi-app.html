@@ -2079,7 +2079,7 @@ function impEvents(I,rows){
     if(sv&&sv>cd){
       if(n>=2&&first>0){const f=ds(dn(cd)+first-1);if(f<sv)E('수정',f)}
       E('수정',sv,n>1?{n}:{});
-      if(open>0&&open===dn(sv)-dn(cd)){const d=M_date(I,r);if(d)E('임신',d<sv?sv:d)}
+      if(open>0&&open===dn(sv)-dn(cd)){const d=M_date(I,r);if(d&&dn(d)-dn(sv)>=60)E('임신',d<sv?sv:d)} // 수태감정 확인기간: 최종수정 60일 안쪽이면 미확정(개방) 취급해 임신에서 제외
     }
     if(dry&&dry>cd)E('건유',dry);
   }
@@ -2097,7 +2097,7 @@ function impPanel(){
     <div class="tbl"><table style="max-width:640px"><thead><tr><th>앱 항목</th><th style="text-align:left">엑셀 열</th><th>착유우 첫 소 값</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${I.M.d==null?`<label class="field" for="impdate" style="margin-top:10px;max-width:200px">검정일 (파일에 열이 없어 직접 입력)<input type="date" id="impdate" class="btn" value="${esc(I.date)}"></label>`:''}
     <p><b>${R.ok.length}두</b> 추가할 수 있습니다.${R.err.length?` 오류 ${R.err.length}행.`:''}${R.dry?` 유량이 0인 ${R.dry}두(건유·미검정)는 뺐습니다.`:''}${R.skip?` 합계·평균·빈 줄 ${R.skip}행은 건너뜁니다.`:''}${R.big?' 체세포가 개/mL 단위라 천/mL로 바꿨습니다.':''}</p>
-    ${R.ev.length?`<p class="hint">번식 기록 ${R.ev.length}건(분만·수정·임신·건유, ${new Set(R.ev.map(e=>e.id)).size}두)도 함께 넣습니다. 건유우도 포함되고, 분만일이 없는 미경산우는 뺍니다. 임신은 공태일수가 적힌 소만 표시합니다.</p>`:''}
+    ${R.ev.length?`<p class="hint">번식 기록 ${R.ev.length}건(분만·수정·임신·건유, ${new Set(R.ev.map(e=>e.id)).size}두)도 함께 넣습니다. 건유우도 포함되고, 분만일이 없는 미경산우는 뺍니다. 임신은 공태일수가 있고 최종수정 60일이 지난(수태 확인) 소만 셉니다.</p>`:''}
     ${R.err.length?`<p class="hint" style="white-space:pre-line">${esc(R.err.slice(0,6).join('\n'))}</p>`:''}
     ${prev?`<div class="tbl"><table><thead><tr><th>개체</th><th>검정일</th><th>산차</th><th>분만일</th><th>유량</th><th>유지방</th><th>유단백</th><th>MUN</th><th>체세포</th></tr></thead><tbody>${prev}</tbody></table></div><p class="hint">처음 5두 미리보기</p>`:''}
     <div class="row" style="margin-top:10px"><button class="btn primary" id="impgo"${R.ok.length?'':' disabled'}>${R.ok.length}두 추가</button><button class="btn" id="impcancel">취소</button></div></div>`;
