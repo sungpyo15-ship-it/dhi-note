@@ -1950,6 +1950,19 @@ function parseSummary(sheets){
   }
   return null;
 }
+// 요약표엔 목장명·코드가 없다(파일명 noname). 각 목장 개체 로스터의 최신월 경산두수와 대조해 어느 목장인지 찾는다.
+function matchHerdBySummary(SM){
+  const hits=[];
+  for(const hd of HERDS){
+    let s=null;try{s=JSON.parse(recGet(hd.code))}catch(e){}
+    if(!s||!Array.isArray(s.recs)||!s.recs.length)continue;
+    const D=s.recs.reduce((a,r)=>r.d>a?r.d:a,''),ym=D.slice(2,4)+D.slice(5,7),row=SM.find(o=>o.ym===ym);
+    if(!row||row.gyeong==null)continue;
+    const live=new Set([...s.recs.filter(r=>r.d===D).map(r=>r.id),...((s.dry||[]).filter(r=>r.d===D).map(r=>r.id))]);
+    if(Math.abs(live.size-row.gyeong)<=1)hits.push(hd.code);
+  }
+  return hits.length===1?hits[0]:null;
+}
 function importFarms(L){
   let add=0,had=0,bad=0;
   const g=(r,i)=>i>=0?String(r[i]??'').trim():'';
@@ -1972,8 +1985,11 @@ async function readUpload(f){
   else{txt=decode(buf);sheets=/^\s*</.test(txt)?htmlSheets(txt):[textRows(txt)]}
   const FL=farmList(sheets);if(FL){importFarms(FL);return}
   const SM=parseSummary(sheets);
-  if(SM){if(S.sample||!CUR){const m=$('#msg');if(m)m.textContent='요약표는 먼저 화면 위 "목장"에서 대상 목장을 고른 뒤 올려 주세요. (목장이 없으면 검정 개체 파일을 먼저 올려 등록하세요.)';return}
-    S.sum=SM;save();render();const m=$('#msg');if(m)m.textContent=`[${herdName()}] 26개월 요약 ${SM.length}개월분을 넣었습니다. "목장 대시보드" 탭에서 확인하세요.`;return;}
+  if(SM){
+    const match=matchHerdBySummary(SM),target=match||(!S.sample&&CUR?CUR:null);
+    if(!target){const m=$('#msg');if(m)m.textContent='요약표의 목장을 자동으로 찾지 못했습니다(검정 개체 자료가 있어야 대조 가능). 화면 위 "목장"에서 대상 목장을 고른 뒤 다시 올려 주세요.';return}
+    ensureHerd(target);S.sum=SM;save();render();
+    const m=$('#msg');if(m)m.textContent=`[${herdName()}] 26개월 요약 ${SM.length}개월분을 넣었습니다${match?'(경산두수로 목장 자동 배정)':''}. "목장 대시보드" 탭에서 확인하세요.`;return;}
   if(txt!==null&&textRows(txt).some(c=>EV.includes(c[1]))){addRecords(txt);return} // breeding rows: fixed CSV format
   let best=null;
   for(const rows of sheets)for(let i=0;i<Math.min(rows.length,25);i++){
