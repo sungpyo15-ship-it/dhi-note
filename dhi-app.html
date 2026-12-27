@@ -252,11 +252,11 @@ table{font-size:.95rem}th{font-size:.84rem}
 <script>
 // Thresholds: widely published dairy DHI guide values, not any company's internal criteria. Adjust to your own.
 // 유성분 판정 기준: Purina Dairy Powerbook 확정값 (유지방 비유초기 케토≥4.5/과산<3.4, F/P 과산<1.05·에너지부족≥1.35, 유단백 에너지부족≤3.0·과다≥3.6, 지방+단백합 부족≤6.5, MUN 적정 12~18, 체세포 20만)
-const T={fatHi:4.5,fatLo:3.4,fpHi:1.35,fpLo:1.05,sumLo:6.5,protLo:3.0,protHi:3.6,munLo:12,munHi:18,scc:200,drop:0.15};
+const T={fatHi:4.5,fatLo:3.4,fpHi:1.35,fpLo:1.05,sumLo:6.5,snfLo:8.3,protLo:3.0,protHi:3.6,munLo:12,munHi:18,scc:200,drop:0.15};
 const RULES=[
  {tag:'keto',name:'케토시스·지방간 의심',lvl:'bad',test:(r,D)=>D<=100&&(r.f>=T.fatHi||fp(r)>T.fpHi),why:r=>`유지방 ${f2(r.f)}%, F/P ${f2(fp(r))}`,tip:'비유 초기(100일 이내)에 유지방이 4.5% 이상이거나 F/P가 1.35를 넘으면 체지방을 많이 쓰고 있다는 신호입니다. 분만 전후 에너지 공급과 건유기 체형(BCS)을 확인하고 케톤 검사를 해 보세요.'},
  {tag:'sara',name:'산독증(SARA) 의심',lvl:'bad',test:(r,D)=>D<=100&&(r.f<T.fatLo||fp(r)<T.fpLo),why:r=>`유지방 ${f2(r.f)}%, F/P ${f2(fp(r))}`,tip:'비유 초기에 유지방이 3.4% 미만이거나 F/P가 1.05 미만이면 반추위 산도가 낮을 수 있습니다. 농후사료 비율과 급여 횟수, 조사료 길이(유효섬유), 반추 시간을 확인하세요.'},
- {tag:'dmi',name:'건물섭취 부족 의심',lvl:'warn',test:r=>r.f+r.pr<=T.sumLo,why:r=>`지방+단백 ${f2(r.f+r.pr)}%`,tip:'유지방과 유단백 합이 6.5% 이하입니다. 발굽 상태, 사료조가 비는 시간, 물 공급, 우군 서열 스트레스를 확인하세요.'},
+ {tag:'dmi',name:'건물섭취 부족 의심',lvl:'warn',test:r=>isFinite(r.snf)?r.snf<=T.snfLo:r.f+r.pr<=T.sumLo,why:r=>isFinite(r.snf)?`무지고형분 ${f2(r.snf)}%`:`지방+단백 ${f2(r.f+r.pr)}%`,tip:'무지고형분(SNF)이 8.3% 이하이거나, 무지고형분이 없을 때 유지방+유단백 합이 6.5% 이하이면 건물섭취가 부족할 수 있습니다. 발굽 상태, 사료조가 비는 시간, 물 공급, 우군 서열 스트레스를 확인하세요.'},
  {tag:'energy',name:'에너지 부족 의심',lvl:'warn',test:r=>r.pr<T.protLo,why:r=>`유단백 ${f2(r.pr)}%`,tip:'유단백이 3.0% 미만이면 에너지 섭취가 부족한 경우가 많습니다. 번식·배란장애로 이어질 수 있어 에너지 보강을 검토하세요.'},
  {tag:'munlo',name:'MUN 낮음 (단백 부족)',lvl:'warn',test:r=>r.mun<T.munLo,why:r=>`MUN ${f1(r.mun)}`,tip:'사료 내 분해성 단백질이 부족할 수 있습니다. 유량이 기대보다 낮다면 단백 공급을 점검하세요.'},
  {tag:'munhi',name:'MUN 높음 (단백 과다·에너지 불균형)',lvl:'warn',test:r=>r.mun>T.munHi,why:r=>`MUN ${f1(r.mun)}`,tip:'단백질이 에너지에 비해 많습니다. 사료비 낭비이고 수태율에도 영향을 줄 수 있습니다.'},
@@ -551,7 +551,7 @@ function vDiag(){
   <section class="panel"><h2>판정 기준</h2><ul class="crit">
     <li>비유 100일 이내 유지방 ${T.fatHi}% 이상 또는 F/P ${T.fpHi.toFixed(2)} 초과: 케토시스·지방간 의심</li>
     <li>비유 100일 이내 유지방 ${T.fatLo}% 미만 또는 F/P ${T.fpLo.toFixed(2)} 미만: 산독증 의심</li>
-    <li>유지방+유단백 ${T.sumLo}% 이하: 건물섭취 부족 의심 / 유단백 ${T.protLo}% 미만: 에너지 부족 의심</li>
+    <li>무지고형분 ${T.snfLo}% 이하(없으면 유지방+유단백 ${T.sumLo}% 이하): 건물섭취 부족 의심 / 유단백 ${T.protLo}% 미만: 에너지 부족 의심</li>
     <li>MUN ${T.munLo} 미만 또는 ${T.munHi} 초과 (mg/dL)</li>
     <li>체세포 ${T.scc}천/mL 초과: 전월 정상이면 신규, 전월도 초과면 만성</li>
     <li>같은 산차에서 비유 30일 이후 유량이 직전 검정보다 ${T.drop*100}% 넘게 감소 (검정이 빠져 간격이 길면 기준을 간격만큼 늘림: 두 달이면 ${T.drop*200}%)</li>
@@ -786,7 +786,7 @@ function vCmp(){
   const rows=rs.map(r=>{const p=prevOf(r),D=dim(r),dg=diag(r);
     const en=r.pr<T.protLo||(D<=110&&fp(r)>T.fpHi)?chip('부족','lo'):chip('적정','ok');
     const cp=r.mun<T.munLo?chip('부족','lo'):r.mun>T.munHi?chip('과다','hi'):chip('적정','ok');
-    const dmi=r.f+r.pr<=T.sumLo?chip('부족','lo'):chip('적정','ok');
+    const dmi=(isFinite(r.snf)?r.snf<=T.snfLo:r.f+r.pr<=T.sumLo)?chip('부족','lo'):chip('적정','ok');
     return `<tr><td><button class="cowbtn" data-cow="${esc(r.id)}">${esc(r.id)}</button></td><td class="num">${r.p}</td><td class="num">${D}</td>
       <td class="num${cls('m',r)}">${f1(r.m)}</td><td class="num">${arrow(r.m,p&&p.m,0)}${p&&p.d!==pd?` <small class="na">${gapOf(r,p)}일</small>`:''}</td>
       <td class="num${cls('f',r)}">${f2(r.f)}</td><td class="num">${arrow(r.f,p&&p.f,1)}</td>
@@ -798,7 +798,7 @@ function vCmp(){
     <label class="field" for="csort">정렬<select id="csort">${[['id','개체번호'],['m','유량 높은 순'],['scc','체세포 높은 순'],['bad','주의 많은 순'],['dim','비유일 짧은 순']].map(([v,l])=>`<option value="${v}"${V.csort===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
     ${pd?'':'<p class="hint">이전 검정 기록이 없어 전월 대비 변화는 비어 있습니다.</p>'}${(()=>{const n=rs.filter(r=>{const p=prevOf(r);return p&&p.d!==pd}).length;return n?`<p class="hint">직전 검정에 빠졌던 ${n}두는 그 소의 마지막 검정과 비교했습니다(유량 칸의 '일'은 간격). 간격이 길면 유량 급감 기준도 그만큼 늘려 봅니다.</p>`:''})()}
     <div class="tbl"><table><thead><tr><th>개체</th><th>산차</th><th>비유일</th><th>유량</th><th>전월</th><th>유지방</th><th>전월</th><th>유단백</th><th>전월</th><th>F/P</th><th>MUN</th><th>체세포</th><th>전월 체세포</th><th>에너지</th><th>단백(MUN)</th><th>건물섭취</th><th>주의</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <details class="note"><summary>설명 보기</summary>에너지: 유단백 ${T.protLo}% 미만이거나 비유 초기 F/P ${T.fpHi.toFixed(1)} 초과면 부족. 단백: MUN ${T.munLo}~${T.munHi} 밖이면 부족·과다. 건물섭취: 지방+단백 ${T.sumLo}% 이하면 부족.</details></section>`;
+    <details class="note"><summary>설명 보기</summary>에너지: 유단백 ${T.protLo}% 미만이거나 비유 초기 F/P ${T.fpHi.toFixed(2)} 초과면 부족. 단백: MUN ${T.munLo}~${T.munHi} 밖이면 부족·과다. 건물섭취: 무지고형분 ${T.snfLo}% 이하(없으면 지방+단백 ${T.sumLo}%)면 부족.</details></section>`;
 }
 
 // ---- 번식 분석 (public reproduction KPIs; due = service + 280d, dry-off = due - 60d) ----
@@ -1044,7 +1044,7 @@ function importAll(o){
   let nh=0,nr=0,ne=0;
   for(const h of (Array.isArray(o.herds)?o.herds:[])){
     if(!h||!h.code||!Array.isArray(h.recs))continue;
-    const code=String(h.code),recs=h.recs.filter(r=>r&&normDate(r.d)&&normDate(r.cd)&&r.id!=null&&[r.m,r.f,r.pr,r.mun,r.scc,r.p].every(v=>isFinite(v))).map(r=>({d:r.d,id:String(r.id),p:+r.p,cd:r.cd,m:+r.m,f:+r.f,pr:+r.pr,mun:+r.mun,scc:+r.scc}));
+    const code=String(h.code),recs=h.recs.filter(r=>r&&normDate(r.d)&&normDate(r.cd)&&r.id!=null&&[r.m,r.f,r.pr,r.mun,r.scc,r.p].every(v=>isFinite(v))).map(r=>({d:r.d,id:String(r.id),p:+r.p,cd:r.cd,m:+r.m,f:+r.f,pr:+r.pr,mun:+r.mun,scc:+r.scc,...(isFinite(r.snf)&&+r.snf>0?{snf:+r.snf}:{})}));
     const ev=(Array.isArray(h.ev)?h.ev:[]).filter(e=>e&&e.id!=null&&EV.includes(e.t)&&normDate(e.d)).map(e=>({id:String(e.id),t:e.t,d:e.d,...(+e.n>1?{n:+e.n}:{})}));
     let d=null;try{d=JSON.parse(recGet(code))}catch(e){}
     const prevLast=((d&&d.recs)||[]).reduce((a,r)=>r.d>a?r.d:a,'');
@@ -1410,7 +1410,7 @@ function vHelp(){
     <div class="tbl"><table><thead><tr><th>항목</th><th>기준</th><th>의심</th></tr></thead><tbody>
     <tr><td>유지방 또는 F/P (비유 100일 이내)</td><td>유지방 ${T.fatHi}% 이상 또는 F/P ${T.fpHi.toFixed(2)} 초과</td><td>케토시스·지방간</td></tr>
     <tr><td>유지방 또는 F/P (비유 100일 이내)</td><td>유지방 ${T.fatLo}% 미만 또는 F/P ${T.fpLo.toFixed(2)} 미만</td><td>산독증(SARA)</td></tr>
-    <tr><td>유지방 + 유단백</td><td>${T.sumLo}% 이하</td><td>건물섭취 부족</td></tr>
+    <tr><td>무지고형분 (SNF)</td><td>${T.snfLo}% 이하 (없으면 유지방+유단백 ${T.sumLo}% 이하)</td><td>건물섭취 부족</td></tr>
     <tr><td>유단백</td><td>${T.protLo}% 미만</td><td>에너지 부족</td></tr>
     <tr><td>MUN (mg/dL)</td><td>${T.munLo} 미만 / ${T.munHi} 초과</td><td>단백 부족 / 단백 과다</td></tr>
     <tr><td>체세포 (천/mL)</td><td>${T.scc} 초과: 전월 정상이면 신규, 전월도 초과면 만성</td><td>유방염</td></tr>
@@ -1826,6 +1826,7 @@ const FIELDS=[
   {k:'m',l:'유량 (kg)',s:['유량','검정유량','일유량'],x:['305','누적','전','보정','ecm','fcm','최고','피크','예측','성년']},
   {k:'f',l:'유지방 (%)',s:['유지방','유지율','지방율','지방률','유지방률','지방'],x:['량','305','누적','보정','전']},
   {k:'pr',l:'유단백 (%)',s:['유단백','단백','유단백률','단백질'],x:['량','305','누적','전']},
+  {k:'snf',l:'무지고형분 (%)',s:['무지고형','무지고형분','snf'],x:['량','305','누적','전']},
   {k:'mun',l:'MUN (mg/dL)',s:['mun','유요소','요소태질소','요소'],x:['전']},
   {k:'scc',l:'체세포 (천/mL)',s:['체세포','체세포수','scc'],x:['ls','점수','선형','전','등급']},
 ];
@@ -2060,6 +2061,7 @@ function convertImp(I){
     const d=M.d!=null?toDate(g(r,'d')):normDate(I.date),dm=num(g(r,'dim'));
     const cd=M.cd!=null?toDate(g(r,'cd')):M.dim!=null&&d&&isFinite(dm)?ds(dn(d)-Math.round(dm)):null;
     const o={d,id:String(g(r,'id')).trim().replace(/\.0+$/,''),p:parseInt(g(r,'p'),10),cd,m:num(g(r,'m')),f:num(g(r,'f')),pr:num(g(r,'pr')),mun:num(g(r,'mun')),scc:Math.round(num(g(r,'scc'))/(big?1000:1))};
+    if(M.snf!=null){const sn=num(g(r,'snf'));if(isFinite(sn)&&sn>0)o.snf=+sn.toFixed(2)}
     const why=!d?'검정일이 없습니다':!cd?'분만일(또는 비유일수)이 없습니다':!(o.p>=1)?'산차가 없습니다':[o.m,o.f,o.pr,o.mun,o.scc].some(x=>!isFinite(x))||o.pr<=0?'숫자가 아닌 값이 있습니다':dn(cd)>dn(d)?'분만일이 검정일보다 늦습니다':'';
     if(why)err.push(`${o.id}: ${why}`);else ok.push(o);
   }
@@ -2337,6 +2339,9 @@ console.assert(herdCode('NewEX11591160202611.xls')==='11591160'&&herdCode('NewEX
 console.assert(herdKey('입지목장 (1).xlsx')==='입지'&&herdKey('태석202611.xls')==='태석'&&herdKey('noname.xlsx')==='noname','파일명 목장키 정규화');
 {const M=guessCols(['관리번호','산차','분만일','유량(kg)','유지방 율(%)','유지방 량(kg)','유단백(%)','MUN','체세포(천/ml)','체세포 LS']);
  console.assert(M.id===0&&M.m===3&&M.f===4&&M.pr===6&&M.mun===7&&M.scc===8&&M.d===null,'excel header guess')}
+{const M=guessCols(['단축명호','산차','최근분만일','유량','유지율','유단백질','무지고형분율','체세포수','MUN']);
+ console.assert(M.snf===6&&M.pr===5&&M.scc===7&&M.mun===8,'SNF 열 매칭·유단백과 구분');
+ console.assert(RULES.find(r=>r.tag==='dmi').test({f:3.9,pr:3.2,snf:8.1})===true&&RULES.find(r=>r.tag==='dmi').test({f:3.9,pr:3.2,snf:8.6})===false&&RULES.find(r=>r.tag==='dmi').test({f:3.0,pr:3.0})===true,'SNF 기준 우선, 없으면 지방+단백')}
 console.assert(toDate(25569+dn('2026-11-15'))==='2026-11-15'&&toDate('2026년 11월 5일')==='2026-11-05'&&toDate(20261115)==='2026-11-15','excel dates');
 console.assert(noticeText('test',{name:'시험목장',owner:'홍길동'}).includes('홍길동 님'),'notice greets owner');
 console.assert(normDate('2026.1.5')==='2026-01-05','date normalise');
