@@ -599,7 +599,7 @@ function vCow(){
       <h2 style="margin:0">개체 ${esc(V.cow)} 비유곡선</h2>
       <div class="row"><label class="field" for="cowsel">개체번호<select id="cowsel">${ids.map(i=>`<option${i===V.cow?' selected':''}>${esc(i)}</option>`).join('')}</select></label>
       <label class="field" for="metric">항목<select id="metric">${Object.entries(MET).map(([k,m])=>`<option value="${k}"${k===V.metric?' selected':''}>${m.n}${m.u?` (${m.u})`:''}</option>`).join('')}</select></label></div></div>
-    ${curve(lacts,V.metric)}<div class="legend">${legend}</div></section>
+    ${curve(lacts,V.metric)}<div class="legend">${legend}</div>${(()=>{const e=rs[rs.length-1]||{},p=[e.ef!=null?`유지율 ${f2(e.ef)}%`:'',e.epr!=null?`단백 ${f2(e.epr)}%`:'',e.emun!=null?`MUN ${f1(e.emun)}`:''].filter(Boolean);return p.length?`<p class="hint" style="margin-top:8px">비유초기 평균(현재 산차, 검정성적 제공값): ${p.join(' · ')}</p>`:''})()}</section>
   <section class="panel"><h2>산차별 성적</h2><div class="tbl"><table><thead><tr><th>산차</th><th>분만일</th><th>검정 횟수</th><th>최근 비유일</th><th>평균 유량 kg</th><th>305일 추정 kg</th></tr></thead><tbody>${lt}</tbody></table></div>
     <details class="note"><summary>설명 보기</summary>305일 추정은 검정 기록에 표준 비유곡선(Wood 모형)을 맞춘 근사값입니다. 공식 305일 성적과 다를 수 있습니다.</details></section>
   <section class="panel"><h2>검정 기록</h2><div class="tbl"><table><thead><tr><th>검정일</th><th>산차</th><th>비유일</th><th>유량</th><th>유지방</th><th>유단백</th><th>무지고형분</th><th>F/P</th><th>MUN</th><th>체세포</th><th style="text-align:left">주의</th></tr></thead><tbody>${hist}</tbody></table></div></section>`+reproPanel(V.cow);
@@ -1045,7 +1045,7 @@ function importAll(o){
   let nh=0,nr=0,ne=0;
   for(const h of (Array.isArray(o.herds)?o.herds:[])){
     if(!h||!h.code||!Array.isArray(h.recs))continue;
-    const code=String(h.code),recs=h.recs.filter(r=>r&&normDate(r.d)&&normDate(r.cd)&&r.id!=null&&[r.m,r.f,r.pr,r.mun,r.scc,r.p].every(v=>isFinite(v))).map(r=>({d:r.d,id:String(r.id),p:+r.p,cd:r.cd,m:+r.m,f:+r.f,pr:+r.pr,mun:+r.mun,scc:+r.scc,...(isFinite(r.snf)&&+r.snf>0?{snf:+r.snf}:{})}));
+    const code=String(h.code),recs=h.recs.filter(r=>r&&normDate(r.d)&&normDate(r.cd)&&r.id!=null&&[r.m,r.f,r.pr,r.mun,r.scc,r.p].every(v=>isFinite(v))).map(r=>({d:r.d,id:String(r.id),p:+r.p,cd:r.cd,m:+r.m,f:+r.f,pr:+r.pr,mun:+r.mun,scc:+r.scc,...['snf','ef','epr','emun'].reduce((a,k)=>(isFinite(r[k])&&+r[k]>0&&(a[k]=+r[k]),a),{})}));
     const ev=(Array.isArray(h.ev)?h.ev:[]).filter(e=>e&&e.id!=null&&EV.includes(e.t)&&normDate(e.d)).map(e=>({id:String(e.id),t:e.t,d:e.d,...(+e.n>1?{n:+e.n}:{})}));
     let d=null;try{d=JSON.parse(recGet(code))}catch(e){}
     const prevLast=((d&&d.recs)||[]).reduce((a,r)=>r.d>a?r.d:a,'');
@@ -1828,6 +1828,9 @@ const FIELDS=[
   {k:'f',l:'유지방 (%)',s:['유지방','유지율','지방율','지방률','유지방률','지방'],x:['량','305','누적','보정','전']},
   {k:'pr',l:'유단백 (%)',s:['유단백','단백','유단백률','단백질'],x:['량','305','누적','전']},
   {k:'snf',l:'무지고형분 (%)',s:['무지고형','무지고형분','snf'],x:['량','305','누적','전']},
+  {k:'ef',l:'비유초기 평균 유지율 (%)',s:['비유초기평균유지율','비유초기유지율'],x:[]},
+  {k:'epr',l:'비유초기 평균 단백율 (%)',s:['비유초기평균단백율','비유초기평균유단백','비유초기단백'],x:[]},
+  {k:'emun',l:'비유초기 평균 MUN',s:['비유초기평균mun','비유초기mun'],x:[]},
   {k:'mun',l:'MUN (mg/dL)',s:['mun','유요소','요소태질소','요소'],x:['전']},
   {k:'scc',l:'체세포 (천/mL)',s:['체세포','체세포수','scc'],x:['ls','점수','선형','전','등급']},
 ];
@@ -2063,6 +2066,7 @@ function convertImp(I){
     const cd=M.cd!=null?toDate(g(r,'cd')):M.dim!=null&&d&&isFinite(dm)?ds(dn(d)-Math.round(dm)):null;
     const o={d,id:String(g(r,'id')).trim().replace(/\.0+$/,''),p:parseInt(g(r,'p'),10),cd,m:num(g(r,'m')),f:num(g(r,'f')),pr:num(g(r,'pr')),mun:num(g(r,'mun')),scc:Math.round(num(g(r,'scc'))/(big?1000:1))};
     if(M.snf!=null){const sn=num(g(r,'snf'));if(isFinite(sn)&&sn>0)o.snf=+sn.toFixed(2)}
+    for(const k of ['ef','epr','emun'])if(M[k]!=null){const v=num(g(r,k));if(isFinite(v)&&v>0)o[k]=+v.toFixed(2)}
     const why=!d?'검정일이 없습니다':!cd?'분만일(또는 비유일수)이 없습니다':!(o.p>=1)?'산차가 없습니다':[o.m,o.f,o.pr,o.mun,o.scc].some(x=>!isFinite(x))||o.pr<=0?'숫자가 아닌 값이 있습니다':dn(cd)>dn(d)?'분만일이 검정일보다 늦습니다':'';
     if(why)err.push(`${o.id}: ${why}`);else ok.push(o);
   }
