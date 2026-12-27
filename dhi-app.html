@@ -251,12 +251,13 @@ table{font-size:.95rem}th{font-size:.84rem}
 
 <script>
 // Thresholds: widely published dairy DHI guide values, not any company's internal criteria. Adjust to your own.
-const T={fatHi:4.5,fatLo:3.4,fpHi:1.4,fpLo:1.0,sumLo:6.5,protLo:2.9,protHi:3.5,munLo:10,munHi:16,scc:200,drop:0.15};
+// 유성분 판정 기준: Purina Dairy Powerbook 확정값 (유지방 비유초기 케토≥4.5/과산<3.4, F/P 과산<1.05·에너지부족≥1.35, 유단백 에너지부족≤3.0·과다≥3.6, 지방+단백합 부족≤6.5, MUN 적정 12~18, 체세포 20만)
+const T={fatHi:4.5,fatLo:3.4,fpHi:1.35,fpLo:1.05,sumLo:6.5,protLo:3.0,protHi:3.6,munLo:12,munHi:18,scc:200,drop:0.15};
 const RULES=[
- {tag:'keto',name:'케토시스·지방간 의심',lvl:'bad',test:(r,D)=>D<=110&&(r.f>=T.fatHi||fp(r)>T.fpHi),why:r=>`유지방 ${f2(r.f)}%, F/P ${f2(fp(r))}`,tip:'비유 초기(110일 이내)에 유지방이 높거나 F/P가 1.4를 넘으면 체지방을 많이 쓰고 있다는 신호입니다. 분만 전후 에너지 공급과 건유기 체형(BCS)을 확인하고 케톤 검사를 해 보세요.'},
- {tag:'sara',name:'산독증(SARA) 의심',lvl:'bad',test:(r,D)=>D<=100&&(r.f<T.fatLo||fp(r)<T.fpLo),why:r=>`유지방 ${f2(r.f)}%, F/P ${f2(fp(r))}`,tip:'비유 초기에 유지방이 3.4% 미만이거나 F/P가 1.0 미만이면 반추위 산도가 낮을 수 있습니다. 농후사료 비율과 급여 횟수, 조사료 길이(유효섬유), 반추 시간을 확인하세요.'},
+ {tag:'keto',name:'케토시스·지방간 의심',lvl:'bad',test:(r,D)=>D<=100&&(r.f>=T.fatHi||fp(r)>T.fpHi),why:r=>`유지방 ${f2(r.f)}%, F/P ${f2(fp(r))}`,tip:'비유 초기(100일 이내)에 유지방이 4.5% 이상이거나 F/P가 1.35를 넘으면 체지방을 많이 쓰고 있다는 신호입니다. 분만 전후 에너지 공급과 건유기 체형(BCS)을 확인하고 케톤 검사를 해 보세요.'},
+ {tag:'sara',name:'산독증(SARA) 의심',lvl:'bad',test:(r,D)=>D<=100&&(r.f<T.fatLo||fp(r)<T.fpLo),why:r=>`유지방 ${f2(r.f)}%, F/P ${f2(fp(r))}`,tip:'비유 초기에 유지방이 3.4% 미만이거나 F/P가 1.05 미만이면 반추위 산도가 낮을 수 있습니다. 농후사료 비율과 급여 횟수, 조사료 길이(유효섬유), 반추 시간을 확인하세요.'},
  {tag:'dmi',name:'건물섭취 부족 의심',lvl:'warn',test:r=>r.f+r.pr<=T.sumLo,why:r=>`지방+단백 ${f2(r.f+r.pr)}%`,tip:'유지방과 유단백 합이 6.5% 이하입니다. 발굽 상태, 사료조가 비는 시간, 물 공급, 우군 서열 스트레스를 확인하세요.'},
- {tag:'energy',name:'에너지 부족 의심',lvl:'warn',test:r=>r.pr<T.protLo,why:r=>`유단백 ${f2(r.pr)}%`,tip:'유단백이 2.9% 미만이면 에너지 섭취가 부족한 경우가 많습니다. 사료 에너지 밀도와 섭취량을 확인하세요.'},
+ {tag:'energy',name:'에너지 부족 의심',lvl:'warn',test:r=>r.pr<T.protLo,why:r=>`유단백 ${f2(r.pr)}%`,tip:'유단백이 3.0% 미만이면 에너지 섭취가 부족한 경우가 많습니다. 번식·배란장애로 이어질 수 있어 에너지 보강을 검토하세요.'},
  {tag:'munlo',name:'MUN 낮음 (단백 부족)',lvl:'warn',test:r=>r.mun<T.munLo,why:r=>`MUN ${f1(r.mun)}`,tip:'사료 내 분해성 단백질이 부족할 수 있습니다. 유량이 기대보다 낮다면 단백 공급을 점검하세요.'},
  {tag:'munhi',name:'MUN 높음 (단백 과다·에너지 불균형)',lvl:'warn',test:r=>r.mun>T.munHi,why:r=>`MUN ${f1(r.mun)}`,tip:'단백질이 에너지에 비해 많습니다. 사료비 낭비이고 수태율에도 영향을 줄 수 있습니다.'},
  {tag:'sccnew',name:'체세포 신규 증가',lvl:'bad',test:(r,D,p)=>r.scc>T.scc&&p&&p.scc<=T.scc,why:(r,p)=>`체세포 ${r.scc}천${gapTxt(r,p)}`,tip:'지난달 정상이던 소가 20만을 넘었습니다. 새 감염일 수 있으니 CMT로 분방을 확인하고 착유 위생을 점검하세요.'},
@@ -548,13 +549,13 @@ function vDiag(){
   return `<section class="panel"><h2>${V.date} 검정 진단 <span class="hint">개체를 누르면 비유곡선으로 이동합니다</span></h2>
     ${cards?`<div class="rules">${cards}</div>`:'<p>이번 검정에서 기준을 벗어난 개체가 없습니다.</p>'}</section>
   <section class="panel"><h2>판정 기준</h2><ul class="crit">
-    <li>비유 110일 이내 유지방 ${T.fatHi}% 이상 또는 F/P ${T.fpHi.toFixed(1)} 초과: 케토시스·지방간 의심</li>
-    <li>비유 100일 이내 유지방 ${T.fatLo}% 미만 또는 F/P ${T.fpLo.toFixed(1)} 미만: 산독증 의심</li>
+    <li>비유 100일 이내 유지방 ${T.fatHi}% 이상 또는 F/P ${T.fpHi.toFixed(2)} 초과: 케토시스·지방간 의심</li>
+    <li>비유 100일 이내 유지방 ${T.fatLo}% 미만 또는 F/P ${T.fpLo.toFixed(2)} 미만: 산독증 의심</li>
     <li>유지방+유단백 ${T.sumLo}% 이하: 건물섭취 부족 의심 / 유단백 ${T.protLo}% 미만: 에너지 부족 의심</li>
     <li>MUN ${T.munLo} 미만 또는 ${T.munHi} 초과 (mg/dL)</li>
     <li>체세포 ${T.scc}천/mL 초과: 전월 정상이면 신규, 전월도 초과면 만성</li>
     <li>같은 산차에서 비유 30일 이후 유량이 직전 검정보다 ${T.drop*100}% 넘게 감소 (검정이 빠져 간격이 길면 기준을 간격만큼 늘림: 두 달이면 ${T.drop*200}%)</li>
-  </ul><details class="note"><summary>설명 보기</summary>널리 공개된 일반 낙농 검정 기준입니다. 목장 사정이나 회사 기준에 맞게 조정해서 쓰세요. 진단이 아니라 확인할 소를 고르는 선별용입니다.</details></section>`;
+  </ul><details class="note"><summary>설명 보기</summary>Purina Dairy Powerbook 유성분 판정 기준을 따릅니다. 목장 사정이나 회사 기준에 맞게 조정해서 쓰세요. 진단이 아니라 확인할 소를 고르는 선별용입니다.</details></section>`;
 }
 
 function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x)));const m=x/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p}
@@ -1405,10 +1406,10 @@ function vHelp(){
     <h3>5. 날짜별로 저장하기</h3><p><b>날짜별 저장</b>을 펼쳐 <b>저장 날짜</b>를 고르고 <b>이 배합 저장</b>. 목록에서 불러오기·삭제(두 번 누름)할 수 있고, 배합 결과 화면의 <b>평가표 인쇄·PDF</b>로 목장에 보여 줄 수 있습니다.</p>
     <p class="hint">기준값과 예측 섭취량은 우군 평균 한 마리 기준의 근사값입니다. 개체 차이는 자동급이기 사료량으로 맞추세요.</p>`)}
   ${sec('h-crit','판정 기준',`
-    <p>진단은 널리 공개된 일반 기준을 씁니다. 회사 고유 기준과는 다를 수 있습니다.</p>
+    <p>유성분 판정 기준은 Purina Dairy Powerbook 기준을 따릅니다. 목장·회사 사정에 맞게 조정할 수 있습니다.</p>
     <div class="tbl"><table><thead><tr><th>항목</th><th>기준</th><th>의심</th></tr></thead><tbody>
-    <tr><td>유지방 또는 F/P (비유 110일 이내)</td><td>유지방 ${T.fatHi}% 이상 또는 F/P ${T.fpHi.toFixed(1)} 초과</td><td>케토시스·지방간</td></tr>
-    <tr><td>유지방 또는 F/P (비유 100일 이내)</td><td>유지방 ${T.fatLo}% 미만 또는 F/P ${T.fpLo.toFixed(1)} 미만</td><td>산독증(SARA)</td></tr>
+    <tr><td>유지방 또는 F/P (비유 100일 이내)</td><td>유지방 ${T.fatHi}% 이상 또는 F/P ${T.fpHi.toFixed(2)} 초과</td><td>케토시스·지방간</td></tr>
+    <tr><td>유지방 또는 F/P (비유 100일 이내)</td><td>유지방 ${T.fatLo}% 미만 또는 F/P ${T.fpLo.toFixed(2)} 미만</td><td>산독증(SARA)</td></tr>
     <tr><td>유지방 + 유단백</td><td>${T.sumLo}% 이하</td><td>건물섭취 부족</td></tr>
     <tr><td>유단백</td><td>${T.protLo}% 미만</td><td>에너지 부족</td></tr>
     <tr><td>MUN (mg/dL)</td><td>${T.munLo} 미만 / ${T.munHi} 초과</td><td>단백 부족 / 단백 과다</td></tr>
