@@ -265,7 +265,7 @@ const RULES=[
  {tag:'scc',name:'체세포 높음',lvl:'warn',test:(r,D,p)=>r.scc>T.scc&&!p,why:r=>`체세포 ${r.scc}천`,tip:'전월 기록이 없어 신규인지 만성인지 알 수 없습니다. 다음 검정에서 다시 보세요.'},
  {tag:'drop',name:'유량 급감 (전월 대비 15% 이상)',lvl:'warn',test:(r,D,p)=>!!p&&p.cd===r.cd&&D>30&&(p.m-r.m)/p.m>dropThr(gapOf(r,p)),why:(r,p)=>`${f1(p.m)} → ${f1(r.m)}kg${gapTxt(r,p)}`,tip:'같은 산차 안에서 유량이 크게 줄었습니다. 유방염, 파행, 대사질환이나 사료 변화를 확인하세요.'},
 ];
-const MET={m:{n:'유량',u:'kg',fmt:x=>f1(x)},f:{n:'유지방',u:'%',fmt:x=>f2(x)},pr:{n:'유단백',u:'%',fmt:x=>f2(x)},fp:{n:'F/P 비율',u:'',fmt:x=>f2(x)},mun:{n:'MUN',u:'mg/dL',fmt:x=>f1(x)},scc:{n:'체세포',u:'천/mL',fmt:x=>String(Math.round(x))}};
+const MET={m:{n:'유량',u:'kg',fmt:x=>f1(x)},f:{n:'유지방',u:'%',fmt:x=>f2(x)},pr:{n:'유단백',u:'%',fmt:x=>f2(x)},snf:{n:'무지고형분',u:'%',fmt:x=>f2(x)},fp:{n:'F/P 비율',u:'',fmt:x=>f2(x)},mun:{n:'MUN',u:'mg/dL',fmt:x=>f1(x)},scc:{n:'체세포',u:'천/mL',fmt:x=>String(Math.round(x))}};
 const BANDS=[[1,50,'1~50일'],[51,110,'51~110일'],[111,219,'111~219일'],[220,1e9,'220일 이상']];
 
 const $=s=>document.querySelector(s);
@@ -561,10 +561,10 @@ function vDiag(){
 function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x)));const m=x/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p}
 function curve(lacts,k){
   const w=680,h=320,L=48,R=58,Tp=14,B=38;
-  const pts=lacts.flatMap(l=>l.rs.map(r=>({D:dim(r),v:val(r,k)})));
+  const pts=lacts.flatMap(l=>l.rs.map(r=>({D:dim(r),v:val(r,k)}))).filter(p=>isFinite(p.v));
   const xmax=Math.ceil(Math.max(350,...pts.map(p=>p.D))/50)*50;
   let vmax=Math.max(...pts.map(p=>p.v)),vmin=k==='m'||k==='scc'?0:Math.min(...pts.map(p=>p.v));
-  const thr={f:[T.fatLo,T.fatHi],pr:[T.protLo],fp:[T.fpLo,T.fpHi],mun:[T.munLo,T.munHi],scc:[T.scc]}[k]||[];
+  const thr={f:[T.fatLo,T.fatHi],pr:[T.protLo],snf:[T.snfLo],fp:[T.fpLo,T.fpHi],mun:[T.munLo,T.munHi],scc:[T.scc]}[k]||[];
   if(k==='m')vmax=Math.max(vmax,ref(62,13000));
   for(const t of thr){vmax=Math.max(vmax,t);vmin=Math.min(vmin,t)}
   const step=niceStep(((vmax-vmin)||1)/5),lo=Math.floor(vmin/step)*step,hi=Math.max(Math.ceil(vmax/step)*step,lo+step);
@@ -579,7 +579,7 @@ function curve(lacts,k){
     g+=`<polyline class="refl" points="${ps.join(' ')}"/><text class="lbl" x="${x(305)+4}" y="${(y(ref(305,tot))+4).toFixed(1)}">${tot.toLocaleString()}</text>`;
   }
   lacts.slice(0,3).forEach((l,i)=>{
-    const ps=l.rs.map(r=>[x(dim(r)),y(val(r,k))]);
+    const ps=l.rs.filter(r=>isFinite(val(r,k))).map(r=>[x(dim(r)),y(val(r,k))]);
     const pc=PCOL[Math.min(Math.max(+l.rs[0].p||1,1),5)-1];g+=`<polyline class="lline" style="fill:none;stroke:${pc}${i?`;stroke-dasharray:${i===1?'7 4':'2 4'}`:''}" points="${ps.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}"/>`+ps.map(p=>`<circle style="stroke:none;fill:${pc}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4"/>`).join('');
   });
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${MET[k].n} 비유곡선">${g}</svg>`;
@@ -590,10 +590,10 @@ function vCow(){
   const rs=S.recs.filter(r=>r.id===V.cow).sort((a,b)=>a.d<b.d?-1:1);
   const lacts=[...new Set(rs.map(r=>r.cd))].sort().reverse().map(cd=>({cd,rs:rs.filter(r=>r.cd===cd)}));
   const pcol=l=>PCOL[Math.min(Math.max(+l.rs[0].p||1,1),5)-1];
-  const legend=lacts.slice(0,3).map((l,i)=>`<span><i style="background:${pcol(l)}"></i>${l.rs[0].p}산 (분만 ${l.cd})${i?(i===1?' 점선':' 잔점선'):''}</span>`).join('')+(V.metric==='m'?'<span><i style="background:var(--ref);height:1px"></i>9,000·11,000·13,000kg 기준곡선</span>':'')+(['f','pr','fp','mun','scc'].includes(V.metric)?'<span><i style="background:var(--warn);height:1px"></i>판정 기준선</span>':'');
+  const legend=lacts.slice(0,3).map((l,i)=>`<span><i style="background:${pcol(l)}"></i>${l.rs[0].p}산 (분만 ${l.cd})${i?(i===1?' 점선':' 잔점선'):''}</span>`).join('')+(V.metric==='m'?'<span><i style="background:var(--ref);height:1px"></i>9,000·11,000·13,000kg 기준곡선</span>':'')+(['f','pr','snf','fp','mun','scc'].includes(V.metric)?'<span><i style="background:var(--warn);height:1px"></i>판정 기준선</span>':'');
   const lt=lacts.map(l=>{const last=l.rs[l.rs.length-1];return `<tr><td>${last.p}산</td><td class="num">${l.cd}</td><td class="num">${l.rs.length}</td><td class="num">${dim(last)}</td><td class="num">${f1(avg(l.rs,r=>r.m))}</td><td class="num">${Math.round(est305(l.rs.map(r=>({D:dim(r),m:r.m})))).toLocaleString()}</td></tr>`}).join('');
   const hist=rs.slice().reverse().map(r=>{const dg=diag(r);return `<tr><td class="num">${r.d}</td><td class="num">${r.p}</td><td class="num">${dim(r)}</td>
-    ${['m','f','pr','fp','mun','scc'].map(k=>`<td class="num${cls(k,r)}">${MET[k].fmt(val(r,k))}</td>`).join('')}
+    ${['m','f','pr','snf','fp','mun','scc'].map(k=>{const v=val(r,k);return `<td class="num${cls(k,r)}">${isFinite(v)?MET[k].fmt(v):'<span class="na">–</span>'}</td>`}).join('')}
     <td style="text-align:left">${dg.map(x=>`<span class="chip ${x.lvl==='bad'?'hi':'lo'}">${x.name.split(' ')[0]}</span>`).join(' ')||'<span class="na">–</span>'}</td></tr>`}).join('');
   return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:10px">
       <h2 style="margin:0">개체 ${esc(V.cow)} 비유곡선</h2>
@@ -602,7 +602,7 @@ function vCow(){
     ${curve(lacts,V.metric)}<div class="legend">${legend}</div></section>
   <section class="panel"><h2>산차별 성적</h2><div class="tbl"><table><thead><tr><th>산차</th><th>분만일</th><th>검정 횟수</th><th>최근 비유일</th><th>평균 유량 kg</th><th>305일 추정 kg</th></tr></thead><tbody>${lt}</tbody></table></div>
     <details class="note"><summary>설명 보기</summary>305일 추정은 검정 기록에 표준 비유곡선(Wood 모형)을 맞춘 근사값입니다. 공식 305일 성적과 다를 수 있습니다.</details></section>
-  <section class="panel"><h2>검정 기록</h2><div class="tbl"><table><thead><tr><th>검정일</th><th>산차</th><th>비유일</th><th>유량</th><th>유지방</th><th>유단백</th><th>F/P</th><th>MUN</th><th>체세포</th><th style="text-align:left">주의</th></tr></thead><tbody>${hist}</tbody></table></div></section>`+reproPanel(V.cow);
+  <section class="panel"><h2>검정 기록</h2><div class="tbl"><table><thead><tr><th>검정일</th><th>산차</th><th>비유일</th><th>유량</th><th>유지방</th><th>유단백</th><th>무지고형분</th><th>F/P</th><th>MUN</th><th>체세포</th><th style="text-align:left">주의</th></tr></thead><tbody>${hist}</tbody></table></div></section>`+reproPanel(V.cow);
 }
 
 function bad(k,r){
@@ -623,6 +623,7 @@ function cls(k,r){
     case 'm':return bad('m',r)?' bad':'';
     case 'f':return r.f<T.fatLo?' low':r.f>T.fatHi?' bad':'';
     case 'pr':return r.pr<T.protLo?' low':'';
+    case 'snf':return r.snf<=T.snfLo?' low':'';
     case 'fp':return fp(r)<T.fpLo?' low':fp(r)>T.fpHi?' bad':'';
     case 'mun':return r.mun<T.munLo?' low':r.mun>T.munHi?' bad':'';
     case 'scc':return r.scc>T.scc?' bad':'';
@@ -744,7 +745,7 @@ function vTrend(){
   let rs=at(V.date);
   if(V.sort==='val')rs.sort((a,b)=>val(b,k)-val(a,k));
   if(V.sort==='bad')rs.sort((a,b)=>ms.filter(d=>{const r=IDX.get(d+'|'+b.id);return r&&bad(k,r)}).length-ms.filter(d=>{const r=IDX.get(d+'|'+a.id);return r&&bad(k,r)}).length);
-  const rows=rs.map(c=>`<tr><td><button class="cowbtn" data-cow="${esc(c.id)}">${esc(c.id)}</button></td><td class="num">${c.p}</td><td class="num">${dim(c)}</td>${cols.map(({d})=>{if(!d)return '<td class="na nogap">·</td>';const r=IDX.get(d+'|'+c.id);return r?`<td class="num${cls(k,r)}">${MET[k].fmt(val(r,k))}</td>`:'<td class="na">–</td>'}).join('')}</tr>`).join('');
+  const rows=rs.map(c=>`<tr><td><button class="cowbtn" data-cow="${esc(c.id)}">${esc(c.id)}</button></td><td class="num">${c.p}</td><td class="num">${dim(c)}</td>${cols.map(({d})=>{if(!d)return '<td class="na nogap">·</td>';const r=IDX.get(d+'|'+c.id);if(!r)return '<td class="na">–</td>';const v=val(r,k);return isFinite(v)?`<td class="num${cls(k,r)}">${MET[k].fmt(v)}</td>`:'<td class="na">–</td>'}).join('')}</tr>`).join('');
   return `<section class="panel"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">최근 ${cols.length?new Set(cols.map(c=>c.m)).size:0}개월 ${MET[k].n} 변화${miss?` <span class="hint">검정 없는 달 ${miss}개</span>`:''}</h2>
     <div class="row"><label class="field" for="span">기간<select id="span">${[6,12,26].map(n=>`<option value="${n}"${V.span===n?' selected':''}>최근 ${n}개월</option>`).join('')}</select></label>
     <label class="field" for="trend">항목<select id="trend">${Object.entries(MET).map(([key,m])=>`<option value="${key}"${key===k?' selected':''}>${m.n}</option>`).join('')}</select></label>
