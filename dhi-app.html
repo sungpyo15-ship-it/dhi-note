@@ -67,8 +67,8 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer} button.ti
   #printarea .psum .st{flex:1;min-width:84px;border:1px solid #e0e0e0;border-radius:8px;padding:8px 6px;text-align:center;background:#FAFAFA}
   #printarea .psum .st b{display:block;font-size:16pt;color:#C8102E;font-family:Consolas,monospace;line-height:1.1} #printarea .psum .st span{font-size:8.5pt;color:#555}
   #printarea .psum .st.warn{background:#FBECEA;border-color:#E3B4AC} #printarea .psum .st.warn b{color:#A3201A}
-  #printarea .pcharts{display:flex;flex-direction:column;align-items:center;gap:10px;margin:10px 0}
-  #printarea .pc{width:100%;max-width:460px;flex:none} #printarea .pc.pd{max-width:460px;text-align:center} #printarea .pcharts svg{width:100%;height:auto} #printarea .pc.pd svg{width:150px}
+  #printarea .pcharts{display:flex;flex-direction:row;align-items:center;gap:14px;margin:10px 0}
+  #printarea .pcol{display:flex;flex-direction:column;gap:10px;flex:1;min-width:0} #printarea .pc{width:100%;flex:none} #printarea .pc.pd{flex:0 0 160px;text-align:center} #printarea .pcharts svg{width:100%;height:auto} #printarea .pc.pd svg{width:150px}
   #printarea .pcharts .spark{border:1px solid #ddd;border-radius:8px;margin:0} #printarea .pcap{font-size:8.5pt;margin:2px 0;color:#555}
 }
 details.spec{margin-top:3px;font-size:.78rem;color:var(--muted)} details.spec summary{cursor:pointer;font-family:var(--mono)}
@@ -1613,7 +1613,7 @@ function printVisit(){
     }else body+=`<p class="pk">전월 자료가 없어 비교할 수 없습니다.</p>`;
     const ser=DATES.map(dd=>{const a=at(dd);return{d:dd,n:a.length,m:avg(a,r=>r.m),f:avg(a,r=>r.f),pr:avg(a,r=>r.pr),mun:avg(a,r=>r.mun),scc:a.length?100*a.filter(r=>r.scc>T.scc).length/a.length:0,dim:avg(a,dim)}});
     const parts=[1,2,3,4,5].map(k=>({c:PCOL[k-1],l:k<5?k+'산':'5산 이상',n:rs.filter(r=>k<5?r.p===k:r.p>=5).length})).filter(p=>p.n);
-    body+=`<div class="pcharts"><div class="pc">${spark(ser,'m',SPK.m[0],SPK.m[1],SPK.m[2])}</div><div class="pc">${spark(ser,'scc',SPK.scc[0],SPK.scc[1],SPK.scc[2])}</div><div class="pc pd">${donut(parts,rs.length)}<p class="pcap">산차별 ${rs.length}두</p><div style="font-size:8.5pt;color:#333;margin-top:4px;text-align:left;display:inline-block">${parts.map(p=>`<div style="margin:1px 0"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle;background:${p.c}"></i>${p.l} ${p.n}두</div>`).join('')}</div></div></div>`;}
+    body+=`<div class="pcharts"><div class="pcol"><div class="pc">${spark(ser,'m',SPK.m[0],SPK.m[1],SPK.m[2])}</div><div class="pc">${spark(ser,'scc',SPK.scc[0],SPK.scc[1],SPK.scc[2])}</div></div><div class="pc pd">${donut(parts,rs.length)}<p class="pcap">산차별 ${rs.length}두</p><div style="font-size:8.5pt;color:#333;margin-top:4px;text-align:left;display:inline-block">${parts.map(p=>`<div style="margin:1px 0"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle;background:${p.c}"></i>${p.l} ${p.n}두</div>`).join('')}</div></div></div>`;}
   if(want('band')){
     const brow=BANDS.map(([a,b,l])=>{const g=rs.filter(r=>{const D=dim(r);return D>=a&&D<=b});const c=x=>g.length?x:'–';
       return `<tr><td>${l}</td><td class="n">${g.length}</td><td class="n">${c(f1(avg(g,r=>r.m)))}</td><td class="n">${c(f2(avg(g,r=>r.f)))}</td><td class="n">${c(f2(avg(g,r=>r.pr)))}</td><td class="n">${c(f1(avg(g,r=>r.mun)))}</td><td class="n">${g.filter(r=>r.scc>T.scc).length}</td></tr>`}).join('');
@@ -1661,7 +1661,7 @@ const REPORTCSS=`:root{--par1:#0072B2;--par2:#C77700;--par3:#009E73;--par4:#B850
 #printarea .psum{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0} #printarea .psum .st{flex:1;min-width:84px;border:1px solid #e0e0e0;border-radius:8px;padding:8px 6px;text-align:center;background:#FAFAFA}
 #printarea .psum .st b{display:block;font-size:16pt;color:#C8102E;font-family:Consolas,monospace} #printarea .psum .st span{font-size:8.5pt;color:#555}
 #printarea .psum .st.warn{background:#FBECEA;border-color:#E3B4AC} #printarea .psum .st.warn b{color:#A3201A}
-#printarea .pcharts{display:flex;flex-direction:column;align-items:center;gap:10px;margin:10px 0} #printarea .pc{width:100%;max-width:460px;flex:none} #printarea .pc.pd{max-width:460px;text-align:center} #printarea .pc.pd svg{width:150px}
+#printarea .pcharts{display:flex;flex-direction:row;align-items:center;gap:14px;margin:10px 0} #printarea .pcol{display:flex;flex-direction:column;gap:10px;flex:1;min-width:0} #printarea .pc{width:100%;flex:none} #printarea .pc.pd{flex:0 0 160px;text-align:center} #printarea .pc.pd svg{width:150px}
 #printarea .pcharts svg{width:100%;height:auto} #printarea .pcharts .spark{border:1px solid #ddd;border-radius:8px;margin:0} #printarea .pcap{font-size:8.5pt;margin:2px 0;color:#555}
 .spark{margin:0} .spark figcaption{display:flex;justify-content:space-between;font-size:.85rem;color:#555;padding:6px 8px 0} .spark figcaption b{font-family:Consolas,monospace;color:#1a1a1a}
 .band{fill:#E2F1E8} .grid{stroke:#ddd;stroke-width:1} .ln{fill:none;stroke:#C8102E;stroke-width:2;stroke-linejoin:round} .pt{fill:#C8102E} .pt.end{stroke:#fff;stroke-width:2} .lbl{fill:#888;font-size:11px;font-family:Consolas,monospace}
