@@ -1648,7 +1648,7 @@ function printVisit(){
   }
 }
 // 설명자료를 새 창에서 화면·인쇄 둘 다로 보이게 한 스타일(@media print 규칙과 같되 화면에도 적용).
-const REPORTCSS=`*{box-sizing:border-box} body{margin:0;background:#eee} .noprint{position:sticky;top:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border-bottom:1px solid #ccc;padding:10px 16px;font:10pt "Malgun Gothic",sans-serif}
+const REPORTCSS=`:root{--par1:#0072B2;--par2:#C77700;--par3:#009E73;--par4:#B8509A;--par5:#3A3A3A;--surface:#fff} *{box-sizing:border-box} body{margin:0;background:#eee} .noprint{position:sticky;top:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border-bottom:1px solid #ccc;padding:10px 16px;font:10pt "Malgun Gothic",sans-serif}
 .noprint button{background:#C8102E;color:#fff;border:0;border-radius:6px;padding:8px 16px;font-size:11pt;cursor:pointer} .noprint span{color:#555;font-size:9pt}
 #printarea{color:#1a1a1a;font:11pt "Malgun Gothic",sans-serif;line-height:1.45;max-width:800px;margin:12px auto;padding:26px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.15);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #printarea .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #C8102E;padding-bottom:6px;margin-bottom:10px}
