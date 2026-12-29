@@ -1613,7 +1613,7 @@ function printVisit(){
     }else body+=`<p class="pk">전월 자료가 없어 비교할 수 없습니다.</p>`;
     const ser=DATES.map(dd=>{const a=at(dd);return{d:dd,n:a.length,m:avg(a,r=>r.m),f:avg(a,r=>r.f),pr:avg(a,r=>r.pr),mun:avg(a,r=>r.mun),scc:a.length?100*a.filter(r=>r.scc>T.scc).length/a.length:0,dim:avg(a,dim)}});
     const parts=[1,2,3,4,5].map(k=>({c:PCOL[k-1],l:k<5?k+'산':'5산 이상',n:rs.filter(r=>k<5?r.p===k:r.p>=5).length})).filter(p=>p.n);
-    body+=`<div class="pcharts"><div class="pc">${spark(ser,'m',SPK.m[0],SPK.m[1],SPK.m[2])}</div><div class="pc">${spark(ser,'scc',SPK.scc[0],SPK.scc[1],SPK.scc[2])}</div><div class="pc pd">${donut(parts,rs.length)}<p class="pcap">산차별 ${rs.length}두</p></div></div>`;}
+    body+=`<div class="pcharts"><div class="pc">${spark(ser,'m',SPK.m[0],SPK.m[1],SPK.m[2])}</div><div class="pc">${spark(ser,'scc',SPK.scc[0],SPK.scc[1],SPK.scc[2])}</div><div class="pc pd">${donut(parts,rs.length)}<p class="pcap">산차별 ${rs.length}두</p><div style="font-size:8.5pt;color:#333;margin-top:4px;text-align:left;display:inline-block">${parts.map(p=>`<div style="margin:1px 0"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle;background:${p.c}"></i>${p.l} ${p.n}두</div>`).join('')}</div></div></div>`;}
   if(want('band')){
     const brow=BANDS.map(([a,b,l])=>{const g=rs.filter(r=>{const D=dim(r);return D>=a&&D<=b});const c=x=>g.length?x:'–';
       return `<tr><td>${l}</td><td class="n">${g.length}</td><td class="n">${c(f1(avg(g,r=>r.m)))}</td><td class="n">${c(f2(avg(g,r=>r.f)))}</td><td class="n">${c(f2(avg(g,r=>r.pr)))}</td><td class="n">${c(f1(avg(g,r=>r.mun)))}</td><td class="n">${g.filter(r=>r.scc>T.scc).length}</td></tr>`}).join('');
